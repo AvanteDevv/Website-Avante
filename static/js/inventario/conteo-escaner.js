@@ -1,6 +1,6 @@
 /* =========================================================
    INVENTARIO → Ajustes → Conteo con escáner
-   1) Comenzar: qué se va a contar (todo o un departamento / categoría).
+   1) Comenzar: qué se va a contar (todo o una categoría).
    2) Escanear: cada etiqueta suma 1 pieza a su artículo. El código de
       la etiqueta es la clave del artículo (o un número AVT de rastreo).
       Si el escáner cambia el guion por otro símbolo (distribución del
@@ -54,27 +54,22 @@ window.InvEscaner = (function () {
     return true;
   }
   function scopeItems(al) { return cat().items.filter(function (a) { return inScope(a, al); }); }
+  // Ya no hay departamentos: el alcance es todo o una categoría. (al.dep
+  // solo existe en conteos viejos que quedaron guardados a medias.)
   function alcanceLabel(dep, catId) {
-    if (!dep) return 'Todo el inventario';
-    var d = cat().deps.filter(function (x) { return String(x.id) === String(dep); })[0];
-    var c = d && catId ? (d.categorias || []).filter(function (x) { return String(x.id) === String(catId); })[0] : null;
-    return (d ? d.nombre : 'Departamento') + (c ? ' · ' + c.nombre : '');
+    if (!catId) return 'Todo el inventario';
+    var c = (cat().cats || []).filter(function (x) { return String(x.id) === String(catId); })[0];
+    return c ? c.nombre : 'Categoría';
   }
   function piezas(list) { return list.reduce(function (t, a) { return t + Math.max(0, Number(a.existencia) || 0); }, 0); }
 
   /* =======================================================
      1) COMENZAR
      ======================================================= */
-  var selDep = I.select($('scnDep'), { placeholder: 'Elige el departamento', onChange: function (v) { startDep = v; startCat = ''; buildCats(); startInfo(); } });
-  var selCat = I.select($('scnCat'), { placeholder: 'Todas las categorías', onChange: function (v) { startCat = v; startInfo(); } });
-  function buildDeps() {
-    selDep.setOptions([{ value: '', label: 'Elige el departamento' }].concat(cat().deps.map(function (d) { return { value: String(d.id), label: d.nombre }; })));
-    selDep.set(startDep, true);
-    buildCats();
-  }
+  var selCat = I.select($('scnCat'), { placeholder: 'Elige la categoría', onChange: function (v) { startCat = v; startInfo(); } });
+  function buildDeps() { buildCats(); }
   function buildCats() {
-    var d = cat().deps.filter(function (x) { return String(x.id) === startDep; })[0];
-    selCat.setOptions([{ value: '', label: 'Todas las categorías' }].concat(d ? (d.categorias || []).map(function (c) { return { value: String(c.id), label: c.nombre }; }) : []));
+    selCat.setOptions([{ value: '', label: 'Elige la categoría' }].concat((cat().cats || []).map(function (c) { return { value: String(c.id), label: c.nombre }; })));
     selCat.set(startCat, true);
   }
   $('scnAlcance').addEventListener('click', function (e) {
@@ -83,27 +78,27 @@ window.InvEscaner = (function () {
     alcanceTipo = b.getAttribute('data-a');
     Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('is-on', x === b); });
     $('scnDeptoRow').hidden = alcanceTipo !== 'depto';
-    if (alcanceTipo === 'todo') { startDep = ''; startCat = ''; selDep.set('', true); buildCats(); }
+    if (alcanceTipo === 'todo') { startDep = ''; startCat = ''; buildCats(); }
     startInfo();
   });
   function startInfo() {
-    var dep = alcanceTipo === 'depto' ? startDep : '';
-    var list = scopeItems({ dep: dep, cat: dep ? startCat : '' });
+    var c = alcanceTipo === 'depto' ? startCat : '';
+    var list = scopeItems({ dep: '', cat: c });
     var conPzs = list.filter(function (a) { return (Number(a.existencia) || 0) > 0; }).length;
     var btn = $('scnBegin');
-    if (alcanceTipo === 'depto' && !startDep) {
-      $('scnStartInfo').textContent = 'Elige el departamento que vas a contar.';
+    if (alcanceTipo === 'depto' && !startCat) {
+      $('scnStartInfo').textContent = 'Elige la categoría que vas a contar.';
       btn.disabled = true; return;
     }
-    if (!list.length) { $('scnStartInfo').textContent = 'No hay artículos en ' + alcanceLabel(dep, startCat) + '.'; btn.disabled = true; return; }
-    $('scnStartInfo').innerHTML = 'Se van a comparar <b>' + I.num(list.length) + '</b> artículos de <b>' + esc(alcanceLabel(dep, startCat)) + '</b> · el sistema dice que hay <b>' +
+    if (!list.length) { $('scnStartInfo').textContent = 'No hay artículos en ' + alcanceLabel('', c) + '.'; btn.disabled = true; return; }
+    $('scnStartInfo').innerHTML = 'Se van a comparar <b>' + I.num(list.length) + '</b> artículos de <b>' + esc(alcanceLabel('', c)) + '</b> · el sistema dice que hay <b>' +
       I.num(piezas(list)) + '</b> piezas en <b>' + I.num(conPzs) + '</b> artículos.';
     btn.disabled = false;
   }
   $('scnBegin').addEventListener('click', function () {
-    var dep = alcanceTipo === 'depto' ? startDep : '';
+    var c = alcanceTipo === 'depto' ? startCat : '';
     s = {
-      inicio: I.ahoraLocal(), alcance: { dep: dep, cat: dep ? startCat : '', label: alcanceLabel(dep, startCat) },
+      inicio: I.ahoraLocal(), alcance: { dep: '', cat: c, label: alcanceLabel('', c) },
       ciego: $('scnCiego').checked, comentario: $('scnComentario').value.trim(),
       counts: {}, log: [], unknown: {}, fase: 'run'
     };

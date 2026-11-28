@@ -17,7 +17,7 @@
   var DRAFT = 'avanteInvConteo';
   var TIPOS = { fisico: 'Inventario físico', entrada: 'Entrada', salida: 'Salida', fijar: 'Existencia fijada' };
 
-  var items = [], byId = {}, deps = [];
+  var items = [], byId = {}, deps = [], cats = [];
   var lines = []; // [{ id, contado: '' | número }]
 
   /* ---------- modo ---------- */
@@ -42,6 +42,10 @@
     return I.api('/api/inventario/articulos').then(function (d) {
       items = (d.items || []).filter(function (a) { return !a.servicio; });
       deps = d.departamentos || [];
+      // Ya no hay departamentos: las categorías son una sola lista.
+      cats = [];
+      deps.forEach(function (x) { (x.categorias || []).forEach(function (c) { cats.push(c); }); });
+      cats.sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
       byId = {};
       items.forEach(function (a) { byId[a.id] = a; });
       lines = lines.filter(function (l) { return byId[l.id]; });
@@ -121,23 +125,19 @@
     if (fromSearch) pickInput.focus();
   }
 
-  /* ---------- agregar todos (por departamento / categoría) ---------- */
-  var bDep = '', bCat = '';
-  var bulkDep = I.select($('bulkDep'), { placeholder: 'Todos los departamentos', onChange: function (v) { bDep = v; bCat = ''; buildBulkCats(); } });
+  /* ---------- agregar todos (por categoría) ---------- */
+  var bCat = '';
+  function catOptions() {
+    return [{ value: '', label: 'Todas las categorías' }].concat(cats.map(function (c) { return { value: String(c.id), label: c.nombre }; }));
+  }
   var bulkCat = I.select($('bulkCat'), { placeholder: 'Todas las categorías', onChange: function (v) { bCat = v; } });
   function buildBulk() {
-    bulkDep.setOptions([{ value: '', label: 'Todos los departamentos' }].concat(deps.map(function (d) { return { value: String(d.id), label: d.nombre }; })));
-    bulkDep.set(bDep, true);
-    buildBulkCats();
-  }
-  function buildBulkCats() {
-    var d = deps.filter(function (x) { return String(x.id) === bDep; })[0];
-    bulkCat.setOptions([{ value: '', label: 'Todas las categorías' }].concat(d ? d.categorias.map(function (c) { return { value: String(c.id), label: c.nombre }; }) : []));
+    bulkCat.setOptions(catOptions());
+    if (bCat && !cats.some(function (c) { return String(c.id) === bCat; })) bCat = '';
     bulkCat.set(bCat, true);
   }
   $('bulkAdd').addEventListener('click', function () {
     var add = items.filter(function (a) {
-      if (bDep && String(a.departamento_id) !== bDep) return false;
       if (bCat && String(a.categoria_id) !== bCat) return false;
       return !lines.some(function (l) { return l.id === a.id; });
     });
@@ -488,10 +488,10 @@
       styles: { fontSize: 9, cellPadding: 5, textColor: [16, 19, 46] },
       headStyles: { fillColor: [4, 28, 255], textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [245, 247, 255] },
-      columnStyles: head.reduce(function (o, h, i) { if (i >= 2 && h !== 'Departamento' && h !== 'Localización') o[i] = { halign: 'right' }; return o; }, {}),
+      columnStyles: head.reduce(function (o, h, i) { if (i >= 2 && h !== 'Categoría' && h !== 'Departamento' && h !== 'Localización') o[i] = { halign: 'right' }; return o; }, {}),
       didParseCell: function (data) {
         var h = head[data.column.index];
-        if (data.section === 'head' && data.column.index >= 2 && h !== 'Departamento' && h !== 'Localización') data.cell.styles.halign = 'right';
+        if (data.section === 'head' && data.column.index >= 2 && h !== 'Categoría' && h !== 'Departamento' && h !== 'Localización') data.cell.styles.halign = 'right';
         if (colorCol != null && data.section === 'body' && data.column.index === colorCol) {
           var v = String(data.cell.raw || '');
           if (v.charAt(0) === '+') { data.cell.styles.textColor = [15, 138, 75]; data.cell.styles.fontStyle = 'bold'; }
@@ -605,18 +605,18 @@
   }
 
   /* ---------- Por ajustar: lo que NO se contó en este ajuste ---------- */
-  var porSoloDeps = true;
+  var porSoloDeps = true; // true = solo las categorías que se contaron
   function porList(a) {
-    var contados = {}, depsAj = {};
+    var contados = {}, catsAj = {};
     a.lineas.forEach(function (l) {
       contados[l.item_id] = true;
-      var it = byId[l.item_id]; if (it) depsAj[it.departamento_id || 0] = true;
+      var it = byId[l.item_id]; if (it) catsAj[it.categoria_id || 0] = true;
     });
     return items.filter(function (it) {
       if (contados[it.id]) return false;
-      return !porSoloDeps || depsAj[it.departamento_id || 0];
+      return !porSoloDeps || catsAj[it.categoria_id || 0];
     }).sort(function (x, y) {
-      return (x.departamento || '').localeCompare(y.departamento || '') || (x.descripcion || '').localeCompare(y.descripcion || '');
+      return (x.categoria || '').localeCompare(y.categoria || '') || (x.descripcion || '').localeCompare(y.descripcion || '');
     });
   }
   function renderPor() {
@@ -625,7 +625,7 @@
       '<div class="inv-share-head">' + ICONS.list + '<strong>Por ajustar</strong><span class="inv-por-n">' + list.length + '</span></div>' +
       '<p class="inv-share-help">Artículos que <strong>no se contaron</strong> en el ajuste #' + a.folio + '. La existencia es la de hoy.</p>' +
       '<div class="inv-por-tools">' +
-        '<div class="inv-seg" id="porScope"><button type="button" data-s="deps" class="' + (porSoloDeps ? 'is-on' : '') + '">Departamentos contados</button><button type="button" data-s="todos" class="' + (porSoloDeps ? '' : 'is-on') + '">Todo</button></div>' +
+        '<div class="inv-seg" id="porScope"><button type="button" data-s="deps" class="' + (porSoloDeps ? 'is-on' : '') + '">Categorías contadas</button><button type="button" data-s="todos" class="' + (porSoloDeps ? '' : 'is-on') + '">Todo</button></div>' +
         '<div class="inv-por-ex">' +
           '<button type="button" class="inv-btn-ghost" data-por="xlsx"' + (list.length ? '' : ' disabled') + '>' + ICONS.xlsx + 'Excel</button>' +
           '<button type="button" class="inv-btn-ghost" data-por="pdf"' + (list.length ? '' : ' disabled') + '>' + ICONS.pdf + 'PDF</button>' +
@@ -634,13 +634,13 @@
         '</div>' +
       '</div>' +
       (list.length
-        ? '<div class="inv-table-wrap is-auto inv-por-table"><table class="inv-mini-table"><thead><tr><th>Artículo</th><th>Departamento</th><th class="num">En sistema</th></tr></thead><tbody>' +
+        ? '<div class="inv-table-wrap is-auto inv-por-table"><table class="inv-mini-table"><thead><tr><th>Artículo</th><th>Categoría</th><th class="num">En sistema</th></tr></thead><tbody>' +
           list.slice(0, 300).map(function (it, i) {
-            return '<tr style="--i:' + Math.min(i, 20) + '"><td><span class="inv-clave">' + esc(it.clave) + (it.localizacion ? '<em> · ' + esc(it.localizacion) + '</em>' : '') + '</span><strong>' + esc(it.descripcion) + '</strong></td><td>' + esc(it.departamento || '—') + '</td><td class="num">' + I.num(it.existencia) + '</td></tr>';
+            return '<tr style="--i:' + Math.min(i, 20) + '"><td><span class="inv-clave">' + esc(it.clave) + (it.localizacion ? '<em> · ' + esc(it.localizacion) + '</em>' : '') + '</span><strong>' + esc(it.descripcion) + '</strong></td><td>' + esc(it.categoria || '—') + '</td><td class="num">' + I.num(it.existencia) + '</td></tr>';
           }).join('') + '</tbody></table>' + (list.length > 300 ? '<p class="inv-muted" style="padding:8px 4px">…y ' + (list.length - 300) + ' más (salen todos en Excel, PDF e Imprimir).</p>' : '') + '</div>'
-        : '<p class="inv-empty">Se contó todo' + (porSoloDeps ? ' lo de esos departamentos' : ' el inventario') + '. 🎉</p>');
+        : '<p class="inv-empty">Se contó todo' + (porSoloDeps ? ' lo de esas categorías' : ' el inventario') + '. 🎉</p>');
   }
-  function porRows(list) { return list.map(function (it) { return [it.clave, it.descripcion, it.departamento || '—', it.localizacion || '—', it.existencia]; }); }
+  function porRows(list) { return list.map(function (it) { return [it.clave, it.descripcion, it.categoria || '—', it.localizacion || '—', it.existencia]; }); }
   $('detBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ex]');
     if (b && curAj) {
@@ -675,37 +675,31 @@
         return;
       }
       var title = 'Por ajustar · ajuste #' + curAj.folio;
-      var head = ['Clave', 'Descripción', 'Departamento', 'Localización', 'En sistema'];
+      var head = ['Clave', 'Descripción', 'Categoría', 'Localización', 'En sistema'];
       if (kind === 'xlsx') {
         xlsxDownload('por-ajustar-' + curAj.folio + '.xlsx', [{ name: 'Por ajustar', cols: [16, 46, 20, 16, 12], rows: [[title], ['Artículos que no se contaron · ' + list.length], [], head].concat(porRows(list)) }])
           .catch(function (err) { I.toast(err.message, 'error'); });
       } else if (kind === 'pdf') {
         pdfLibs().then(function () {
-          pdfDoc('Por ajustar', [['Ajuste', '#' + curAj.folio + ' · ' + I.fechaHora(curAj.fecha)], ['Artículos sin contar', list.length], ['Alcance', porSoloDeps ? 'Departamentos contados' : 'Todo el inventario']], head, porRows(list), null)
+          pdfDoc('Por ajustar', [['Ajuste', '#' + curAj.folio + ' · ' + I.fechaHora(curAj.fecha)], ['Artículos sin contar', list.length], ['Alcance', porSoloDeps ? 'Categorías contadas' : 'Todo el inventario']], head, porRows(list), null)
             .save('por-ajustar-' + curAj.folio + '.pdf');
         }).catch(function (err) { I.toast(err.message, 'error'); });
       } else {
         printWindow(title, '<h1>Por ajustar</h1><p class="sub">Artículos que no se contaron en el ajuste #' + curAj.folio + ' · ' + list.length + '</p>' +
-          '<table><thead><tr><th>Clave</th><th>Descripción</th><th>Departamento</th><th>Localización</th><th class="n">En sistema</th></tr></thead><tbody>' +
-          list.map(function (it) { return '<tr><td class="k">' + esc(it.clave) + '</td><td>' + esc(it.descripcion) + '</td><td>' + esc(it.departamento || '—') + '</td><td>' + esc(it.localizacion || '—') + '</td><td class="n">' + it.existencia + '</td></tr>'; }).join('') +
+          '<table><thead><tr><th>Clave</th><th>Descripción</th><th>Categoría</th><th>Localización</th><th class="n">En sistema</th></tr></thead><tbody>' +
+          list.map(function (it) { return '<tr><td class="k">' + esc(it.clave) + '</td><td>' + esc(it.descripcion) + '</td><td>' + esc(it.categoria || '—') + '</td><td>' + esc(it.localizacion || '—') + '</td><td class="n">' + it.existencia + '</td></tr>'; }).join('') +
           '</tbody></table>');
       }
     }
   });
 
   /* ---------- Hoja de conteo (para contar a mano) ---------- */
-  var hFuente = 'depto', hOrden = 'localizacion', hDep = '', hCat = '';
-  var hojaDep = I.select($('hojaDep'), { placeholder: 'Todos los departamentos', onChange: function (v) { hDep = v; hCat = ''; buildHojaCats(); hojaCount(); } });
+  var hFuente = 'depto', hOrden = 'localizacion', hCat = ''; // 'depto' = por categoría
   var hojaCat = I.select($('hojaCat'), { placeholder: 'Todas las categorías', onChange: function (v) { hCat = v; hojaCount(); } });
-  function buildHojaCats() {
-    var d = deps.filter(function (x) { return String(x.id) === hDep; })[0];
-    hojaCat.setOptions([{ value: '', label: 'Todas las categorías' }].concat(d ? d.categorias.map(function (c) { return { value: String(c.id), label: c.nombre }; }) : []));
-    hojaCat.set(hCat, true);
-  }
   function hojaItems() {
     var list = hFuente === 'conteo'
       ? lines.map(function (l) { return byId[l.id]; }).filter(Boolean)
-      : items.filter(function (a) { return (!hDep || String(a.departamento_id) === hDep) && (!hCat || String(a.categoria_id) === hCat); });
+      : items.filter(function (a) { return !hCat || String(a.categoria_id) === hCat; });
     var key = hOrden;
     return list.slice().sort(function (x, y) {
       var a = String(x[key] || ''), b = String(y[key] || '');
@@ -729,9 +723,9 @@
   segPick($('hojaFuente'), 'data-f', function (v) { hFuente = v; $('hojaDeptoRow').hidden = v !== 'depto'; hojaCount(); });
   segPick($('hojaOrden'), 'data-o', function (v) { hOrden = v; });
   $('hojaOpen').addEventListener('click', function () {
-    hojaDep.setOptions([{ value: '', label: 'Todos los departamentos' }].concat(deps.map(function (d) { return { value: String(d.id), label: d.nombre }; })));
-    if (!hDep && bDep) { hDep = bDep; hCat = bCat; }
-    hojaDep.set(hDep, true); buildHojaCats();
+    hojaCat.setOptions(catOptions());
+    if (!hCat && bCat) hCat = bCat;
+    hojaCat.set(hCat, true);
     var conteoBtn = $('hojaFuente').querySelector('[data-f="conteo"]');
     conteoBtn.disabled = !lines.length;
     conteoBtn.textContent = lines.length ? 'Los del conteo (' + lines.length + ')' : 'Los del conteo';
@@ -758,8 +752,8 @@
     I.closeModal($('hojaModal'));
   });
   function buildHoja(w, list, barras, exist) {
-    var dep = deps.filter(function (x) { return String(x.id) === hDep; })[0];
-    var alcance = hFuente === 'conteo' ? 'Artículos del conteo en curso' : (dep ? dep.nombre : 'Todos los departamentos');
+    var c = cats.filter(function (x) { return String(x.id) === hCat; })[0];
+    var alcance = hFuente === 'conteo' ? 'Artículos del conteo en curso' : (c ? c.nombre : 'Todas las categorías');
     var html = '<h1>Hoja de conteo</h1><p class="sub">Avante Optics · ' + esc(alcance) + ' · ' + list.length + ' artículos · ' + esc(I.fecha(hoyTxt())) + '</p>' +
       '<div class="meta"><span><b>Contó:</b> ______________________</span><span><b>Revisó:</b> ______________________</span></div>' +
       '<table><thead><tr><th>#</th><th>Clave</th><th>Descripción</th><th>Localización</th>' + (exist ? '<th class="n">Sistema</th>' : '') + (barras ? '<th>Código</th>' : '') + '<th class="n">Contado</th></tr></thead><tbody>' +
@@ -776,7 +770,7 @@
   // Para el conteo con escáner (conteo-escaner.js): usa el mismo catálogo
   // y, al terminar, pasa lo contado a la captura de aquí para aplicarlo.
   window.InvAjustes = {
-    catalog: function () { return { items: items, byId: byId, deps: deps }; },
+    catalog: function () { return { items: items, byId: byId, deps: deps, cats: cats }; },
     reload: loadCatalog,
     hasLines: function () { return lines.length > 0; },
     setLines: function (list, comentario) {

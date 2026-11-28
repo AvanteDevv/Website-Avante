@@ -64,7 +64,6 @@
           <div class="inv-pick-results" id="pickResults" role="listbox"></div>
         </div>
         <div class="inv-bulk">
-          <div class="inv-filter-select" id="bulkDep"></div>
           <div class="inv-filter-select" id="bulkCat"></div>
           <button type="button" class="inv-btn-ghost" id="bulkAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agregar todos</button>
           <button type="button" class="inv-btn-ghost" id="hojaOpen" title="Imprime la lista para contar a mano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Hoja de conteo</button>
@@ -94,7 +93,7 @@
           </thead>
           <tbody id="cntBody"></tbody>
         </table>
-        <p class="inv-empty" id="cntEmpty">Agrega artículos con el buscador (o todos los de un departamento) y escribe cuántos contaste.</p>
+        <p class="inv-empty" id="cntEmpty">Agrega artículos con el buscador (o todos los de una categoría) y escribe cuántos contaste.</p>
       </div>
 
       <div class="inv-count-foot">
@@ -121,11 +120,10 @@
             <span>¿Qué vas a contar?</span>
             <div class="inv-seg" id="scnAlcance">
               <button type="button" data-a="todo" class="is-on">Todo el inventario</button>
-              <button type="button" data-a="depto">Un departamento</button>
+              <button type="button" data-a="depto">Una categoría</button>
             </div>
           </div>
           <div class="inv-hoja-row" id="scnDeptoRow" hidden>
-            <div class="inv-filter-select" id="scnDep"></div>
             <div class="inv-filter-select" id="scnCat"></div>
           </div>
           <p class="scn-start-info" id="scnStartInfo">Cargando artículos…</p>
@@ -289,12 +287,11 @@
       <div class="inv-hoja-field">
         <span>Artículos</span>
         <div class="inv-seg" id="hojaFuente">
-          <button type="button" data-f="depto" class="is-on">Por departamento</button>
+          <button type="button" data-f="depto" class="is-on">Por categoría</button>
           <button type="button" data-f="conteo">Los del conteo</button>
         </div>
       </div>
       <div class="inv-hoja-row" id="hojaDeptoRow">
-        <div class="inv-filter-select" id="hojaDep"></div>
         <div class="inv-filter-select" id="hojaCat"></div>
       </div>
       <div class="inv-hoja-field">
