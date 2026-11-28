@@ -1269,7 +1269,8 @@
     var idx = filtered.findIndex(function (a) { return a.id === selectedId; });
     if (idx === -1 && byId[selectedId]) {
       f.q = ''; $('invSearch').value = ''; f.cat = ''; f.estado = '';
-      depSel.set('', true); buildCatFilter(); setEstado('');
+      // Ya no hay departamentos: se quita el filtro de categoría y de estado.
+      catSel.set('', true); setEstado('');
       idx = filtered.findIndex(function (a) { return a.id === selectedId; });
     }
     if (idx >= 0) {
