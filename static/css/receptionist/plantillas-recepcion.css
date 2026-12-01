@@ -49,6 +49,19 @@
   transition:border-color .18s var(--ease), background .18s var(--ease);
 }
 .staff-field textarea:focus{ outline:none; border-color:var(--accent); background:var(--accent-soft); }
+/* Barra de scroll del panel: delgada y redonda, sin flechas */
+.staff-field textarea::-webkit-scrollbar{ width:10px; }
+.staff-field textarea::-webkit-scrollbar-button{ display:none; height:0; }
+.staff-field textarea::-webkit-scrollbar-track{ background:transparent; margin:8px 0; }
+.staff-field textarea::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb, var(--muted) 45%, transparent); border-radius:100px;
+  border:3px solid transparent; background-clip:padding-box;
+}
+.staff-field textarea::-webkit-scrollbar-thumb:hover{ background-color:var(--accent); }
+.staff-field textarea::-webkit-scrollbar-corner, .staff-field textarea::-webkit-resizer{ background:transparent; }
+@supports not selector(::-webkit-scrollbar){
+  .staff-field textarea{ scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+}
 .tkp-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
 
 /* Botones segmentados */
@@ -65,6 +78,22 @@
 .tkp-seg button:hover{ color:var(--ink); }
 .tkp-seg button.active{ background:var(--white); color:var(--accent); box-shadow:0 2px 8px rgba(4,28,255,.12); }
 body.dark .tkp-seg button.active{ background:var(--accent); color:#fff; }
+/* Pastilla que se desliza al botón activo (plantillas-recepcion.js) */
+.tkp-seg{ position:relative; }
+.tkp-seg button{ position:relative; z-index:1; }
+.tkp-seg.has-glow button.active,
+body.dark .tkp-seg.has-glow button.active{ background:transparent; box-shadow:none; }
+body.dark .tkp-seg.has-glow button.active{ color:#fff; }
+.tkp-seg-glow{
+  position:absolute; z-index:0; left:4px; top:4px; border-radius:10px; pointer-events:none;
+  background:var(--white); box-shadow:0 2px 8px rgba(4,28,255,.12);
+  transition:left .38s cubic-bezier(.22,1.2,.36,1), top .38s cubic-bezier(.22,1.2,.36,1), width .38s cubic-bezier(.22,1.2,.36,1), height .38s var(--ease), opacity .2s var(--ease);
+}
+body.dark .tkp-seg-glow{ background:var(--accent); box-shadow:0 4px 14px rgba(4,28,255,.35); }
+.tkp-seg-glow.no-anim{ transition:none; }
+.tkp-seg button.is-picked{ animation:tkpSegPick .35s var(--ease); }
+@keyframes tkpSegPick{ 0%{ transform:scale(.94); } 60%{ transform:scale(1.03); } 100%{ transform:none; } }
+@media (prefers-reduced-motion:reduce){ .tkp-seg-glow{ transition:none; } .tkp-seg button.is-picked{ animation:none; } }
 
 /* Slider con valor */
 .tkp-range{ display:flex; align-items:center; gap:12px; padding:8px 2px; }

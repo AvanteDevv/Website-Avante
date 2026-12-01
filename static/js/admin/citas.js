@@ -116,7 +116,9 @@ window.CitasFiltro = (function(){
   var ORDER = ['sitio_web', 'sin_cita', 'chequeo', 'telefono', 'whatsapp', 'web'];
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-  var state = { period: 'todas', desde: '', hasta: '', tipo: '' };
+  var state = { period: 'todas', desde: '', hasta: '', tipo: '', status: '' };
+  // Indicadores redondos: filtran por estado (vacío = todas).
+  var STATUS_TXT = { verificada: 'por atender', cancelada: 'canceladas', asistio: 'asistieron', no_asistio: 'no asistieron' };
   try {
     var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (saved && typeof saved === 'object') {
@@ -169,10 +171,15 @@ window.CitasFiltro = (function(){
     return true;
   }
   function tipoOf(row){ return TIPOS[row.dataset.tag] ? row.dataset.tag : 'web'; }
-  function matches(row){
-    if (!inRange(row)) return false;
-    return !state.tipo || tipoOf(row) === state.tipo;
-  }
+  function tipoOk(row){ return !state.tipo || tipoOf(row) === state.tipo; }
+  function statusOk(row){ return !state.status || row.dataset.status === state.status; }
+  // Tabla: periodo + tipo + estado.
+  function matches(row){ return inRange(row) && tipoOk(row) && statusOk(row); }
+  // Contadores redondos: periodo + tipo (el estado no se filtra, si no
+  // los demás círculos se quedarían en 0).
+  function matchesTipo(row){ return inRange(row) && tipoOk(row); }
+  // Día y Calendario: tipo + estado (la fecha la lleva cada vista).
+  function viewMatches(row){ return tipoOk(row) && statusOk(row); }
 
   /* ---------- indicadores de tipo ---------- */
   function buildTipos(){
@@ -189,8 +196,8 @@ window.CitasFiltro = (function(){
     tiposEl.addEventListener('click', function(e){
       var b = e.target.closest('.cf-tipo');
       if (!b) return;
+      // Se filtra la vista en la que estás (Día, Calendario o Tabla).
       state.tipo = state.tipo === b.dataset.tipo ? '' : b.dataset.tipo;
-      showTable();
       emit();
     });
   }
@@ -211,7 +218,40 @@ window.CitasFiltro = (function(){
       b.setAttribute('aria-pressed', state.tipo === k ? 'true' : 'false');
     });
     tiposEl.classList.toggle('has-active', !!state.tipo);
+    renderStatusCards();
     renderCaption(total);
+  }
+
+  /* ---------- indicadores redondos (clic = filtrar por estado) ---------- */
+  var statsEl = document.querySelector('.admin-stats');
+  function renderStatusCards(){
+    if (!statsEl) return;
+    Array.prototype.forEach.call(statsEl.querySelectorAll('.stat-card-wrap[data-stat]'), function(w){
+      var on = !!state.status && w.dataset.stat === state.status;
+      w.classList.toggle('is-on', on);
+      w.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    statsEl.classList.toggle('has-active', !!state.status);
+  }
+  if (statsEl) {
+    Array.prototype.forEach.call(statsEl.querySelectorAll('.stat-card-wrap[data-stat]'), function(w){
+      w.setAttribute('role', 'button');
+      w.setAttribute('tabindex', '0');
+    });
+    var pickStat = function(w){
+      var k = w.dataset.stat;
+      state.status = !k || state.status === k ? '' : k;
+      renderStatusCards();
+      emit();
+    };
+    statsEl.addEventListener('click', function(e){
+      var w = e.target.closest('.stat-card-wrap[data-stat]');
+      if (w) pickStat(w);
+    });
+    statsEl.addEventListener('keydown', function(e){
+      var w = e.target.closest('.stat-card-wrap[data-stat]');
+      if (w && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickStat(w); }
+    });
   }
 
   /* ---------- barra de periodo ---------- */
@@ -241,7 +281,10 @@ window.CitasFiltro = (function(){
     else if (b[0]) txt = 'Desde el ' + fmt(b[0]);
     else txt = 'Hasta el ' + fmt(b[1]);
     txt += ' · ' + total + (total === 1 ? ' cita' : ' citas');
-    if (state.tipo) txt += ' · tabla filtrada: ' + TIPOS[state.tipo].label.toLowerCase();
+    var f = [];
+    if (state.tipo) f.push(TIPOS[state.tipo].label.toLowerCase());
+    if (state.status) f.push(STATUS_TXT[state.status] || state.status);
+    if (f.length) txt += ' · filtrado: ' + f.join(' · ');
     caption.textContent = txt;
   }
   // Al filtrar, se pasa a la vista de tabla (Día y Calendario
@@ -384,6 +427,8 @@ window.CitasFiltro = (function(){
   return {
     inRange: inRange,
     matches: matches,
+    matchesTipo: matchesTipo,
+    viewMatches: viewMatches,
     renderTipos: renderTipos,
     onChange: function(fn){ listeners.push(fn); },
     TIPOS: TIPOS
@@ -406,7 +451,7 @@ window.CitasFiltro = (function(){
   function renderStats(){
     var periodRows = allRows.filter(CF.inRange);
     CF.renderTipos(periodRows);
-    var statRows = periodRows.filter(CF.matches);
+    var statRows = periodRows.filter(CF.matchesTipo || CF.matches);
     var verificadas = statRows.filter(function(r){ return r.dataset.status === 'verificada'; }).length;
     var canceladas = statRows.filter(function(r){ return r.dataset.status === 'cancelada'; }).length;
 
@@ -584,7 +629,7 @@ window.CitasFiltro = (function(){
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
   function eventsFromRows(){
-    return allRows.map(function(row){
+    return allRows.filter(CF.viewMatches || function(){ return true; }).map(function(row){
       return {
         id: row.dataset.id,
         status: row.dataset.status,
@@ -805,7 +850,7 @@ window.CitasFiltro = (function(){
       if (!dvView) return;
       animateDaySwap(dir);
       var term = searchTerm.toLowerCase().trim();
-      var rows = allRows.filter(function(r){ return r.dataset.date === dvDate; })
+      var rows = allRows.filter(function(r){ return r.dataset.date === dvDate && (!CF.viewMatches || CF.viewMatches(r)); })
         .filter(function(r){ return !term || r.textContent.toLowerCase().indexOf(term) !== -1; })
         .sort(function(a, b){ return (a.dataset.time || '').localeCompare(b.dataset.time || ''); });
 
@@ -994,6 +1039,12 @@ window.CitasFiltro = (function(){
     if (view === 'calendario' && calGrid) renderCalendar();
     if (view === 'dia' && calGrid) renderDay();
   }
+  // Tipo de cita o indicador redondo: se repinta la vista abierta.
+  CF.onChange(function(){
+    if (!calGrid) return;
+    if (calendarView && !calendarView.hidden) renderCalendar();
+    if (dayViewEl && !dayViewEl.hidden) renderDay();
+  });
 
   if (viewSwitch) {
     viewSwitch.addEventListener('click', function(e){

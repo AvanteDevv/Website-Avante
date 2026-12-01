@@ -91,35 +91,35 @@
     </div>
 
     <div class="admin-stats">
-      <div class="stat-card-wrap">
+      <div class="stat-card-wrap" data-stat="">
         <div class="stat-card-glow"></div>
         <div class="admin-stat-card">
           <div class="num" id="citasStatTotal">{{len .Citas}}</div>
           <div class="label">Citas totales</div>
         </div>
       </div>
-      <div class="stat-card-wrap">
+      <div class="stat-card-wrap" data-stat="verificada">
         <div class="stat-card-glow"></div>
         <div class="admin-stat-card">
           <div class="num" id="citasStatVerificadas">0</div>
           <div class="label" title="Citas confirmadas que todavía no llegan (por la web y por recepción)">Por atender</div>
         </div>
       </div>
-      <div class="stat-card-wrap">
+      <div class="stat-card-wrap" data-stat="cancelada">
         <div class="stat-card-glow"></div>
         <div class="admin-stat-card">
           <div class="num" id="citasStatCanceladas">0</div>
           <div class="label">Canceladas</div>
         </div>
       </div>
-      <div class="stat-card-wrap">
+      <div class="stat-card-wrap" data-stat="asistio">
         <div class="stat-card-glow"></div>
         <div class="admin-stat-card">
           <div class="num stat-num-asistio" id="citasStatAsistio">0</div>
           <div class="label">Asistieron</div>
         </div>
       </div>
-      <div class="stat-card-wrap">
+      <div class="stat-card-wrap" data-stat="no_asistio">
         <div class="stat-card-glow"></div>
         <div class="admin-stat-card">
           <div class="num stat-num-noasistio" id="citasStatNoAsistio">0</div>
@@ -129,7 +129,7 @@
     </div>
 
     <!-- Tipo de cita (cómo llegó) — clic para filtrar la tabla -->
-    <div class="cf-tipos-head"><h3>Tipo de cita</h3><span>Toca uno para filtrar la tabla</span></div>
+    <div class="cf-tipos-head"><h3>Tipo de cita</h3><span>Toca uno (o un círculo de arriba) para filtrar la vista</span></div>
     <div class="cf-tipos" id="citasTipos"></div>
 
     <div class="admin-panel">
@@ -793,6 +793,7 @@
   // Calendarios animados del reporte
   AvDate.enhance(document.getElementById('ceExpDia'));
   AvDate.enhance(document.getElementById('ceExpSemana'));
+  AvDate.enhance(document.getElementById('ceExpMes'));
 </script>
 <script src="/static/js/receptionist/citas-export.js"></script>
 </body>

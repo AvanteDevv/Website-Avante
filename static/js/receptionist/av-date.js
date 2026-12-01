@@ -10,6 +10,8 @@
      AvDate.enhance(input, { align: 'end' })   // menú pegado a la derecha
      AvDate.pair(desde, hasta)                 // marca el rango entre los dos
      AvDate.enhanceAll(contenedor)             // todos los input[data-av-date]
+   Con <input type="month"> sale el selector de mes (12 meses del año,
+   flechas para cambiar de año) con la misma animación.
    Respeta min / max del input. Estilos en citas-recepcion.css.
    ========================================================= */
 window.AvDate = (function () {
@@ -26,6 +28,24 @@ window.AvDate = (function () {
   function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function parse(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
   function txt(s) { var d = parse(s); return d ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() : 'dd/mm/aaaa'; }
+  var MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function isoM(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function parseM(s) { var m = /^(\d{4})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, 1) : null; }
+  function txtM(s) { var d = parseM(s); if (!d) return 'Elige un mes'; var m = MESES[d.getMonth()]; return m.charAt(0).toUpperCase() + m.slice(1) + ' de ' + d.getFullYear(); }
+
+  // Un modal con transform (la animación de abrir) hace que position:fixed
+  // se mida desde el modal y no desde la ventana: se compensa.
+  function fixedOrigin(el) {
+    for (var p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' ||
+          (cs.backdropFilter && cs.backdropFilter !== 'none') || /transform|filter/.test(cs.willChange) || /paint|layout|strict|content/.test(cs.contain)) {
+        var r = p.getBoundingClientRect();
+        return { x: r.left + p.clientLeft, y: r.top + p.clientTop };
+      }
+    }
+    return { x: 0, y: 0 };
+  }
 
   function closeAll(except) {
     document.querySelectorAll('.av-date.is-open').forEach(function (w) { if (w !== except && w._av) w._av.close(); });
@@ -38,17 +58,18 @@ window.AvDate = (function () {
   function enhance(input, opts) {
     if (!input || input._avDate) return input && input._avDate;
     opts = opts || {};
+    var isMonth = opts.month || input.getAttribute('type') === 'month';
     var wrap = document.createElement('div');
-    wrap.className = 'cb-datepicker cf-dp av-date' + (opts.align === 'end' ? ' cf-dp--end' : '');
+    wrap.className = 'cb-datepicker cf-dp av-date' + (isMonth ? ' av-date--month' : '') + (opts.align === 'end' ? ' cf-dp--end' : '');
     wrap.innerHTML =
       '<button type="button" class="cb-datepicker-trigger" aria-haspopup="dialog" aria-expanded="false">' + CAL +
         '<span class="cb-datepicker-value"></span>' + CARET + '</button>' +
       '<div class="cb-datepicker-menu" role="dialog">' +
         '<div class="cb-datepicker-nav"><button type="button" data-nav="-1" aria-label="Mes anterior">' + PREV + '</button>' +
-          '<span class="av-date-label"></span><button type="button" data-nav="1" aria-label="Mes siguiente">' + NEXT + '</button></div>' +
-        '<div class="cb-datepicker-weekdays"><span>do</span><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span></div>' +
-        '<div class="cb-datepicker-grid"></div>' +
-        '<div class="cb-datepicker-actions"><button type="button" data-act="hoy">Hoy</button></div>' +
+          '<span class="av-date-label"></span><button type="button" data-nav="1" aria-label="' + (isMonth ? 'Año siguiente' : 'Mes siguiente') + '">' + NEXT + '</button></div>' +
+        (isMonth ? '' : '<div class="cb-datepicker-weekdays"><span>do</span><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span></div>') +
+        '<div class="cb-datepicker-grid' + (isMonth ? ' av-date-months' : '') + '"></div>' +
+        '<div class="cb-datepicker-actions"><button type="button" data-act="hoy">' + (isMonth ? 'Este mes' : 'Hoy') + '</button></div>' +
       '</div>';
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
@@ -61,7 +82,8 @@ window.AvDate = (function () {
     var grid = wrap.querySelector('.cb-datepicker-grid');
     var label = wrap.querySelector('.av-date-label');
     var valEl = wrap.querySelector('.cb-datepicker-value');
-    var view = parse(input.value) || new Date();
+    if (isMonth) wrap.querySelector('[data-nav="-1"]').setAttribute('aria-label', 'Año anterior');
+    var view = (isMonth ? parseM(input.value) : parse(input.value)) || new Date();
     view = new Date(view.getFullYear(), view.getMonth(), 1);
     var api = { wrap: wrap, partner: null, sync: sync, close: close, render: render };
     input._avDate = api;
@@ -76,13 +98,14 @@ window.AvDate = (function () {
 
     function sync() {
       var v = input.value;
-      valEl.textContent = txt(v);
+      valEl.textContent = isMonth ? txtM(v) : txt(v);
       wrap.classList.toggle('is-empty', !v);
       wrap.classList.toggle('is-disabled', input.disabled);
       btn.disabled = input.disabled;
       if (wrap.classList.contains('is-open')) render();
     }
     function render() {
+      if (isMonth) return renderMonths();
       label.textContent = MESES[view.getMonth()] + ' ' + view.getFullYear();
       var first = new Date(view.getFullYear(), view.getMonth(), 1);
       var start = new Date(first); start.setDate(1 - first.getDay());
@@ -105,6 +128,23 @@ window.AvDate = (function () {
       }
       grid.innerHTML = html;
     }
+    // Selector de mes: los 12 meses del año que se está viendo.
+    function renderMonths() {
+      var y = view.getFullYear();
+      label.textContent = String(y);
+      var sel = (input.value || '').slice(0, 7), now = isoM(new Date());
+      var min = (input.min || '').slice(0, 7), max = (input.max || '').slice(0, 7);
+      var html = '';
+      for (var m = 0; m < 12; m++) {
+        var k = y + '-' + pad(m + 1);
+        var cls = 'cb-datepicker-day av-date-month';
+        if (k === now) cls += ' is-today';
+        if (k === sel) cls += ' is-selected';
+        if ((min && k < min) || (max && k > max)) cls += ' is-disabled';
+        html += '<button type="button" class="' + cls + '" data-d="' + k + '" style="--i:' + (m * 3) + '">' + MES_CORTO[m] + '</button>';
+      }
+      grid.innerHTML = html;
+    }
     function place() {
       // Fijo a la ventana: así no lo recorta un modal ni una tabla con scroll.
       var r = btn.getBoundingClientRect();
@@ -113,17 +153,19 @@ window.AvDate = (function () {
       menu.style.width = w + 'px';
       var left = opts.align === 'end' ? r.right - w : r.left;
       left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
-      menu.style.left = left + 'px';
+      var o = fixedOrigin(menu);
+      menu.style.left = (left - o.x) + 'px';
       menu.style.right = 'auto';
-      var h = menu.offsetHeight || 330;
+      var h = menu.offsetHeight || (isMonth ? 250 : 330);
       var up = r.bottom + 8 + h > window.innerHeight && r.top - 8 - h > 0;
-      menu.style.top = (up ? r.top - 8 - h : r.bottom + 8) + 'px';
+      menu.style.top = ((up ? r.top - 8 - h : r.bottom + 8) - o.y) + 'px';
       menu.style.transformOrigin = (up ? 'bottom ' : 'top ') + (opts.align === 'end' ? 'right' : 'left');
       wrap.classList.toggle('is-up', up);
     }
     function openMenu() {
       closeAll(wrap);
-      var d = parse(input.value) || (api.partner && parse(api.partner.inputValue())) || new Date();
+      var d = isMonth ? (parseM(input.value) || new Date())
+        : (parse(input.value) || (api.partner && parse(api.partner.inputValue())) || new Date());
       view = new Date(d.getFullYear(), d.getMonth(), 1);
       render();
       wrap.classList.add('is-open');
@@ -159,13 +201,14 @@ window.AvDate = (function () {
       e.stopPropagation();
       var nav = e.target.closest('[data-nav]');
       if (nav) {
-        view = new Date(view.getFullYear(), view.getMonth() + Number(nav.getAttribute('data-nav')), 1);
+        var step = Number(nav.getAttribute('data-nav'));
+        view = isMonth ? new Date(view.getFullYear() + step, view.getMonth(), 1) : new Date(view.getFullYear(), view.getMonth() + step, 1);
         grid.classList.remove('is-slide-l', 'is-slide-r'); void grid.offsetWidth;
         grid.classList.add(nav.getAttribute('data-nav') === '1' ? 'is-slide-l' : 'is-slide-r');
         render();
         return;
       }
-      if (e.target.closest('[data-act="hoy"]')) { pick(iso(new Date())); return; }
+      if (e.target.closest('[data-act="hoy"]')) { pick(isMonth ? isoM(new Date()) : iso(new Date())); return; }
       var day = e.target.closest('[data-d]');
       if (day && !day.classList.contains('is-disabled')) pick(day.getAttribute('data-d'));
     });
@@ -186,7 +229,7 @@ window.AvDate = (function () {
   }
 
   function enhanceAll(root) {
-    (root || document).querySelectorAll('input[type="date"][data-av-date]').forEach(function (i) {
+    (root || document).querySelectorAll('input[type="date"][data-av-date], input[type="month"][data-av-date]').forEach(function (i) {
       enhance(i, { align: i.getAttribute('data-av-date') === 'end' ? 'end' : '' });
     });
   }

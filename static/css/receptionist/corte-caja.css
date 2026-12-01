@@ -296,3 +296,9 @@ body.dark .cc-tipo.is-entrada{ background:rgba(46,204,113,.16); color:#6fe0a0; }
 body.dark .cc-f.is-neg b, body.dark .is-neg{ color:#ff8b7d !important; }
 body.dark .cc-denom-face.is-bill{ background:rgba(46,204,113,.12); color:#6fe0a0; border-color:rgba(46,204,113,.3); }
 body.dark .cc-denom-face.is-coin{ background:rgba(255,193,7,.12); color:#ffd36e; border-color:rgba(255,193,7,.3); }
+
+/* Dropdowns animados (av-select.js): mismo alto que los demás campos */
+.cc-mov-card .av-select, .cc-select .av-select{ width:100%; }
+.cc-mov-card .av-select-btn{ border-width:1px; padding:11px 13px; font-size:13.5px; }
+.cc-select .av-select-btn{ border-width:1px; padding:10px 12px; min-width:160px; }
+.cc-mov-card .av-select-menu{ z-index:80; }

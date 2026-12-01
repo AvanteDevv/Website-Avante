@@ -694,6 +694,90 @@
     if (state.hoja === 'contactos' && k === 'estado') patch.fecha = iso(today());
     quickSave(r, patch, s.closest('td'));
   });
+  /* Píldoras de la tabla (Última revisión, Estado, Membresía…): en vez
+     del menú nativo sale el dropdown animado del panel (av-select.css).
+     El <select> sigue siendo el que guarda: al elegir se le pone el
+     valor y se dispara "change" (lo de arriba guarda). */
+  var pop = null;
+  function closePop() {
+    if (!pop) return;
+    var p = pop; pop = null;
+    p.wrap.classList.remove('is-open');
+    p.pill.classList.remove('is-open');
+    setTimeout(function () { p.wrap.remove(); }, 220);
+  }
+  function openPop(s) {
+    if (pop && pop.sel === s) { closePop(); return; }
+    closePop();
+    var pill = s.closest('.cp-pill') || s;
+    var r = pill.getBoundingClientRect();
+    var wrap = document.createElement('div');
+    wrap.className = 'av-select cp-pop';
+    wrap.style.left = r.left + 'px';
+    wrap.style.top = r.top + 'px';
+    wrap.style.width = r.width + 'px';
+    wrap.style.height = r.height + 'px';
+    var CHECK = '<svg class="av-select-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    wrap.innerHTML = '<div class="av-select-menu" role="listbox">' + Array.prototype.map.call(s.options, function (o, i) {
+      var on = i === s.selectedIndex;
+      var t = o.value ? o.textContent : 'Sin dato';
+      return '<button type="button" role="option" class="av-select-option' + (on ? ' active' : '') + '" data-i="' + i + '" style="--i:' + Math.min(i, 12) + '" aria-selected="' + on + '">' +
+        '<span><i class="cp-pop-dot tone-' + (o.value ? tone(o.value) : 'none') + '"></i>' + esc(t) + '</span>' + CHECK + '</button>';
+    }).join('') + '</div>';
+    document.body.appendChild(wrap);
+    var menu = wrap.querySelector('.av-select-menu');
+    // Si abajo no cabe, se abre hacia arriba.
+    var need = Math.min(280, s.options.length * 38 + 16);
+    if (window.innerHeight - r.bottom < need + 12 && r.top > window.innerHeight - r.bottom) wrap.classList.add('is-up');
+    pop = { wrap: wrap, sel: s, pill: pill, active: s.selectedIndex };
+    pill.classList.add('is-open');
+    void wrap.offsetWidth;
+    wrap.classList.add('is-open');
+    var act = menu.querySelector('.active');
+    if (act) menu.scrollTop = Math.max(0, act.offsetTop - menu.clientHeight / 2);
+    menu.addEventListener('click', function (e) {
+      var o = e.target.closest('.av-select-option');
+      if (o) choosePop(+o.getAttribute('data-i'));
+    });
+  }
+  function choosePop(i) {
+    if (!pop) return;
+    var s = pop.sel, changed = s.selectedIndex !== i;
+    closePop();
+    if (!changed) return;
+    s.selectedIndex = i;
+    var pill = s.closest('.cp-pill');
+    if (pill) { pill.classList.remove('is-picked'); void pill.offsetWidth; pill.classList.add('is-picked'); }
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  $('cpBody').addEventListener('mousedown', function (e) {
+    var s = e.target.closest('select[data-inline]');
+    if (!s) return;
+    e.preventDefault(); // sin el menú nativo
+    s.focus({ preventScroll: true });
+    openPop(s);
+  });
+  $('cpBody').addEventListener('keydown', function (e) {
+    var s = e.target.closest('select[data-inline]');
+    if (!s) return;
+    var open = pop && pop.sel === s;
+    if (!open && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openPop(s); return; }
+    if (!open) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var n = s.options.length;
+      pop.active = (pop.active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+      pop.wrap.querySelectorAll('.av-select-option').forEach(function (b, i) { b.classList.toggle('is-hover', i === pop.active); });
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choosePop(pop.active); }
+    else if (e.key === 'Tab') closePop();
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (pop && !e.target.closest('.cp-pop') && !e.target.closest('select[data-inline]')) closePop();
+  });
+  window.addEventListener('resize', closePop);
+  document.addEventListener('scroll', function (e) { if (pop && !(e.target.closest && e.target.closest('.cp-pop'))) closePop(); }, true);
+
   $('cpBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-lentes]');
     if (!b) return;

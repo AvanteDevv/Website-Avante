@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/static/css/receptionist/citas-recepcion.css">
 <link rel="stylesheet" href="/static/css/receptionist/ventas-recepcion.css">
 <link rel="stylesheet" href="/static/css/receptionist/corte-caja.css">
+<link rel="stylesheet" href="/static/css/optometrist/av-select.css">
 </head>
 <body class="cuenta-body admin-body">
 
@@ -399,10 +400,13 @@ Sin más, nos despedimos de usted esperando poder servirle en el futuro.</textar
 <script src="/static/js/receptionist/userbar-receptionist.js"></script>
 <script src="/static/js/receptionist/ticket-render.js"></script>
 <script src="/static/js/receptionist/av-date.js"></script>
+<script src="/static/js/optometrist/av-select.js"></script>
 <script>
   // Calendarios animados (Desde / Hasta)
   AvDate.pair(document.getElementById('ccMovDesde'), document.getElementById('ccMovHasta'));
   AvDate.pair(document.getElementById('ccSDesde'), document.getElementById('ccSHasta'));
+  // Dropdowns animados (concepto, forma de pago y filtro del detalle)
+  ['ccMovConcepto', 'ccMovForma', 'ccDetFP'].forEach(function (id) { AvSelect.enhance(document.getElementById(id)); });
 </script>
 <script src="/static/js/receptionist/corte-caja.js"></script>
 </body>

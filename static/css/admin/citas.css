@@ -1100,3 +1100,18 @@ body.dark .ce-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
 @media (prefers-reduced-motion:reduce){
   .av-date .cb-datepicker-day, .av-date .cb-datepicker-grid, .av-date .cb-datepicker-trigger{ animation:none !important; }
 }
+
+/* Selector de mes (input type="month"): 12 meses en 3 columnas */
+.av-date .cb-datepicker-grid.av-date-months{ grid-template-columns:repeat(3, 1fr); gap:6px; padding-top:4px; }
+.av-date .cb-datepicker-day.av-date-month{ aspect-ratio:auto; height:38px; width:auto; border-radius:10px; font-size:13px; font-weight:600; text-transform:capitalize; }
+.av-date--month .av-date-label{ font-variant-numeric:tabular-nums; }
+
+/* Indicadores redondos: clic = filtrar la vista por ese estado */
+.admin-stats .stat-card-wrap[data-stat]{ cursor:pointer; transition:opacity .25s var(--ease), transform .3s var(--ease); }
+.admin-stats .stat-card-wrap[data-stat]:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--blue-300); }
+.admin-stats.has-active .stat-card-wrap[data-stat]:not(.is-on){ opacity:.45; }
+.admin-stats.has-active .stat-card-wrap[data-stat]:not(.is-on):hover{ opacity:.8; }
+.admin-stats .stat-card-wrap.is-on{ transform:scale(1.06); }
+.admin-stats .stat-card-wrap.is-on .admin-stat-card{ inset:4px; background:linear-gradient(var(--blue-50), var(--blue-50)), var(--white); }
+.admin-stats .stat-card-wrap.is-on .admin-stat-card .label{ color:var(--ink); }
+.admin-stats .stat-card-wrap[data-stat]:active .admin-stat-card{ transform:scale(.96); }

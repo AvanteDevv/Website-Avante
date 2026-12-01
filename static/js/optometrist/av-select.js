@@ -16,6 +16,8 @@ window.AvSelect = (function(){
   var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   var CHECK = '<svg class="av-select-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   var openOne = null;
+  var nativeValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  var nativeIndex = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
 
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
@@ -131,6 +133,17 @@ window.AvSelect = (function(){
       }
     });
     sel.addEventListener('change', sync);
+    // Si el código hace sel.value = '…' (sin "change"), el botón se entera.
+    Object.defineProperty(sel, 'value', {
+      configurable: true,
+      get: function(){ return nativeValue.get.call(this); },
+      set: function(v){ nativeValue.set.call(this, v); sync(); }
+    });
+    Object.defineProperty(sel, 'selectedIndex', {
+      configurable: true,
+      get: function(){ return nativeIndex.get.call(this); },
+      set: function(v){ nativeIndex.set.call(this, v); sync(); }
+    });
     new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
 
     sync();

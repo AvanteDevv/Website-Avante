@@ -42,6 +42,33 @@
   }
 
   /* ---------- formulario ⇄ plantilla ---------- */
+  /* ---------- botones segmentados: la pastilla se desliza ----------
+     Un <span class="tkp-seg-glow"> detrás de los botones que se mueve al
+     que está activo (ancho del rollo, monto del pagaré). */
+  function moveSeg(seg, animate) {
+    var glow = seg.querySelector('.tkp-seg-glow');
+    if (!glow) {
+      glow = document.createElement('span');
+      glow.className = 'tkp-seg-glow';
+      glow.setAttribute('aria-hidden', 'true');
+      seg.insertBefore(glow, seg.firstChild);
+      seg.classList.add('has-glow');
+      animate = false;
+    }
+    var b = seg.querySelector('button.active');
+    if (!b || !b.offsetWidth) { glow.style.opacity = '0'; return; }
+    if (!animate) glow.classList.add('no-anim');
+    glow.style.opacity = '1';
+    glow.style.left = b.offsetLeft + 'px';
+    glow.style.top = b.offsetTop + 'px';
+    glow.style.width = b.offsetWidth + 'px';
+    glow.style.height = b.offsetHeight + 'px';
+    if (!animate) { void glow.offsetWidth; glow.classList.remove('no-anim'); }
+  }
+  function moveSegs(animate) { form.querySelectorAll('.tkp-seg').forEach(function (s) { moveSeg(s, animate); }); }
+  window.addEventListener('resize', function () { moveSegs(false); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveSegs(false); });
+
   function fillForm() {
     form.querySelectorAll('[data-path]').forEach(function (el) {
       var v = getPath(tpl, el.getAttribute('data-path'));
@@ -51,6 +78,7 @@
           b.classList.toggle('active', on);
           b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        moveSeg(el, false);
       } else if (el.type === 'checkbox') {
         el.checked = !!v;
       } else {
@@ -133,6 +161,8 @@
       x.classList.toggle('active', x === b);
       x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
     });
+    moveSeg(seg, true);
+    b.classList.remove('is-picked'); void b.offsetWidth; b.classList.add('is-picked');
     changed();
   });
 
