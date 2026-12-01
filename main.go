@@ -1109,6 +1109,7 @@ func main() {
 	router.GET("/api/ticket/:folio/:sig", handlers.PublicTicketData)
 	router.GET("/media/productos/*key", handlers.ServeProductImage)
 	router.GET("/media/logos/*key", handlers.ServeLogoImage)
+	router.GET("/media/clarito-logos/:key", handlers.ServeClaritoLogo)
 	router.GET("/media/carrusel/*key", handlers.ServeCarouselImage)
 	router.GET("/media/probador/*key", handlers.ServeTryonImage)
 	router.GET("/api/probador/estilos", handlers.PublicTryonEstilos)

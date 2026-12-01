@@ -69,8 +69,40 @@
     { k: 'telefono', label: 'Teléfono', type: 'tel', sec: 'Datos del cliente', ph: '6621234567' },
     { k: 'correo', label: 'Correo', type: 'email', sec: 'Datos del cliente', ph: 'nombre@correo.com' },
     { k: 'nacimiento', label: 'Fecha de Nacimiento', type: 'date', sec: 'Datos del cliente' },
-    { k: 'direccion', label: 'Dirección', type: 'text', sec: 'Datos del cliente', wide: true }
+    // "direccion" se sigue guardando (tabla, Excel, PDF, Punto de venta),
+    // pero en el formulario se llena por partes y se arma sola.
+    { k: 'direccion', label: 'Dirección', type: 'text', sec: 'Datos del cliente', wide: true, noForm: true },
+    { k: '_dir', label: 'Dirección', type: 'subhead', sec: 'Datos del cliente', hint: 'opcional' },
+    { k: 'dir_calle', label: 'Calle principal', type: 'text', sec: 'Datos del cliente', wide: true, dir: true, ph: 'Ej. Luis Donaldo Colosio' },
+    { k: 'dir_ext', label: 'Número exterior', type: 'text', sec: 'Datos del cliente', dir: true, ph: 'Ej. 69' },
+    { k: 'dir_int', label: 'Número interior', type: 'text', sec: 'Datos del cliente', dir: true, ph: 'Ej. 4-B' },
+    { k: 'dir_entre_a', label: 'Entre calle', type: 'text', sec: 'Datos del cliente', dir: true },
+    { k: 'dir_entre_b', label: 'Y calle', type: 'text', sec: 'Datos del cliente', dir: true },
+    { k: 'dir_cp', label: 'Código postal', type: 'cp', sec: 'Datos del cliente', dir: true, ph: '83000' }
   ];
+  var DIR_KEYS = ['dir_calle', 'dir_ext', 'dir_int', 'dir_entre_a', 'dir_entre_b', 'dir_cp'];
+  // Arma "Calle #ext Int. x, entre A y B, C.P. 00000" con las partes.
+  function composeDir(d) {
+    var t = function (k) { return String(d[k] || '').trim(); };
+    var out = [], l1 = t('dir_calle');
+    if (t('dir_ext')) l1 += (l1 ? ' ' : '') + '#' + t('dir_ext');
+    if (t('dir_int')) l1 += (l1 ? ' ' : '') + 'Int. ' + t('dir_int');
+    if (l1) out.push(l1);
+    var a = t('dir_entre_a'), b = t('dir_entre_b');
+    if (a && b) out.push('entre ' + a + ' y ' + b); else if (a || b) out.push('entre ' + (a || b));
+    if (t('dir_cp')) out.push('C.P. ' + t('dir_cp'));
+    return out.join(', ');
+  }
+  // Teléfono con lada: +52 se guarda como 10 dígitos (como siempre);
+  // +1 como "+1 6021234567".
+  function splitTel(v) {
+    var s = String(v || '').trim(), dd = digits(s);
+    if (/^\+1(\D|$)/.test(s) || (dd.length === 11 && dd.charAt(0) === '1')) return { lada: '+1', num: dd.slice(-10) };
+    if (dd.length === 12 && dd.slice(0, 2) === '52') return { lada: '+52', num: dd.slice(2) };
+    return { lada: '+52', num: dd };
+  }
+  function joinTel(lada, num) { num = digits(num); return num ? (lada === '+1' ? '+1 ' + num : num) : ''; }
+  function telOk(v) { var dd = digits(v); return dd.length === 10 || dd.length === 12 || (dd.length === 11 && dd.charAt(0) === '1'); }
   var HOJAS = {
     miembros: {
       label: 'Miembros Clarito+', sheet: 'Miembros Clarito+', nuevo: 'Nuevo miembro', uno: 'miembro',
@@ -82,7 +114,7 @@
         { k: 'vigencia', label: 'Vigencia de membresía', type: 'date', sec: 'Membresía', defFn: function () { var d = today(); d.setFullYear(d.getFullYear() + 1); return iso(d); }, hint: 'Un año desde hoy' },
         { k: 'lentes', label: 'Lentes Comprados', type: 'lentes', sec: 'Membresía', def: '0' },
         { k: 'asesor', label: 'Nombre de Asesor', type: 'text', sec: 'Membresía', defFn: function () { return ASESOR; } }
-      ].concat(CLIENTE, PERFIL, [{ k: 'notas', label: 'Notas', type: 'textarea', sec: 'Notas', wide: true }])
+      ].concat(CLIENTE, PERFIL, [{ k: 'notas', label: 'Notas', type: 'rich', sec: 'Notas', wide: true, ph: 'Escribe aquí lo que haya que recordar de este miembro…' }])
     },
     vip: {
       label: 'VIP actualizados 2026', sheet: 'VIP Actualizados 2026', nuevo: 'Nuevo VIP', uno: 'cliente VIP',
@@ -196,10 +228,17 @@
     vip: [['', 'Todos'], ['Clásica', 'Clásica'], ['Nueva', 'Nueva'], ['empresa', 'De empresa']],
     contactos: [['', 'Todos'], ['Sin comenzar', 'Sin comenzar'], ['En proceso', 'En proceso'], ['Completado', 'Completado'], ['Rechazado', 'Rechazado'], ['No molestar', 'No molestar']]
   };
+  var lastChip = null;
   function renderChips() {
     $('cpChips').innerHTML = CHIPS[state.hoja].map(function (c) {
       return '<button type="button" data-chip="' + esc(c[0]) + '"' + (c[0] === state.chip ? ' class="is-on"' : '') + '>' + esc(c[1]) + '</button>';
     }).join('');
+    // Los botones se vuelven a pintar: la animación va en el elegido.
+    if (lastChip !== null && lastChip !== state.chip) {
+      var nb = $('cpChips').querySelector('button.is-on');
+      if (nb) nb.classList.add('av-pop');
+    }
+    lastChip = state.chip;
   }
   $('cpChips').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-chip]');
@@ -638,13 +677,17 @@
       if (save && nv !== v) {
         var msg = '';
         if (f.req && !nv) msg = 'El nombre no puede quedar vacío.';
-        else if (nv && f.type === 'tel' && digits(nv).length !== 10 && digits(nv).length !== 12) msg = 'El teléfono debe tener 10 dígitos.';
+        else if (nv && f.type === 'tel' && !telOk(nv)) msg = 'El teléfono debe tener 10 dígitos.';
         else if (nv && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nv)) msg = 'Revisa el correo.';
         if (msg) { rowEl.classList.add('is-bad'); toast(msg, 'error'); el.focus(); return; }
       }
       done = true; vEditing = false;
       if (!save || nv === v) { renderView(viewing, false); return; }
       var patch = {}; patch[k] = nv;
+      // Notas o dirección cambiadas aquí (texto simple): se olvida la
+      // versión con formato / las partes, para que no queden viejas.
+      if (k === 'notas') patch.notas_html = '';
+      if (k === 'direccion') DIR_KEYS.forEach(function (x) { patch[x] = ''; });
       vSave(patch, rowEl);
     }
     el.addEventListener('keydown', function (e) {
@@ -808,6 +851,46 @@
     var id = 'cpf_' + f.k, lbl = '<span class="cp-flabel">' + esc(f.label) + (f.req ? ' <em>*</em>' : '') + (f.hint ? '<small>' + esc(f.hint) + '</small>' : '') + '</span>';
     var wrapCls = 'cp-field' + (f.wide || f.type === 'chips' || f.type === 'lentes' || f.type === 'textarea' ? ' is-wide' : '');
     var hidden = f.showIf && !f.showIf(d) ? ' hidden' : '';
+    if (f.noForm) return '';
+    if (f.type === 'subhead') {
+      return '<div class="cp-subhead is-wide">' + esc(f.label) + (f.hint ? ' <small>' + esc(f.hint) + '</small>' : '') + '</div>';
+    }
+    if (f.type === 'tel') {
+      var tp = splitTel(v);
+      return '<div class="' + wrapCls + '" data-field="' + f.k + '">' + '<label class="cp-flabel" for="' + id + '">' + esc(f.label) + (f.req ? ' <em>*</em>' : '') + '</label>' +
+        '<div class="staff-phone-row cp-phone-row">' +
+          '<div class="staff-lada-select cp-lada" data-lada="' + tp.lada + '">' +
+            '<button type="button" class="staff-lada-btn" data-lada-btn aria-haspopup="true" aria-expanded="false"><span>' + tp.lada + '</span>' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>' +
+            '<div class="admin-role-select-menu staff-lada-menu">' +
+              '<button type="button" class="admin-role-option' + (tp.lada === '+52' ? ' active' : '') + '" data-lada-opt="+52">+52 México</button>' +
+              '<button type="button" class="admin-role-option' + (tp.lada === '+1' ? ' active' : '') + '" data-lada-opt="+1">+1 EE. UU. / Canadá</button>' +
+            '</div>' +
+          '</div>' +
+          '<input id="' + id + '" type="tel" data-k="' + f.k + '" data-tel="1" value="' + esc(tp.num) + '"' + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + ' inputmode="numeric" maxlength="10">' +
+        '</div></div>';
+    }
+    if (f.type === 'rich') {
+      var B = function (cmd, title, ico, val) { return '<button type="button" data-rcmd="' + cmd + '"' + (val ? ' data-rval="' + val + '"' : '') + ' title="' + title + '" aria-label="' + title + '">' + ico + '</button>'; };
+      return '<div class="' + wrapCls + '" data-field="' + f.k + '">' + lbl +
+        '<div class="cb-editor cp-rich">' +
+          '<div class="cb-editor-toolbar cp-rich-bar">' +
+            B('bold', 'Negrita', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h6a3.5 3.5 0 0 1 0 7H6zM6 11h7a3.5 3.5 0 0 1 0 7H6z"/></svg>') +
+            B('italic', 'Cursiva', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>') +
+            B('underline', 'Subrayado', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></svg>') +
+            '<span class="cb-toolbar-sep"></span>' +
+            B('insertUnorderedList', 'Lista', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.4"/><circle cx="4" cy="12" r="1.4"/><circle cx="4" cy="18" r="1.4"/></svg>') +
+            B('insertOrderedList', 'Lista numerada', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 6h1v4M4 10h2M4 14h2l-2 3h2"/></svg>') +
+            '<span class="cb-toolbar-sep"></span>' +
+            B('hiliteColor', 'Resaltar', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h3l6-6"/><path d="m14 4 6 6-8.5 8.5-6-6Z"/></svg>', '#fff176') +
+            B('removeFormat', 'Quitar formato', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/><path d="m3 3 18 18"/></svg>') +
+            '<span class="cb-toolbar-sep"></span>' +
+            B('undo', 'Deshacer', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 1 3 7"/></svg>') +
+            B('redo', 'Rehacer', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M21 13a9 9 0 1 0-3 7"/></svg>') +
+          '</div>' +
+          '<div class="cb-editor-surface cp-rich-surface" contenteditable="true" data-rich="' + f.k + '" role="textbox" aria-multiline="true" aria-label="' + esc(f.label) + '"' + (f.ph ? ' data-placeholder="' + esc(f.ph) + '"' : '') + '></div>' +
+        '</div></div>';
+    }
     if (f.type === 'chips') {
       return '<div class="' + wrapCls + '" data-field="' + f.k + '"' + hidden + '>' + lbl +
         '<div class="cp-opts" role="radiogroup" aria-label="' + esc(f.label) + '">' + f.opts.map(function (o) {
@@ -823,18 +906,57 @@
     if (f.type === 'textarea') {
       return '<label class="' + wrapCls + '" data-field="' + f.k + '"' + hidden + '>' + lbl + '<textarea id="' + id + '" data-k="' + f.k + '" rows="3"' + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + '>' + esc(v) + '</textarea></label>';
     }
-    var type = f.type === 'tel' ? 'tel' : f.type === 'email' ? 'email' : f.type === 'date' ? 'date' : 'text';
+    var type = f.type === 'email' ? 'email' : f.type === 'date' ? 'date' : 'text';
     return '<label class="' + wrapCls + '" data-field="' + f.k + '"' + hidden + '>' + lbl +
       '<input id="' + id + '" type="' + type + '" data-k="' + f.k + '" value="' + esc(v) + '"' +
-      (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + (f.type === 'tel' ? ' inputmode="numeric" maxlength="14"' : '') +
+      (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + (f.type === 'cp' ? ' inputmode="numeric" maxlength="5" data-digits="1"' : '') +
       (f.upper ? ' data-upper="1"' : '') + (f.req ? ' required' : '') + '></label>';
   }
   function buildForm(d) {
     var H = HOJAS[state.hoja], secs = [], bySec = {};
     H.fields.forEach(function (f) { if (!bySec[f.sec]) { bySec[f.sec] = []; secs.push(f.sec); } bySec[f.sec].push(f); });
     $('cpFields').innerHTML = secs.map(function (s, i) {
-      return '<section class="cp-sec" style="--i:' + i + '"><h4>' + esc(s) + '</h4><div class="cp-grid">' + bySec[s].map(function (f) { return fieldHTML(f, d); }).join('') + '</div></section>';
+      return '<section class="cp-sec" data-sec="' + esc(s) + '" style="--i:' + i + '"><h4>' + esc(s) + '</h4><div class="cp-grid">' + bySec[s].map(function (f) { return fieldHTML(f, d); }).join('') + '</div></section>';
     }).join('');
+    // Fechas con el calendario del panel (el mismo de Citas).
+    if (window.AvDate) Array.prototype.forEach.call($('cpFields').querySelectorAll('input[type="date"]'), function (el) { AvDate.enhance(el); });
+    // Notas con formato: se pinta lo guardado (limpio).
+    Array.prototype.forEach.call($('cpFields').querySelectorAll('[data-rich]'), function (el) {
+      var k = el.getAttribute('data-rich');
+      el.innerHTML = d[k + '_html'] ? cleanRich(d[k + '_html']) : esc(d[k] || '').replace(/\n/g, '<br>');
+    });
+  }
+
+  /* ---------- Notas con formato (editor como el del blog) ----------
+     Se guardan dos cosas: notas_html (con formato, para el editor) y
+     notas (texto simple: tabla, búsqueda, Excel y PDF). */
+  var RICH_OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, UL: 1, OL: 1, LI: 1, P: 1, BR: 1, DIV: 1, SPAN: 1, MARK: 1 };
+  var RICH_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, SVG: 1, MATH: 1, TEMPLATE: 1 };
+  function cleanRich(html) {
+    var doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    var root = doc.body.firstChild;
+    (function walk(n) {
+      Array.prototype.slice.call(n.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1 || RICH_DROP[c.tagName]) { c.remove(); return; }
+        walk(c);
+        if (!RICH_OK[c.tagName]) { while (c.firstChild) n.insertBefore(c.firstChild, c); c.remove(); return; }
+        var bg = (c.tagName === 'SPAN' || c.tagName === 'MARK') ? c.style.backgroundColor : '';
+        Array.prototype.slice.call(c.attributes).forEach(function (a) { c.removeAttribute(a.name); });
+        if (bg && /^(rgba?\([\d\s.,%]+\)|#[0-9a-f]{3,8}|transparent)$/i.test(bg)) c.style.backgroundColor = bg;
+      });
+    })(root);
+    return root ? root.innerHTML : '';
+  }
+  function richText(el) {
+    return (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function syncRich(el) {
+    var k = el.getAttribute('data-rich');
+    var txt = richText(el);
+    formData[k] = txt;
+    formData[k + '_html'] = txt ? cleanRich(el.innerHTML) : '';
+    dirty = true;
   }
   function quickActions(d) {
     var out = [];
@@ -854,8 +976,11 @@
     var H = HOJAS[state.hoja];
     editing = r || null;
     formData = {};
-    if (r) formData = Object.assign({}, r.datos);
-    else {
+    if (r) {
+      formData = Object.assign({}, r.datos);
+      // Registros de antes (o del Excel): la dirección completa va a "Calle".
+      if (formData.direccion && !DIR_KEYS.some(function (x) { return formData[x]; })) formData.dir_calle = formData.direccion;
+    } else {
       H.fields.forEach(function (f) { if (f.defFn) formData[f.k] = f.defFn(); else if (f.def != null) formData[f.k] = f.def; });
       Object.assign(formData, preset || {});
     }
@@ -890,20 +1015,73 @@
 
   // Campos: escribir / elegir opciones
   $('cpFields').addEventListener('input', function (e) {
-    var el = e.target, k = el.getAttribute('data-k');
+    var el = e.target;
+    var rich = el.closest && el.closest('[data-rich]');
+    if (rich) { syncRich(rich); return; }
+    var k = el.getAttribute('data-k');
     if (!k) return;
     if (el.getAttribute('data-upper') === '1') {
       var p = el.selectionStart; el.value = el.value.toUpperCase();
       try { el.setSelectionRange(p, p); } catch (x) {}
     }
-    if (el.type === 'tel') el.value = el.value.replace(/[^\d+ ]/g, '');
-    formData[k] = el.value; dirty = true;
+    if (el.getAttribute('data-tel') === '1' || el.getAttribute('data-digits') === '1') el.value = el.value.replace(/\D/g, '');
+    if (el.getAttribute('data-tel') === '1') {
+      var ladaEl = el.closest('.cp-phone-row').querySelector('.cp-lada');
+      formData[k] = joinTel(ladaEl.getAttribute('data-lada'), el.value);
+    } else formData[k] = el.value;
+    if (DIR_KEYS.indexOf(k) !== -1) formData.direccion = composeDir(formData);
+    dirty = true;
     el.closest('.cp-field').classList.remove('is-bad');
     $('cpError').textContent = '';
     if (k === 'nombre') { $('cpAvatar').textContent = initials(el.value); if (!editing) $('cpDrawerTitle').textContent = el.value || 'Sin nombre todavía'; }
     if (k === 'telefono') quickActions(formData);
   });
+  // Barra del editor de notas: que no se pierda la selección.
+  $('cpFields').addEventListener('mousedown', function (e) {
+    if (e.target.closest('[data-rcmd]')) e.preventDefault();
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.cp-lada')) Array.prototype.forEach.call(document.querySelectorAll('.cp-lada.is-open'), function (w) { w.classList.remove('is-open'); });
+  });
   $('cpFields').addEventListener('click', function (e) {
+    var rc = e.target.closest('[data-rcmd]');
+    if (rc) {
+      var surf = rc.closest('.cp-rich').querySelector('[data-rich]');
+      surf.focus();
+      var cmd = rc.getAttribute('data-rcmd');
+      try { document.execCommand('styleWithCSS', false, cmd === 'hiliteColor'); } catch (x) {}
+      if (cmd === 'hiliteColor') {
+        // Si ya está resaltado, lo quita.
+        var cur = (document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor') || '').replace(/\s/g, '');
+        document.execCommand('hiliteColor', false, /255,241,118|fff176/i.test(cur) ? 'transparent' : rc.getAttribute('data-rval'));
+      } else document.execCommand(cmd, false, null);
+      syncRich(surf);
+      rc.classList.remove('av-pop'); void rc.offsetWidth; rc.classList.add('av-pop');
+      return;
+    }
+    var lb = e.target.closest('[data-lada-btn]');
+    if (lb) {
+      var w = lb.closest('.cp-lada'), open = !w.classList.contains('is-open');
+      Array.prototype.forEach.call(document.querySelectorAll('.cp-lada.is-open'), function (x) { x.classList.remove('is-open'); });
+      w.classList.toggle('is-open', open);
+      lb.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
+    var lo = e.target.closest('[data-lada-opt]');
+    if (lo) {
+      var lw = lo.closest('.cp-lada'), lada = lo.getAttribute('data-lada-opt');
+      lw.setAttribute('data-lada', lada);
+      lw.querySelector('[data-lada-btn] span').textContent = lada;
+      Array.prototype.forEach.call(lw.querySelectorAll('[data-lada-opt]'), function (x) { x.classList.toggle('active', x === lo); });
+      lw.classList.remove('is-open');
+      var tin = lw.closest('.cp-phone-row').querySelector('input[data-tel]');
+      formData[tin.getAttribute('data-k')] = joinTel(lada, tin.value);
+      dirty = true;
+      quickActions(formData);
+      lw.querySelector('[data-lada-btn]').classList.remove('av-pop'); void lw.offsetWidth; lw.querySelector('[data-lada-btn]').classList.add('av-pop');
+      tin.focus();
+      return;
+    }
     var b = e.target.closest('[data-opt]');
     if (!b) return;
     var wrap = b.closest('[data-field]'), k = wrap.getAttribute('data-field'), v = b.getAttribute('data-opt');
@@ -957,7 +1135,8 @@
     H.fields.forEach(function (f) {
       var v = (formData[f.k] || '').trim(), msg = '';
       if (f.req && !v) msg = 'Escribe ' + f.label.toLowerCase() + '.';
-      else if (v && f.type === 'tel' && digits(v).length !== 10 && digits(v).length !== 12) msg = 'El teléfono debe tener 10 dígitos.';
+      else if (v && f.type === 'tel' && !telOk(v)) msg = 'El teléfono debe tener 10 dígitos.';
+      else if (v && f.type === 'cp' && !/^\d{5}$/.test(v)) msg = 'El código postal debe tener 5 dígitos.';
       else if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = 'Revisa el correo.';
       if (msg && !bad) bad = { f: f, msg: msg };
       var wrap = $('cpFields').querySelector('[data-field="' + f.k + '"]');
@@ -1277,4 +1456,23 @@
   setHoja(state.hoja);
   requestAnimationFrame(function () { moveGlow(true); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveGlow(true); });
+})();
+/* ---------- Logos de Excel y Acrobat en el menú Exportar ----------
+   Se toman del bucket (clarito/logos/logo-excel.webp y logo-pdf.webp,
+   servidos en /media/clarito-logos/). Si no cargan, se queda el
+   cuadrito de color con "XLS" / "PDF". */
+(function () {
+  [['is-xls', 'logo-excel.webp'], ['is-pdf', 'logo-pdf.webp']].forEach(function (p) {
+    var els = document.querySelectorAll('.cp-ico.' + p[0]);
+    if (!els.length) return;
+    var src = '/media/clarito-logos/' + p[1];
+    var img = new Image();
+    img.onload = function () {
+      Array.prototype.forEach.call(els, function (el) {
+        el.classList.add('has-logo');
+        el.innerHTML = '<img src="' + src + '" alt="">';
+      });
+    };
+    img.src = src;
+  });
 })();

@@ -52,8 +52,13 @@ func cleanCPDatos(in map[string]string) (map[string]string, error) {
 			continue
 		}
 		v = strings.TrimSpace(v)
-		if r := []rune(v); len(r) > 2000 {
-			v = string(r[:2000])
+		// Las notas con formato (notas_html) traen etiquetas: más espacio.
+		limit := 2000
+		if strings.HasSuffix(k, "_html") {
+			limit = 8000
+		}
+		if r := []rune(v); len(r) > limit {
+			v = string(r[:limit])
 		}
 		if v == "" {
 			continue

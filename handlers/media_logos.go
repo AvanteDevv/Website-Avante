@@ -29,3 +29,25 @@ func ServeLogoImage(c *gin.Context) {
 	c.Header("Cache-Control", "public, max-age=86400")
 	c.DataFromReader(http.StatusOK, -1, contentType, body, nil)
 }
+
+// ServeClaritoLogo — GET /media/clarito-logos/:key
+// Logos que usa la página de Clarito+ (Excel y Acrobat en el menú
+// Exportar), guardados en clarito/logos/ del bucket. Solo nombres
+// simples de imagen, sin subcarpetas.
+func ServeClaritoLogo(c *gin.Context) {
+	key := c.Param("key")
+	low := strings.ToLower(key)
+	if key == "" || strings.ContainsAny(key, "/\\") || strings.Contains(key, "..") ||
+		!(strings.HasSuffix(low, ".webp") || strings.HasSuffix(low, ".png") || strings.HasSuffix(low, ".svg") || strings.HasSuffix(low, ".jpg")) {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	body, contentType, err := storage.GetObject(c.Request.Context(), "clarito/logos/"+key)
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	defer body.Close()
+	c.Header("Cache-Control", "public, max-age=86400")
+	c.DataFromReader(http.StatusOK, -1, contentType, body, nil)
+}
