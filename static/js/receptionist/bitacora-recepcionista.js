@@ -12,7 +12,7 @@
    No guarda lo que escribe en formularios ni el texto de los
    mensajes de chat — solo búsquedas.
 
-   Se carga desde templates/receptionist/userbar.html (solo con
+   Se carga desde templates/receptionist/userbar-receptionist.html (solo con
    sesión de recepción), así aplica a todas sus páginas.
    Manda los eventos en lotes a POST /api/bitacora cada 5 s y al
    salir de la página (sendBeacon).

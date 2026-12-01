@@ -31,7 +31,8 @@
     }
     var groupRect = navGroup.getBoundingClientRect();
     var linkRect = link.getBoundingClientRect();
-    blob.style.top = (linkRect.top - groupRect.top) + 'px';
+    // + scrollTop: la lista puede tener scroll propio (ventana baja).
+    blob.style.top = (linkRect.top - groupRect.top + navGroup.scrollTop) + 'px';
     blob.style.height = linkRect.height + 'px';
     blob.classList.add('is-visible');
   }
@@ -67,9 +68,51 @@
   if (toggleBtn) {
     toggleBtn.addEventListener('click', function () {
       sidebar.classList.toggle('shrink');
-      setTimeout(function () { highlight(activeLink()); }, 320);
+      setTimeout(function () { highlight(activeLink()); syncFade(); }, 320);
     });
   }
+
+  /* ---------- Ventana baja: scroll propio del menú ----------
+     La lista de secciones se mueve sola (sin barra). Con el cursor en
+     cualquier parte del sidebar (logo, tema, Cerrar sesión) la rueda
+     mueve el menú y no la página. Si todo cabe, no se toca nada. */
+  function canScroll() { return navGroup && isDesktop() && navGroup.scrollHeight > navGroup.clientHeight + 1; }
+  function syncFade() {
+    if (!navGroup) return;
+    var on = canScroll();
+    navGroup.classList.toggle('can-up', on && navGroup.scrollTop > 2);
+    navGroup.classList.toggle('can-down', on && navGroup.scrollTop + navGroup.clientHeight < navGroup.scrollHeight - 2);
+  }
+  if (navGroup) {
+    navGroup.addEventListener('scroll', syncFade, { passive: true });
+    sidebar.addEventListener('wheel', function (e) {
+      if (!canScroll() || e.ctrlKey) return;
+      e.preventDefault();
+      var dy = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaMode === 2 ? e.deltaY * navGroup.clientHeight : e.deltaY;
+      navGroup.scrollTop += dy;
+    }, { passive: false });
+    // Que el link activo quede a la vista al abrir la página.
+    var act = activeLink();
+    if (act && canScroll()) {
+      var gr = navGroup.getBoundingClientRect(), ar = act.getBoundingClientRect();
+      if (ar.bottom > gr.bottom) navGroup.scrollTop += ar.bottom - gr.bottom + 12;
+    }
+    window.addEventListener('resize', syncFade);
+    window.addEventListener('load', syncFade);
+    syncFade();
+  }
+
+  // Menú encogido: la lista tiene scroll propio y cortaría los
+  // tooltips; se ponen fijos a un lado del link que tiene el mouse.
+  sidebar.addEventListener('mouseover', function (e) {
+    if (!sidebar.classList.contains('shrink')) return;
+    var link = e.target.closest('.cuenta-nav-link');
+    var tip = link && link.querySelector('.cuenta-nav-tooltip');
+    if (!tip) return;
+    var r = link.getBoundingClientRect();
+    tip.style.setProperty('--tt-x', (r.right + 12) + 'px');
+    tip.style.setProperty('--tt-y', (r.top + r.height / 2) + 'px');
+  });
 
   highlight(activeLink());
   // Los íconos (feather) y las fuentes cambian el alto de los links al

@@ -26,17 +26,12 @@
     <div class="admin-header">
       <div>
         <h1>Administración</h1>
-        <p>Reportes del negocio, los formatos de Clarito y la documentación para compartir.</p>
+        <p>Los formatos de Clarito y la documentación para compartir.</p>
       </div>
     </div>
 
     <div class="adm-tabs" id="admTabs" role="tablist" aria-label="Secciones de administración">
       <span class="adm-tabs-glow" aria-hidden="true"></span>
-      <button type="button" class="adm-tab{{if eq .Tab "reportes"}} active{{end}}" role="tab" id="admTabReportes" data-tab="reportes"
-              aria-controls="admPanelReportes" aria-selected="{{if eq .Tab "reportes"}}true{{else}}false{{end}}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
-        Reportes
-      </button>
       <button type="button" class="adm-tab{{if eq .Tab "clarito"}} active{{end}}" role="tab" id="admTabClarito" data-tab="clarito"
               aria-controls="admPanelClarito" aria-selected="{{if eq .Tab "clarito"}}true{{else}}false{{end}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5"/></svg>
@@ -48,14 +43,6 @@
         Documentación
       </button>
     </div>
-
-    <section class="admin-panel adm-panel" id="admPanelReportes" role="tabpanel" aria-labelledby="admTabReportes"{{if ne .Tab "reportes"}} hidden{{end}}>
-      <div class="adm-empty">
-        <div class="adm-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div>
-        <h2>Reportes</h2>
-        <p>Todavía no hay nada aquí.</p>
-      </div>
-    </section>
 
     <section class="adm-panel clr-page" id="admPanelClarito" role="tabpanel" aria-labelledby="admTabClarito"{{if ne .Tab "clarito"}} hidden{{end}} data-staff="{{.StaffName}}">
 

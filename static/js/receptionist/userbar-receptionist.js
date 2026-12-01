@@ -462,3 +462,22 @@
 })();
 
 if (window.feather) feather.replace();
+
+/* ---------- "Pop" al picar botones (Comunicación: Avisos / Chats /
+   Grupos de chat, Todos / Sin leer, Marcar todos como leídos;
+   Configuración: minutos antes, Repetir el sonido y sonidos;
+   Ventas: Todas / Pagadas / Con saldo / Vencidas / Canceladas;
+   Corte de caja: pestañas, botones de la barra y Corte de caja /
+   Detalle de movimientos) ---------- */
+(function () {
+  var SEL = '.com-tab, .filter-pill, .avisos-readall, .cfg-chip, .cfg-chips--seg button, .cfg-sound, ' +
+    '.vt-chips button, .cc-tool, .cc-tabs button, .cc-subtabs button';
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest(SEL);
+    if (!b || b.disabled) return;
+    b.classList.remove('av-pop'); void b.offsetWidth; b.classList.add('av-pop');
+  });
+  document.addEventListener('animationend', function (e) {
+    if (e.animationName === 'avPopRing' && e.target.classList) e.target.classList.remove('av-pop');
+  });
+})();

@@ -302,3 +302,14 @@ body.dark .cc-denom-face.is-coin{ background:rgba(255,193,7,.12); color:#ffd36e;
 .cc-mov-card .av-select-btn{ border-width:1px; padding:11px 13px; font-size:13.5px; }
 .cc-select .av-select-btn{ border-width:1px; padding:10px 12px; min-width:160px; }
 .cc-mov-card .av-select-menu{ z-index:80; }
+
+/* Corte de caja / Detalle de movimientos: la raya de abajo crece al elegir */
+.cc-subtabs button{ position:relative; border-radius:10px 10px 0 0; }
+.cc-subtabs button::after{
+  content:""; position:absolute; left:0; right:0; bottom:-2.5px; height:2.5px; border-radius:2px;
+  background:var(--accent); transform:scaleX(0); transition:transform .3s cubic-bezier(.22,1.2,.36,1);
+}
+.cc-subtabs button.is-on::after{ transform:scaleX(1); }
+.cc-subtabs button.is-on, body.dark .cc-subtabs button.is-on{ border-bottom-color:transparent; }
+body.dark .cc-subtabs button::after{ background:#9aa6ff; }
+.cc-subtabs button:hover:not(.is-on){ background:var(--accent-soft); }
