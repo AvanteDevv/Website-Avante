@@ -1,4 +1,4 @@
-{{define "receptionist-userbar"}}
+{{define "optometrist-userbar"}}
 <script src="/static/js/staff-tab.js" data-acct="{{.StaffKey}}"></script>
 <script>(function(){try{if(localStorage.getItem('avanteTheme')==='dark')document.body.classList.add('dark');}catch(e){}})();</script>
 <div class="header-outer">
@@ -6,9 +6,9 @@
   {{/* Campanita de avisos del admin + conexión en tiempo real. Solo
        con sesión de este rol: el admin también entra a estas páginas
        pero no recibe avisos ni chatea.
-       Sus estilos y su JS viven en userbar-receptionist.css y
-       userbar-receptionist.js (los mismos que ya carga cada página). */}}
-  {{if and .StaffRoleKey (eq .StaffRoleKey "receptionist")}}
+       Sus estilos y su JS viven en userbar-optometrist.css y
+       userbar-optometrist.js (los mismos que ya carga cada página). */}}
+  {{if and .StaffRoleKey (eq .StaffRoleKey "optometrist")}}
   <div class="staff-bell" id="staffBell" data-me="{{.StaffKey}}">
     <button type="button" class="staff-bell-btn" id="staffBellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -22,44 +22,38 @@
       <div class="staff-bell-list" id="staffBellList">
         <p class="staff-bell-empty">Cargando…</p>
       </div>
-      <a href="/receptionist/comunicacion" class="staff-bell-all">Ver todos los avisos</a>
+      <a href="/optometrist/comunicacion" class="staff-bell-all">Ver todos los avisos</a>
     </div>
   </div>
   <div class="staff-toast-stack" id="staffToastStack" aria-live="polite"></div>
   {{/* Bitácora: registra páginas, clics y búsquedas para el admin
        (/admin/bitacora). Aquí para que aplique a todas las páginas. */}}
-  <script defer src="/static/js/receptionist/bitacora-recepcion.js"></script>
+  <script defer src="/static/js/optometrist/bitacora-optometrist.js"></script>
   {{/* Avisos de cita (sonido + aviso) según su Configuración */}}
   <script defer src="/static/js/staff/aviso-cita.js"></script>
   {{end}}
   <div class="userbar" id="userbar">
     <button type="button" class="userbar-trigger">
-      <span class="userbar-avatar">{{if .StaffInitials}}{{.StaffInitials}}{{else}}RC{{end}}</span>
-      <span class="userbar-name">{{if .StaffName}}{{.StaffName}}{{else}}Recepción{{end}}</span>
+      <span class="userbar-avatar">{{.StaffInitials}}</span>
+      <span class="userbar-name">{{.StaffName}}</span>
       <svg class="userbar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="userbar-menu">
       <div class="userbar-menu-head">
-        <span class="userbar-avatar">{{if .StaffInitials}}{{.StaffInitials}}{{else}}RC{{end}}</span>
+        <span class="userbar-avatar">{{.StaffInitials}}</span>
         <div>
-          <div class="name">{{if .StaffName}}{{.StaffName}}{{else}}Recepción{{end}}</div>
-          <div class="email">{{if .StaffEmail}}{{.StaffEmail}}{{else}}Avante Optics{{end}}</div>
+          <div class="name">{{.StaffName}}</div>
+          <div class="email">{{.StaffRole}}</div>
+          <div class="email">{{.StaffEmail}}</div>
         </div>
       </div>
-        {{/* Las mismas secciones del sidebar, en el mismo orden. */}}
-        <a href="/receptionist/citas" class="userbar-menu-link{{if eq .ActivePage "receptionist-citas"}} active{{end}}"><i data-feather="calendar"></i>Citas</a>
-        <a href="/receptionist/consultas" class="userbar-menu-link{{if eq .ActivePage "receptionist-consultas"}} active{{end}}"><i data-feather="clipboard"></i>Consultas</a>
-        <a href="/receptionist/punto-de-venta" class="userbar-menu-link{{if eq .ActivePage "receptionist-punto-de-venta"}} active{{end}}"><i data-feather="shopping-cart"></i>Punto de venta</a>
-        <a href="/receptionist/ventas" class="userbar-menu-link{{if eq .ActivePage "receptionist-ventas"}} active{{end}}"><i data-feather="bar-chart-2"></i>Ventas</a>
-        <a href="/receptionist/corte-de-caja" class="userbar-menu-link{{if eq .ActivePage "receptionist-corte"}} active{{end}}"><i data-feather="dollar-sign"></i>Corte de caja</a>
-        <a href="/receptionist/clarito-plus" class="userbar-menu-link{{if eq .ActivePage "receptionist-clarito-plus"}} active{{end}}"><i data-feather="award"></i>Clarito+</a>
-        {{if and .StaffRoleKey (eq .StaffRoleKey "receptionist")}}
-        <a href="/receptionist/comunicacion" class="userbar-menu-link{{if eq .ActivePage "receptionist-comunicacion"}} active{{end}}"><i data-feather="message-circle"></i>Comunicación</a>
-        {{end}}
-        <a href="/receptionist/plantillas" class="userbar-menu-link{{if eq .ActivePage "receptionist-plantillas"}} active{{end}}"><i data-feather="file-text"></i>Plantillas</a>
-        <a href="/receptionist/administracion" class="userbar-menu-link{{if eq .ActivePage "receptionist-administracion"}} active{{end}}"><i data-feather="briefcase"></i>Administración</a>
-        {{if and .StaffRoleKey (eq .StaffRoleKey "receptionist")}}
-        <a href="/receptionist/configuracion" class="userbar-menu-link{{if eq .ActivePage "receptionist-configuracion"}} active{{end}}"><i data-feather="settings"></i>Configuración</a>
+        <a href="/optometrist/examen-vista" class="userbar-menu-link{{if eq .ActivePage "optometrist-examen"}} active{{end}}"><i data-feather="eye"></i>Examen de la vista</a>
+        <a href="/optometrist/historial-clinico" class="userbar-menu-link{{if eq .ActivePage "optometrist-historial"}} active{{end}}"><i data-feather="file-text"></i>Historial clínico</a>
+        <a href="/optometrist/ordenes-lab" class="userbar-menu-link{{if eq .ActivePage "optometrist-ordenes"}} active{{end}}"><i data-feather="clipboard"></i>Orden de laboratorio</a>
+        <a href="/optometrist/garantias" class="userbar-menu-link{{if eq .ActivePage "optometrist-garantias"}} active{{end}}"><i data-feather="shield"></i>Garantía / reparación</a>
+        {{if and .StaffRoleKey (eq .StaffRoleKey "optometrist")}}
+        <a href="/optometrist/comunicacion" class="userbar-menu-link{{if eq .ActivePage "optometrist-comunicacion"}} active{{end}}"><i data-feather="message-circle"></i>Comunicación</a>
+        <a href="/optometrist/configuracion" class="userbar-menu-link{{if eq .ActivePage "optometrist-configuracion"}} active{{end}}"><i data-feather="settings"></i>Configuración</a>
         {{end}}
       <div class="userbar-menu-divider"></div>
       <a href="/admin/logout" class="userbar-menu-link logout"><i data-feather="log-out"></i>Cerrar sesión</a>

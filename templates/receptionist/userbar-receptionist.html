@@ -28,7 +28,7 @@
   <div class="staff-toast-stack" id="staffToastStack" aria-live="polite"></div>
   {{/* Bitácora: registra páginas, clics y búsquedas para el admin
        (/admin/bitacora). Aquí para que aplique a todas las páginas. */}}
-  <script defer src="/static/js/receptionist/bitacora-recepcionista.js"></script>
+  <script defer src="/static/js/receptionist/bitacora-recepcion.js"></script>
   {{/* Avisos de cita (sonido + aviso) según su Configuración */}}
   <script defer src="/static/js/staff/aviso-cita.js"></script>
   {{end}}
@@ -46,9 +46,19 @@
           <div class="email">{{if .StaffEmail}}{{.StaffEmail}}{{else}}Avante Optics{{end}}</div>
         </div>
       </div>
+        {{/* Las mismas secciones del sidebar, en el mismo orden. */}}
         <a href="/receptionist/citas" class="userbar-menu-link{{if eq .ActivePage "receptionist-citas"}} active{{end}}"><i data-feather="calendar"></i>Citas</a>
+        <a href="/receptionist/consultas" class="userbar-menu-link{{if eq .ActivePage "receptionist-consultas"}} active{{end}}"><i data-feather="clipboard"></i>Consultas</a>
+        <a href="/receptionist/punto-de-venta" class="userbar-menu-link{{if eq .ActivePage "receptionist-punto-de-venta"}} active{{end}}"><i data-feather="shopping-cart"></i>Punto de venta</a>
+        <a href="/receptionist/ventas" class="userbar-menu-link{{if eq .ActivePage "receptionist-ventas"}} active{{end}}"><i data-feather="bar-chart-2"></i>Ventas</a>
+        <a href="/receptionist/corte-de-caja" class="userbar-menu-link{{if eq .ActivePage "receptionist-corte"}} active{{end}}"><i data-feather="dollar-sign"></i>Corte de caja</a>
+        <a href="/receptionist/clarito-plus" class="userbar-menu-link{{if eq .ActivePage "receptionist-clarito-plus"}} active{{end}}"><i data-feather="award"></i>Clarito+</a>
         {{if and .StaffRoleKey (eq .StaffRoleKey "receptionist")}}
         <a href="/receptionist/comunicacion" class="userbar-menu-link{{if eq .ActivePage "receptionist-comunicacion"}} active{{end}}"><i data-feather="message-circle"></i>Comunicación</a>
+        {{end}}
+        <a href="/receptionist/plantillas" class="userbar-menu-link{{if eq .ActivePage "receptionist-plantillas"}} active{{end}}"><i data-feather="file-text"></i>Plantillas</a>
+        <a href="/receptionist/administracion" class="userbar-menu-link{{if eq .ActivePage "receptionist-administracion"}} active{{end}}"><i data-feather="briefcase"></i>Administración</a>
+        {{if and .StaffRoleKey (eq .StaffRoleKey "receptionist")}}
         <a href="/receptionist/configuracion" class="userbar-menu-link{{if eq .ActivePage "receptionist-configuracion"}} active{{end}}"><i data-feather="settings"></i>Configuración</a>
         {{end}}
       <div class="userbar-menu-divider"></div>
