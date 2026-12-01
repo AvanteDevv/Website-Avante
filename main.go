@@ -572,6 +572,7 @@ func main() {
 		// Avisos al staff + grupos de chat (solo admin).
 		adminGroup.GET("/comunicacion", onlyAdmin, adminHandlers.Communication)
 		// Bitácora: qué hace cada persona del staff (solo admin).
+		adminGroup.GET("/dashboard", onlyAdmin, adminHandlers.Dashboard)
 		adminGroup.GET("/bitacora", onlyAdmin, adminHandlers.Bitacora)
 		// Admin → Inventario: las mismas 4 secciones que la cuenta de
 		// Inventario (artículos, departamentos, ajustes, movimientos), con
@@ -1037,6 +1038,7 @@ func main() {
 		apiAdmin.DELETE("/chat/grupos/:id", onlyAdmin, adminHandlers.DeleteChatGroup)
 
 		// Bitácora del staff
+		apiAdmin.GET("/dashboard", onlyAdmin, adminHandlers.DashboardData)
 		apiAdmin.GET("/bitacora", onlyAdmin, adminHandlers.ListBitacora)
 		apiAdmin.GET("/bitacora/personas", onlyAdmin, adminHandlers.BitacoraPeople)
 
