@@ -36,6 +36,7 @@
     <button type="button" class="userbar-trigger">
       <span class="userbar-avatar">{{if .StaffInitials}}{{.StaffInitials}}{{else}}RC{{end}}</span>
       <span class="userbar-name">{{if .StaffName}}{{.StaffName}}{{else}}Recepción{{end}}</span>
+      {{if .StaffSucursal}}<span class="userbar-suc" title="Sucursal {{.StaffSucursal}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.StaffSucursal}}</span>{{end}}
       <svg class="userbar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="userbar-menu">
@@ -44,6 +45,7 @@
         <div>
           <div class="name">{{if .StaffName}}{{.StaffName}}{{else}}Recepción{{end}}</div>
           <div class="email">{{if .StaffEmail}}{{.StaffEmail}}{{else}}Avante Optics{{end}}</div>
+          {{if .StaffSucursal}}<div class="userbar-sucursal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Sucursal {{.StaffSucursal}}</div>{{end}}
         </div>
       </div>
         {{/* Las mismas secciones del sidebar, en el mismo orden. */}}

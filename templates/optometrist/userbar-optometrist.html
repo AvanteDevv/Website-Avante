@@ -36,6 +36,7 @@
     <button type="button" class="userbar-trigger">
       <span class="userbar-avatar">{{.StaffInitials}}</span>
       <span class="userbar-name">{{.StaffName}}</span>
+      {{if .StaffSucursal}}<span class="userbar-suc" title="Sucursal {{.StaffSucursal}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.StaffSucursal}}</span>{{end}}
       <svg class="userbar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="userbar-menu">
@@ -45,6 +46,7 @@
           <div class="name">{{.StaffName}}</div>
           <div class="email">{{.StaffRole}}</div>
           <div class="email">{{.StaffEmail}}</div>
+          {{if .StaffSucursal}}<div class="userbar-sucursal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Sucursal {{.StaffSucursal}}</div>{{end}}
         </div>
       </div>
         <a href="/optometrist/examen-vista" class="userbar-menu-link{{if eq .ActivePage "optometrist-examen"}} active{{end}}"><i data-feather="eye"></i>Examen de la vista</a>
