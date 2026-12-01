@@ -94,3 +94,16 @@
 }
 .taxonomy-add-form input:focus{ outline:none; border-color:var(--blue-500); }
 .taxonomy-hint{ font-size:11px; color:var(--grey); line-height:1.6; padding-top:8px; border-top:1px solid var(--line); }
+
+/* Menú de 3 puntos sobre la foto: en modo oscuro el fondo era blanco y
+   los puntos (color del texto = blanco) no se veían. */
+body.dark .blog-admin-menu .row-menu-btn{ background:rgba(22,22,22,.82); border-color:rgba(255,255,255,.18); color:#fff; }
+body.dark .blog-admin-menu .row-menu-btn:hover,
+body.dark .blog-admin-menu.is-open .row-menu-btn{ background:#161616; border-color:var(--blue-300); color:#fff; }
+
+/* Filtro por categoría: las tarjetas que quedan entran escalonadas */
+.blog-admin-card.is-in{ animation:blogCardIn .4s cubic-bezier(.16,.84,.44,1) backwards; animation-delay:calc(var(--i, 0) * 45ms); }
+@keyframes blogCardIn{ from{ opacity:0; transform:translateY(10px) scale(.98); } to{ opacity:1; transform:none; } }
+.filter-pill{ transition:background .2s, border-color .2s, color .2s, transform .2s; }
+.filter-pill:active{ transform:scale(.95); }
+@media (prefers-reduced-motion:reduce){ .blog-admin-card.is-in{ animation:none; } }

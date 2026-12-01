@@ -18,13 +18,28 @@
     });
   }
 
-  pills.forEach(function(pill){
-    pill.addEventListener('click', function(){
-      pills.forEach(function(p){ p.classList.remove('active'); });
-      pill.classList.add('active');
-      activeCategory = pill.dataset.category;
-      applyFilters();
-    });
+  // Delegado en el contenedor: así también funcionan las categorías
+  // que se agregan sin recargar. Al elegir, la pastilla rebota y las
+  // tarjetas que quedan entran con animación.
+  var pillsWrap = document.getElementById('categoryFilters');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (pillsWrap) pillsWrap.addEventListener('click', function(e){
+    var pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    pillsWrap.querySelectorAll('.filter-pill').forEach(function(p){ p.classList.remove('active'); });
+    pill.classList.add('active');
+    if (!reduce) { pill.classList.remove('is-pop'); void pill.offsetWidth; pill.classList.add('is-pop'); }
+    var changed = activeCategory !== pill.dataset.category;
+    activeCategory = pill.dataset.category;
+    applyFilters();
+    if (changed && !reduce) {
+      var i = 0;
+      cards.forEach(function(card){
+        if (card.style.display === 'none') return;
+        card.classList.remove('is-in'); card.style.setProperty('--i', i++);
+        void card.offsetWidth; card.classList.add('is-in');
+      });
+    }
   });
 
   searchInput.addEventListener('input', applyFilters);
