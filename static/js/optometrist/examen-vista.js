@@ -260,6 +260,11 @@
   var countEl = document.getElementById('examCount');
   var viewSwitch = document.getElementById('examViewSwitch');
   if (!listEl) return;
+  // Paginación: 20 exámenes por página (al buscar o filtrar vuelve a la 1).
+  var pagerMount = document.getElementById('examPager');
+  var pager = window.AvPager && pagerMount
+    ? AvPager.create(pagerMount, { size: 20, onChange: function(){ renderExams(); } })
+    : { slice: function(l){ return l; }, reset: function(){} };
 
   function waLink(exam){
     var digits = (exam.patientPhone || '').replace(/\D/g, '');
@@ -353,6 +358,7 @@
       return inPeriod(e, period);
     });
 
+    var pageExams = pager.slice(exams);
     if (!allExams.length){
       countEl.textContent = '0 exámenes registrados';
       emptyEl.style.display = 'block';
@@ -365,7 +371,7 @@
       ? (exams.length + ' de ' + allExams.length + (allExams.length === 1 ? ' examen' : ' exámenes'))
       : (allExams.length + (allExams.length === 1 ? ' examen registrado' : ' exámenes registrados'));
 
-    listEl.innerHTML = exams.map(function(e){
+    listEl.innerHTML = pageExams.map(function(e){
       var base = '/optometrist/examen-vista/' + e.id;
       var n = splitName(e.patientName);
       return (
@@ -383,7 +389,7 @@
     // Grid: vista previa (ícono genérico, no un render real del
     // examen — hacerlo pixel-perfecto de cada uno saldría carísimo
     // de generar para toda la lista) + nombre + fecha debajo.
-    gridEl.innerHTML = exams.map(function(e){
+    gridEl.innerHTML = pageExams.map(function(e){
       var base = '/optometrist/examen-vista/' + e.id;
       return (
         '<div class="exam-card">' +
@@ -406,9 +412,10 @@
     if (window.feather) feather.replace();
   }
 
-  if (searchInput) searchInput.addEventListener('input', renderExams);
-  if (periodSel) periodSel.addEventListener('change', renderExams);
-  if (staffSel) staffSel.addEventListener('change', renderExams);
+  function refilter(){ pager.reset(); renderExams(); }
+  if (searchInput) searchInput.addEventListener('input', refilter);
+  if (periodSel) periodSel.addEventListener('change', refilter);
+  if (staffSel) staffSel.addEventListener('change', refilter);
 
   function loadExams(){
     return fetch('/api/optometrist/examenes?lite=1', { cache: 'no-store', credentials: 'same-origin' })

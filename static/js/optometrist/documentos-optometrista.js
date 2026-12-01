@@ -105,6 +105,11 @@
   var periodSel = document.getElementById('docPeriod');
   var staffSel = document.getElementById('docStaff');
   var typeSel = document.getElementById('docType');
+  // Paginación: 20 por página (al buscar o filtrar vuelve a la 1).
+  var pagerMount = document.getElementById('docPager');
+  var pager = window.AvPager && pagerMount
+    ? AvPager.create(pagerMount, { size: 20, onChange: function(){ render(); } })
+    : { slice: function(l){ return l; }, reset: function(){} };
 
   function rowMenu(s){
     return '<div class="row-menu">' +
@@ -150,7 +155,8 @@
     emptyEl.innerHTML = IS_GAR
       ? 'Todavía no hay garantías ni reparaciones. Usa <strong>Nueva garantía</strong> para llenar la primera.'
       : 'Todavía no hay órdenes de laboratorio. Usa <strong>Nueva orden</strong> para llenar la primera.';
-    listEl.innerHTML = list.length ? list.map(function(s){
+    var pageList = pager.slice(list);
+    listEl.innerHTML = list.length ? pageList.map(function(s){
       var third = IS_GAR
         ? (tipoOf(s) === 'garantia' ? '<span class="doc-tag is-gar">Garantía</span>' : '<span class="doc-tag">Reparación</span>')
         : '<span class="doc-rx">' + (rxSummary(s) || '<span class="doc-muted">—</span>') + '</span>';
@@ -204,7 +210,7 @@
   }
 
   [searchInput, periodSel, staffSel, typeSel].forEach(function(el){
-    if (el) el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', render);
+    if (el) el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', function(){ pager.reset(); render(); });
   });
   if (window.AvSelect) AvSelect.enhanceAll(document);
   load(true);
