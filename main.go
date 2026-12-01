@@ -297,6 +297,9 @@ func main() {
 	// App "Avante Offline" (sin conexión): tablets vinculadas y columnas
 	// client_uuid / offline_folio para sincronizar sin duplicar.
 	db.EnsureOfflineTables()
+	// Sucursal de cada cuenta del equipo (Hermosillo / Nogales / Empalme).
+	// Al final: las tablas del staff ya existen para entonces.
+	db.EnsureStaffSucursal()
 
 	storage.Connect()
 	// Clarito: sube una sola vez los 3 formatos de static/pdf/clarito al
@@ -529,6 +532,7 @@ func main() {
 	adminGroup := router.Group("/admin", handlers.RequireAdminAuth())
 	{
 		adminGroup.GET("/base-de-datos", onlyAdmin, adminHandlers.Database)
+		adminGroup.GET("/trabajadores", onlyAdmin, adminHandlers.Trabajadores)
 		adminGroup.GET("/productos", onlyAdmin, adminHandlers.Products)
 		adminGroup.GET("/anuncios", onlyAdmin, adminHandlers.Ads)
 		adminGroup.GET("/elementor", onlyAdmin, func(c *gin.Context) {

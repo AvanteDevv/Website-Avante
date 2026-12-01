@@ -23,6 +23,8 @@ type createUserInput struct {
 	Phone    string `json:"phone"`
 	Password string `json:"password" binding:"required,min=8"`
 	Role     string `json:"role" binding:"required"`
+	// Sucursal (solo cuentas del equipo): hermosillo | nogales | empalme.
+	Sucursal string `json:"sucursal"`
 }
 
 // requiresFullName indica si el rol corresponde a una persona (y por
@@ -57,6 +59,21 @@ func CreateUser(c *gin.Context) {
 		return
 	}
 
+	if input.Sucursal != "" && !models.SucursalValida(input.Sucursal) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Elige una sucursal válida."})
+		return
+	}
+	suc := input.Sucursal
+	if suc == "" {
+		suc = models.SucursalDefault
+	}
+	// La cuenta del equipo recién creada queda en su sucursal.
+	setSuc := func() {
+		if err := models.SetStaffSucursalByEmail(input.Role, input.Email, suc); err != nil {
+			log.Printf("admin.CreateUser: sucursal de %s: %v", input.Email, err)
+		}
+	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error del servidor. Intenta de nuevo."})
@@ -74,6 +91,7 @@ func CreateUser(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear el administrador."})
 			return
 		}
+		setSuc()
 		c.JSON(http.StatusCreated, admin)
 		return
 
@@ -87,6 +105,7 @@ func CreateUser(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear la cuenta de recepción."})
 			return
 		}
+		setSuc()
 		c.JSON(http.StatusCreated, r)
 		return
 
@@ -100,6 +119,7 @@ func CreateUser(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear la cuenta de optometrista."})
 			return
 		}
+		setSuc()
 		c.JSON(http.StatusCreated, o)
 		return
 
@@ -113,6 +133,7 @@ func CreateUser(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear la cuenta de empleado."})
 			return
 		}
+		setSuc()
 		c.JSON(http.StatusCreated, e)
 		return
 	}
@@ -138,6 +159,7 @@ type updateUserInput struct {
 	Phone    string `json:"phone"`
 	Password string `json:"password"`
 	Role     string `json:"role" binding:"required"`
+	Sucursal string `json:"sucursal"`
 }
 
 // UpdateUser edita un usuario o cuenta de staff existente —
@@ -174,6 +196,11 @@ func UpdateUser(c *gin.Context) {
 			return
 		}
 		passwordHash = string(hash)
+	}
+
+	if input.Sucursal != "" && !models.SucursalValida(input.Sucursal) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Elige una sucursal válida."})
+		return
 	}
 
 	switch input.Role {
@@ -237,6 +264,13 @@ func UpdateUser(c *gin.Context) {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "Usuario actualizado, pero no se pudo cambiar la contraseña."})
 				return
 			}
+		}
+	}
+
+	if input.Sucursal != "" && models.RolTieneSucursal(input.Role) {
+		if err := models.SetStaffSucursal(input.Role, id, input.Sucursal); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Usuario actualizado, pero no se pudo cambiar la sucursal."})
+			return
 		}
 	}
 

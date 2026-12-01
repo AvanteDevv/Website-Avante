@@ -687,8 +687,11 @@
 
   /* =======================================================
      GUARDADOS RECIENTEMENTE
+     La sección ya no se muestra en Administración; la lista se sigue
+     cargando porque otras partes (abrir un formato guardado) la usan.
      ======================================================= */
   function renderRecent(items) {
+    if (!$('clrRecent')) return;
     $('clrRecentCount').textContent = items.length ? items.length + (items.length === 1 ? ' archivo' : ' archivos') : '';
     if (status.ready === false) {
       $('clrRecent').innerHTML = '<p class="clr-empty">El almacenamiento no está disponible.</p>';
@@ -717,7 +720,7 @@
   function loadRecent() {
     api('/api/clarito/documents').then(function (d) { recentDocs = d.items || []; renderRecent(recentDocs); }).catch(function () { renderRecent([]); });
   }
-  $('clrRecent').addEventListener('click', function (e) {
+  if ($('clrRecent')) $('clrRecent').addEventListener('click', function (e) {
     var g = e.target.closest('[data-go-folder]');
     if (g) { showView('drive'); loadFolder(g.getAttribute('data-go-folder')); return; }
     var b = e.target.closest('[data-view-key]');
@@ -2882,7 +2885,7 @@
 
   syncLayoutButtons();
   renderTemplates();
-  $('clrRecent').innerHTML = '<p class="clr-empty">Cargando…</p>';
+  if ($('clrRecent')) $('clrRecent').innerHTML = '<p class="clr-empty">Cargando…</p>';
   // Las dos cosas a la vez: la lista de plantillas no espera al resumen del bucket.
   loadStatus();
   loadTemplates();

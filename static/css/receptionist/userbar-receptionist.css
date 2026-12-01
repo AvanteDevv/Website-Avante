@@ -273,3 +273,19 @@ body.dark .av-pop{ animation-name:avPop, avPopRingDark; }
    del alto de la ventana y se mueve con la rueda (sin barra). */
 .userbar-menu{ max-height:calc(100vh - 110px); max-height:calc(100dvh - 110px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
 .userbar-menu::-webkit-scrollbar{ display:none; }
+
+/* Sucursal de la cuenta (Hermosillo / Nogales / Empalme) */
+.userbar-suc{
+  display:inline-flex; align-items:center; gap:4px; flex-shrink:0;
+  padding:3px 8px 3px 6px; border-radius:100px; background:var(--blue-50); color:var(--blue-600);
+  font-size:11px; font-weight:700; white-space:nowrap; line-height:1.2;
+}
+.userbar-suc svg{ width:11px; height:11px; }
+.userbar-sucursal{
+  display:inline-flex; align-items:center; gap:5px; margin-top:5px;
+  padding:3px 9px 3px 7px; border-radius:100px; background:var(--blue-50); color:var(--blue-600);
+  font-size:11px; font-weight:700; line-height:1.3; white-space:nowrap;
+}
+.userbar-sucursal svg{ width:12px; height:12px; flex-shrink:0; }
+body.dark .userbar-suc, body.dark .userbar-sucursal{ background:rgba(137,146,255,.16); color:#c7ccff; }
+@media (max-width:1060px){ .userbar-suc{ display:none; } }

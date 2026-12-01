@@ -396,6 +396,11 @@ func WithStaff(c *gin.Context, data gin.H) gin.H {
 	if idVal, ok := c.Get("staff_id"); ok {
 		if id, ok := idVal.(int64); ok {
 			data["StaffKey"] = role + ":" + strconv.FormatInt(id, 10)
+			// Sucursal de la cuenta (el userbar la muestra). Solo las
+			// cuentas del equipo la tienen.
+			if models.RolTieneSucursal(role) {
+				data["StaffSucursal"] = models.SucursalLabel(models.StaffSucursal(role, id))
+			}
 		}
 	}
 	data["StaffEmail"] = email

@@ -23,9 +23,9 @@
     <div class="cuenta-header admin-header-row">
       <div>
         <h1>Base de datos</h1>
-        <p>Todos los usuarios registrados en Avante Optics — clientes y staff.</p>
+        <p>Todos los clientes registrados en Avante Optics. Las cuentas del equipo están en <a href="/admin/trabajadores" class="db-link">Trabajadores</a>.</p>
       </div>
-      <button type="button" class="btn thin" id="newUserBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nuevo usuario</button>
+      <button type="button" class="btn thin" id="newUserBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nuevo cliente</button>
     </div>
 
     {{if .DBError}}
@@ -33,17 +33,16 @@
     {{end}}
 
     <div class="admin-stats">
-      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num">{{.TotalUsuarios}}</div><div class="label">Usuarios totales</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num">{{.TotalUsuarios}}</div><div class="label">Clientes</div></div></div>
       <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num">{{.NuevosEsteMes}}</div><div class="label">Nuevos este mes</div></div></div>
-      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num">{{.TotalClientes}}</div><div class="label">Clientes</div></div></div>
-      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num">{{.TotalStaff}}</div><div class="label">Staff</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num">{{.ConTelefono}}</div><div class="label">Con teléfono</div></div></div>
     </div>
 
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>Todos los usuarios</h2>
-          <p>{{.TotalUsuarios}} cuentas registradas</p>
+          <h2>Todos los clientes</h2>
+          <p>{{.TotalUsuarios}} {{if eq .TotalUsuarios 1}}cliente registrado{{else}}clientes registrados{{end}}</p>
         </div>
       </div>
 
@@ -55,31 +54,22 @@
             <input type="text" id="userSearch" placeholder="Buscar por nombre o correo…">
           </div>
         </div>
-        <div class="filter-pills" id="roleFilters">
-          <button type="button" class="filter-pill active" data-role="todos">Todos</button>
-          <button type="button" class="filter-pill" data-role="cliente">Clientes</button>
-          <button type="button" class="filter-pill" data-role="staff">Staff</button>
-        </div>
       </div>
 
       <div class="table-wrap">
-        <table class="users-table" id="usersTable">
+        <table class="users-table" id="usersTable" data-noun="clientes">
           <thead>
             <tr>
               <th>Usuario</th>
               <th>Teléfono</th>
               <th>Fecha de registro</th>
-              <th>Rol</th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
             {{range .Usuarios}}
-            {{if .DividerLabel}}
-            <tr class="table-divider"><td colspan="6"><span>{{.DividerLabel}}</span></td></tr>
-            {{end}}
-            <tr data-role="{{.Role}}" data-user-id="{{.ID}}">
+            <tr data-role="{{.Role}}" data-user-id="{{.ID}}" data-phone="{{.Phone}}" data-created="{{fechaEs .CreatedAt}}">
               <td>
                 <div class="user-cell">
                   <span class="userbar-avatar">{{.Initials}}</span>
@@ -91,7 +81,6 @@
               </td>
               <td>{{if .Phone}}{{.Phone}}{{else}}—{{end}}</td>
               <td>{{fechaEs .CreatedAt}}</td>
-              <td><span class="role-badge {{.Role}}">{{if eq .Role "admin"}}Admin{{else if eq .Role "optometrist"}}Optometrista{{else if eq .Role "receptionist"}}Recepción{{else if eq .Role "employee"}}Empleado{{else}}Cliente{{end}}</span></td>
               <td><span class="status-dot activo">Activo</span></td>
               <td>
                 <div class="row-menu">
@@ -108,7 +97,7 @@
             </tr>
             {{else}}
             <tr>
-              <td colspan="6" style="text-align:center; padding:40px; color:var(--grey);">Todavía no hay usuarios registrados.</td>
+              <td colspan="5" style="text-align:center; padding:40px; color:var(--grey);">Todavía no hay clientes registrados.</td>
             </tr>
             {{end}}
           </tbody>
@@ -116,7 +105,7 @@
       </div>
 
       <div class="panel-foot">
-        <span class="panel-foot-count" id="usersFootCount">Mostrando {{.TotalUsuarios}} de {{.TotalUsuarios}} usuarios</span>
+        <span class="panel-foot-count" id="usersFootCount">Mostrando {{.TotalUsuarios}} de {{.TotalUsuarios}} clientes</span>
         <div class="pagination">
           <button type="button" class="page-arrow" id="pagPrev" aria-label="Página anterior" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -132,7 +121,7 @@
 <div class="admin-modal-overlay" id="newUserModalOverlay">
   <div class="admin-modal-card">
     <div class="admin-modal-head">
-      <h3>Nuevo usuario</h3>
+      <h3>Nuevo cliente</h3>
       <button type="button" class="admin-modal-close" id="newUserModalClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
@@ -156,25 +145,9 @@
         <label>Contraseña
           <input type="password" id="newUserPassword" name="password" required minlength="8" placeholder="Mínimo 8 caracteres">
         </label>
-        <label>Rol
-          <div class="admin-role-select" id="newUserRoleSelect">
-            <button type="button" class="admin-role-select-btn" id="newUserRoleBtn" aria-haspopup="true" aria-expanded="false">
-              <span id="newUserRoleLabel">Cliente</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-            <div class="admin-role-select-menu" id="newUserRoleMenu">
-              <button type="button" class="admin-role-option active" data-value="cliente">Cliente</button>
-              <div class="admin-role-divider" role="separator"></div>
-              <button type="button" class="admin-role-option" data-value="optometrist">Optometrista</button>
-              <button type="button" class="admin-role-option" data-value="receptionist">Recepcionista</button>
-              <button type="button" class="admin-role-option" data-value="employee">Empleado</button>
-              <button type="button" class="admin-role-option" data-value="admin">Administrador</button>
-            </div>
-          </div>
-          <input type="hidden" id="newUserRole" name="role" value="cliente">
-        </label>
+        <input type="hidden" id="newUserRole" name="role" value="cliente">
         <p class="admin-user-form-error" id="newUserError"></p>
-        <button type="submit" class="btn solid" id="newUserSubmit">Crear usuario</button>
+        <button type="submit" class="btn solid" id="newUserSubmit">Crear cliente</button>
       </form>
     </div>
   </div>
@@ -183,7 +156,7 @@
 <div class="admin-modal-overlay" id="viewUserModalOverlay">
   <div class="admin-modal-card">
     <div class="admin-modal-head">
-      <h3>Detalle de usuario</h3>
+      <h3>Detalle del cliente</h3>
       <button type="button" class="admin-modal-close" id="viewUserModalClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
@@ -193,7 +166,6 @@
         <div class="admin-user-view-row"><span>Nombre</span><strong id="viewUserName"></strong></div>
         <div class="admin-user-view-row"><span>Correo</span><strong id="viewUserEmail"></strong></div>
         <div class="admin-user-view-row"><span>Teléfono</span><strong id="viewUserPhone"></strong></div>
-        <div class="admin-user-view-row"><span>Rol</span><strong id="viewUserRole"></strong></div>
         <div class="admin-user-view-row"><span>Registrado</span><strong id="viewUserCreated"></strong></div>
       </div>
     </div>
@@ -203,7 +175,7 @@
 <div class="admin-modal-overlay" id="editUserModalOverlay">
   <div class="admin-modal-card">
     <div class="admin-modal-head">
-      <h3>Editar usuario</h3>
+      <h3>Editar cliente</h3>
       <button type="button" class="admin-modal-close" id="editUserModalClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
@@ -224,9 +196,6 @@
         <label>Nueva contraseña <span class="admin-user-form-optional">(déjala en blanco para no cambiarla)</span>
           <input type="password" id="editUserPassword" name="password" minlength="8" placeholder="Mínimo 8 caracteres">
         </label>
-        <label>Rol
-          <input type="text" id="editUserRoleLabel" disabled>
-        </label>
         <p class="admin-user-form-error" id="editUserError"></p>
         <button type="submit" class="btn solid" id="editUserSubmit">Guardar cambios</button>
       </form>
@@ -237,7 +206,7 @@
 <div class="admin-modal-overlay" id="deleteUserModalOverlay">
   <div class="admin-modal-card admin-modal-card--sm">
     <div class="admin-modal-head">
-      <h3>Eliminar usuario</h3>
+      <h3>Eliminar cliente</h3>
       <button type="button" class="admin-modal-close" id="deleteUserModalClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>

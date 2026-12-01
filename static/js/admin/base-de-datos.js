@@ -1,8 +1,10 @@
 /* =========================================================
-   BASE DE DATOS (admin) — buscador + filtro por rol con
-   paginación de la tabla de usuarios, menú de fila (ver /
-   editar / eliminar) y el modal + dropdown de rol de
-   "Nuevo usuario".
+   BASE DE DATOS y TRABAJADORES (admin) — buscador + filtro
+   (por rol o por sucursal) con paginación de la tabla, menú de
+   fila (ver / editar / eliminar) y el modal + dropdowns de
+   "Nuevo cliente" / "Nuevo trabajador".
+   Base de datos = clientes; Trabajadores = cuentas del equipo
+   con su sucursal (Hermosillo / Nogales / Empalme).
    ========================================================= */
 
 /* ---------- Buscador + filtro por rol + paginación ---------- */
@@ -22,6 +24,8 @@
   var PAGE_SIZE = 10;
 
   var activeRole = 'todos';
+  var activeSuc = '';
+  var NOUN = table.dataset.noun || 'usuarios';
   var query = '';
   var page = 1;
 
@@ -33,6 +37,7 @@
   // no sea "cliente" — así el filtro es la misma división de dos
   // grupos que ya se ve en el dropdown de rol del modal.
   function rowMatches(row) {
+    if (activeSuc && row.dataset.sucursal !== activeSuc) return false;
     if (activeRole === 'staff') {
       if (row.dataset.role === 'cliente') return false;
     } else if (activeRole !== 'todos' && row.dataset.role !== activeRole) {
@@ -61,13 +66,13 @@
     // El divisor solo tiene sentido viendo "Todos" sin buscar — con un
     // filtro de un solo grupo, o resultados de búsqueda mezclados, ya
     // no hay secciones que separar.
-    var showDividers = (activeRole === 'todos' && !query);
+    var showDividers = (activeRole === 'todos' && !activeSuc && !query);
     dividerRows.forEach(function (row) { row.style.display = showDividers ? '' : 'none'; });
 
     if (footCount) {
       footCount.textContent = filtered.length
-        ? 'Mostrando ' + (start + 1) + '–' + Math.min(start + PAGE_SIZE, filtered.length) + ' de ' + filtered.length + ' usuarios'
-        : 'No se encontraron usuarios.';
+        ? 'Mostrando ' + (start + 1) + '–' + Math.min(start + PAGE_SIZE, filtered.length) + ' de ' + filtered.length + ' ' + NOUN
+        : 'No se encontraron ' + NOUN + '.';
     }
     if (pagCurrent) pagCurrent.textContent = 'Página ' + page + ' de ' + totalPages;
     if (pagPrev) pagPrev.disabled = page <= 1;
@@ -86,7 +91,9 @@
     pill.addEventListener('click', function () {
       pills.forEach(function (p) { p.classList.remove('active'); });
       pill.classList.add('active');
-      activeRole = pill.dataset.role || 'todos';
+      if (pill.hasAttribute('data-sucursal')) activeSuc = pill.dataset.sucursal || '';
+      else activeRole = pill.dataset.role || 'todos';
+      pill.classList.remove('is-pop'); void pill.offsetWidth; pill.classList.add('is-pop');
       page = 1;
       render();
     });
@@ -188,6 +195,8 @@
 (function () {
   var ROLE_LABELS = { cliente: 'Cliente', admin: 'Administrador', optometrist: 'Optometrista', receptionist: 'Recepcionista', employee: 'Empleado' };
   function roleLabelOf(role) { return ROLE_LABELS[role] || role; }
+  var SUC_LABELS = { hermosillo: 'Hermosillo', nogales: 'Nogales', empalme: 'Empalme' };
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
 
   // Lee los datos ya renderizados en la fila — no hace falta otra
   // llamada a la API, la tabla ya los tiene.
@@ -195,14 +204,18 @@
     var tds = row.querySelectorAll('td');
     var nameEl = row.querySelector('.u-name');
     var emailEl = row.querySelector('.u-email');
-    var phone = tds[1] ? tds[1].textContent.trim() : '';
+    // Teléfono y fecha vienen en data-* (si la tabla no tiene esas
+    // columnas, igual se leen); si no, de las celdas como antes.
+    var phone = row.hasAttribute('data-phone') ? row.dataset.phone : (tds[1] ? tds[1].textContent.trim() : '');
+    var created = row.hasAttribute('data-created') ? row.dataset.created : (tds[2] ? tds[2].textContent.trim() : '');
     return {
       id: row.dataset.userId,
       role: row.dataset.role,
       name: nameEl ? nameEl.textContent.trim() : '',
       email: emailEl ? emailEl.textContent.trim() : '',
       phone: phone === '—' ? '' : phone,
-      created: tds[2] ? tds[2].textContent.trim() : ''
+      created: created,
+      sucursal: row.dataset.sucursal || ''
     };
   }
 
@@ -219,11 +232,12 @@
         var row = item.closest('tr[data-user-id]');
         if (!row) return;
         var d = rowData(row);
-        document.getElementById('viewUserName').textContent = d.name;
-        document.getElementById('viewUserEmail').textContent = d.email;
-        document.getElementById('viewUserPhone').textContent = d.phone || 'No registrado';
-        document.getElementById('viewUserRole').textContent = roleLabelOf(d.role);
-        document.getElementById('viewUserCreated').textContent = d.created;
+        setText('viewUserName', d.name);
+        setText('viewUserEmail', d.email);
+        setText('viewUserPhone', d.phone || 'No registrado');
+        setText('viewUserRole', roleLabelOf(d.role));
+        setText('viewUserSucursal', SUC_LABELS[d.sucursal] || 'Hermosillo');
+        setText('viewUserCreated', d.created);
         viewOverlay.classList.add('open');
         document.body.style.overflow = 'hidden';
       });
@@ -252,9 +266,10 @@
         document.getElementById('editUserRole').value = d.role;
         document.getElementById('editUserName').value = d.name;
         document.getElementById('editUserEmail').value = d.email;
-        document.getElementById('editUserPhone').value = d.phone;
+        if (document.getElementById('editUserPhone')) document.getElementById('editUserPhone').value = d.phone;
         document.getElementById('editUserPassword').value = '';
-        document.getElementById('editUserRoleLabel').value = roleLabelOf(d.role);
+        if (document.getElementById('editUserRoleLabel')) document.getElementById('editUserRoleLabel').value = roleLabelOf(d.role);
+        if (window.setEditUserSucursal) window.setEditUserSucursal(d.sucursal || 'hermosillo');
         // El teléfono solo existe en la tabla de clientes — el resto
         // de roles no tiene esa columna, así que se oculta.
         if (editPhoneField) editPhoneField.style.display = d.role === 'cliente' ? '' : 'none';
@@ -272,10 +287,12 @@
       var payload = {
         name: document.getElementById('editUserName').value.trim(),
         email: document.getElementById('editUserEmail').value.trim(),
-        phone: document.getElementById('editUserPhone').value.trim(),
+        phone: document.getElementById('editUserPhone') ? document.getElementById('editUserPhone').value.trim() : '',
         password: document.getElementById('editUserPassword').value,
         role: document.getElementById('editUserRole').value
       };
+      var editSuc = document.getElementById('editUserSucursal');
+      if (editSuc) payload.sucursal = editSuc.value;
 
       fetch('/api/admin/usuarios/' + encodeURIComponent(id), {
         method: 'PUT',
@@ -314,7 +331,9 @@
   function openModal() {
     if (errorEl) errorEl.textContent = '';
     form.reset();
-    window.setNewUserRole && window.setNewUserRole('cliente');
+    var defRole = (document.getElementById('newUserRoleSelect') || {}).dataset;
+    window.setNewUserRole && window.setNewUserRole((defRole && defRole.default) || 'cliente');
+    window.setNewUserSucursal && window.setNewUserSucursal('hermosillo');
     overlay.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
@@ -347,10 +366,12 @@
     var payload = {
       name: (firstName + ' ' + lastName).trim(),
       email: document.getElementById('newUserEmail').value.trim(),
-      phone: document.getElementById('newUserPhone').value.trim(),
+      phone: document.getElementById('newUserPhone') ? document.getElementById('newUserPhone').value.trim() : '',
       password: document.getElementById('newUserPassword').value,
       role: role
     };
+    var newSuc = document.getElementById('newUserSucursal');
+    if (newSuc) payload.sucursal = newSuc.value;
 
     if (submitBtn) submitBtn.disabled = true;
 
@@ -429,4 +450,36 @@
   };
 
   updateLastNameRequirement(roleHidden ? roleHidden.value : 'cliente');
+})();
+/* ---------- Dropdown de sucursal (Trabajadores: nuevo y editar) ----------
+   Mismo estilo que el de rol (.admin-role-select). */
+(function () {
+  function pick(prefix, globalName) {
+    var wrap = document.getElementById(prefix + 'SucSelect');
+    if (!wrap) return;
+    var btn = wrap.querySelector('.admin-role-select-btn');
+    var menu = wrap.querySelector('.admin-role-select-menu');
+    var label = wrap.querySelector('.admin-role-select-btn span');
+    var hidden = document.getElementById(prefix + 'Sucursal');
+    function close() { wrap.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+    function apply(opt) {
+      if (!opt) return;
+      menu.querySelectorAll('.admin-role-option').forEach(function (o) { o.classList.toggle('active', o === opt); });
+      hidden.value = opt.dataset.value;
+      label.textContent = opt.textContent.trim();
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = !wrap.classList.contains('is-open');
+      wrap.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    menu.querySelectorAll('.admin-role-option').forEach(function (o) {
+      o.addEventListener('click', function (e) { e.stopPropagation(); apply(o); close(); });
+    });
+    document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+    window[globalName] = function (v) { apply(menu.querySelector('.admin-role-option[data-value="' + v + '"]')); };
+  }
+  pick('newUser', 'setNewUserSucursal');
+  pick('editUser', 'setEditUserSucursal');
 })();

@@ -7,6 +7,7 @@
     <button type="button" class="userbar-trigger">
       <span class="userbar-avatar">{{if .StaffInitials}}{{.StaffInitials}}{{else}}AD{{end}}</span>
       <span class="userbar-name">{{if .StaffName}}{{.StaffName}}{{else}}Admin{{end}}</span>
+      {{if .StaffSucursal}}<span class="userbar-suc" title="Sucursal {{.StaffSucursal}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.StaffSucursal}}</span>{{end}}
       <svg class="userbar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="userbar-menu">
@@ -15,6 +16,7 @@
         <div>
           <div class="name">{{if .StaffName}}{{.StaffName}}{{else}}Administrador{{end}}</div>
           <div class="email">{{if .StaffEmail}}{{.StaffEmail}}{{else}}admin@avanteoptics.mx{{end}}</div>
+          {{if .StaffSucursal}}<div class="userbar-sucursal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Sucursal {{.StaffSucursal}}</div>{{end}}
         </div>
       </div>
         {{if and .StaffRoleKey (eq .StaffRoleKey "blogger")}}
@@ -25,6 +27,7 @@
         <a href="/admin/citas" class="userbar-menu-link{{if eq .ActivePage "admin-citas"}} active{{end}}"><i data-feather="calendar"></i>Citas</a>
         <a href="/admin/pedidos" class="userbar-menu-link{{if eq .ActivePage "admin-pedidos"}} active{{end}}"><i data-feather="shopping-bag"></i>Pedidos</a>
         <a href="/admin/base-de-datos" class="userbar-menu-link{{if eq .ActivePage "admin-base-de-datos"}} active{{end}}"><i data-feather="database"></i>Base de datos</a>
+        <a href="/admin/trabajadores" class="userbar-menu-link{{if eq .ActivePage "admin-trabajadores"}} active{{end}}"><i data-feather="briefcase"></i>Trabajadores</a>
         <a href="/admin/comunicacion" class="userbar-menu-link{{if eq .ActivePage "admin-comunicacion"}} active{{end}}"><i data-feather="send"></i>Comunicación</a>
         <a href="/admin/bitacora" class="userbar-menu-link{{if eq .ActivePage "admin-bitacora"}} active{{end}}"><i data-feather="activity"></i>Bitácora</a>
         <a href="/admin/configuracion" class="userbar-menu-link{{if eq .ActivePage "admin-configuracion"}} active{{end}}"><i data-feather="settings"></i>Configuración</a>

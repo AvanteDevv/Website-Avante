@@ -1,0 +1,559 @@
+/* =========================================================
+   Admin · Dashboard
+   Las estadísticas que normalmente se exportan de Recepción,
+   Inventario y Punto de venta, en tres pestañas animadas.
+     GET /api/admin/dashboard?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
+   Cada número se compara contra el periodo anterior del mismo
+   largo (o el mes anterior completo si se ve un mes completo).
+   ========================================================= */
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var TABS = ['recepcion', 'inventario', 'pos'];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseISO(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function cap(x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
+  function corta(s) { var d = parseISO(s); return d ? d.getDate() + ' ' + MESES[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') : ''; }
+  function rangoTxt(a, z) { return a === z ? corta(a) : corta(a) + ' – ' + corta(z); }
+
+  var fmtMoney = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var fmtMoney0 = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+  var fmtNum = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 });
+  function money(v) { return fmtMoney.format(+v || 0); }
+  function moneyS(v) { return Math.abs(v) >= 100000 ? fmtMoney0.format(+v || 0) : money(v); }
+  function num(v) { return fmtNum.format(+v || 0); }
+  function pct(a, b) { return b ? Math.round(a * 100 / b) : null; }
+  function plural(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
+
+  /* ---------------- estado ---------------- */
+  var state = { period: 'mes', tab: 'recepcion', data: null, seq: 0, desde: '', hasta: '' };
+  try {
+    var savedP = localStorage.getItem('dbPeriod');
+    if (savedP && document.querySelector('#dbPeriod button[data-period="' + savedP + '"]') && savedP !== 'rango') state.period = savedP;
+  } catch (e) {}
+  var h = (location.hash || '').replace('#', '');
+  if (TABS.indexOf(h) >= 0) state.tab = h;
+
+  function rangeFor(p) {
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var a = new Date(t), z = new Date(t);
+    if (p === 'semana') { a.setDate(t.getDate() - ((t.getDay() + 6) % 7)); }
+    else if (p === 'mes') { a = new Date(t.getFullYear(), t.getMonth(), 1); }
+    else if (p === 'mes_ant') { a = new Date(t.getFullYear(), t.getMonth() - 1, 1); z = new Date(t.getFullYear(), t.getMonth(), 0); }
+    else if (p === '30') { a.setDate(t.getDate() - 29); }
+    else if (p === 'anio') { a = new Date(t.getFullYear(), 0, 1); }
+    else if (p === 'rango') {
+      var x = parseISO($('dbDesde').value) || t, y = parseISO($('dbHasta').value) || t;
+      if (y < x) { var s = x; x = y; y = s; }
+      return { desde: iso(x), hasta: iso(y) };
+    }
+    return { desde: iso(a), hasta: iso(z) };
+  }
+
+  /* ---------------- pastilla deslizante ---------------- */
+  function glow(seg, glowSel) {
+    var g = seg.querySelector(glowSel);
+    var move = function (instant) {
+      var on = seg.querySelector('button.is-on');
+      if (!g || !on || !on.offsetWidth) return;
+      if (instant || reduce) g.style.transition = 'none';
+      g.style.opacity = '1';
+      g.style.width = on.offsetWidth + 'px';
+      g.style.height = on.offsetHeight + 'px';
+      g.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+      if (instant || reduce) { void g.offsetWidth; g.style.transition = ''; }
+    };
+    seg.classList.add('has-glow');
+    window.addEventListener('resize', function () { move(true); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { move(true); });
+    return move;
+  }
+  function pop(b) { if (reduce) return; b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
+
+  var periodSeg = $('dbPeriod'), tabsSeg = $('dbTabs');
+  var movePeriod = glow(periodSeg, '.db-seg-glow');
+  var moveTabs = glow(tabsSeg, '.db-tabs-glow');
+
+  function syncPeriod() {
+    periodSeg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-period') === state.period); });
+    var isR = state.period === 'rango';
+    $('dbRange').hidden = !isR;
+    movePeriod();
+  }
+
+  /* ---------------- tooltip ---------------- */
+  var tip = $('dbTip');
+  document.addEventListener('mousemove', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tip.classList.remove('is-on'); return; }
+    tip.innerHTML = t.getAttribute('data-tip');
+    tip.classList.add('is-on');
+    var w = tip.offsetWidth, hh = tip.offsetHeight;
+    var x = Math.min(window.innerWidth - w - 10, Math.max(10, e.clientX - w / 2));
+    var y = e.clientY - hh - 14;
+    if (y < 8) y = e.clientY + 18;
+    tip.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  });
+  document.addEventListener('scroll', function () { tip.classList.remove('is-on'); }, true);
+
+  /* =======================================================
+     PIEZAS
+     ======================================================= */
+  function delta(now, prev, opts) {
+    opts = opts || {};
+    if (prev == null) return '';
+    now = +now || 0; prev = +prev || 0;
+    if (!now && !prev) return '<span class="db-delta is-flat" data-tip="Igual que el periodo anterior">=</span>';
+    var tipTxt = 'Periodo anterior: <b>' + (opts.money ? money(prev) : num(prev)) + '</b>';
+    if (!prev) return '<span class="db-delta is-up" data-tip="' + esc(tipTxt) + '">nuevo</span>';
+    var p = Math.round((now - prev) * 100 / prev);
+    var cls = p > 0 ? 'is-up' : p < 0 ? 'is-down' : 'is-flat';
+    var arrow = p > 0 ? '▲' : p < 0 ? '▼' : '=';
+    return '<span class="db-delta ' + cls + '" data-tip="' + esc(tipTxt) + '">' + arrow + ' ' + Math.abs(p) + '%</span>';
+  }
+
+  // valor: número (anima) — fmt: 'num' | 'money' | 'pct' | texto libre
+  function kpi(o) {
+    var v = o.text != null ? esc(o.text)
+      : '<span data-count="' + (+o.value || 0) + '" data-fmt="' + (o.fmt || 'num') + '">' + fmtVal(0, o.fmt) + '</span>';
+    return '<div class="db-kpi' + (o.tone ? ' is-' + o.tone : '') + (o.big ? ' is-big' : '') + '">' +
+      '<div class="db-kpi-top"><small>' + esc(o.label) + '</small>' + (o.delta || '') + '</div>' +
+      '<strong>' + v + '</strong>' +
+      (o.sub ? '<em>' + o.sub + '</em>' : '') +
+    '</div>';
+  }
+  function fmtVal(v, f) {
+    if (f === 'money') return moneyS(v);
+    if (f === 'pct') return Math.round(v) + '%';
+    return num(v);
+  }
+
+  function card(title, note, body, cls) {
+    return '<div class="db-card' + (cls ? ' ' + cls : '') + '">' +
+      '<div class="db-card-head"><h3>' + esc(title) + '</h3>' + (note ? '<p>' + note + '</p>' : '') + '</div>' + body + '</div>';
+  }
+  function empty(txt) { return '<div class="db-empty">' + esc(txt) + '</div>'; }
+
+  // Barras horizontales. items: [{label, n, sub?, tip?}]
+  function hbars(items, o) {
+    o = o || {};
+    items = (items || []).filter(function (x) { return o.keepZero || x.n > 0; });
+    if (!items.length) return empty(o.empty || 'Sin datos en este periodo.');
+    var max = Math.max.apply(null, items.map(function (x) { return x.n; })) || 1;
+    var tot = o.total != null ? o.total : items.reduce(function (a, x) { return a + x.n; }, 0);
+    return '<div class="db-hbars">' + items.map(function (x, i) {
+      var w = Math.max(x.n > 0 ? 2 : 0, x.n * 100 / max);
+      var p = tot ? Math.round(x.n * 100 / tot) : 0;
+      return '<div class="db-hb" style="--i:' + i + (x.color ? ';--c:' + x.color : '') + '"' + (x.tip ? ' data-tip="' + esc(x.tip) + '"' : '') + '>' +
+        '<span class="db-hb-l">' + esc(x.label) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>' +
+        '<span class="db-hb-t"><i style="--w:' + w.toFixed(1) + '%"></i></span>' +
+        '<span class="db-hb-v"><b>' + (o.money ? moneyS(x.n) : num(x.n)) + '</b>' + (o.noPct ? '' : '<small>' + p + '%</small>') + '</span>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  // Dona. parts: [{label, n, color}]
+  function donut(parts, center, o) {
+    o = o || {};
+    var tot = parts.reduce(function (a, x) { return a + (x.n > 0 ? x.n : 0); }, 0);
+    if (!tot) return empty(o.empty || 'Sin datos en este periodo.');
+    var R = 54, C = 2 * Math.PI * R, acc = 0, segs = '';
+    parts.forEach(function (x, i) {
+      if (!(x.n > 0)) return;
+      var len = x.n / tot * C;
+      var gap = parts.filter(function (p) { return p.n > 0; }).length > 1 ? Math.min(3, len * 0.3) : 0;
+      segs += '<circle class="db-donut-seg" r="' + R + '" cx="70" cy="70" fill="none" stroke="' + x.color + '" stroke-width="16"' +
+        ' stroke-dasharray="' + Math.max(0, len - gap).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '"' +
+        ' style="--len:' + Math.max(0, len - gap).toFixed(2) + ';--i:' + i + '" data-tip="' + esc(esc(x.label) + ': <b>' + (o.money ? money(x.n) : num(x.n)) + '</b> · ' + Math.round(x.n * 100 / tot) + '%') + '"/>';
+      acc += len;
+    });
+    return '<div class="db-donut">' +
+      '<svg viewBox="0 0 140 140" aria-hidden="true"><circle r="' + R + '" cx="70" cy="70" fill="none" class="db-donut-bg" stroke-width="16"/>' +
+        '<g transform="rotate(-90 70 70)">' + segs + '</g></svg>' +
+      '<div class="db-donut-c">' + center + '</div>' +
+      '<ul class="db-legend">' + parts.map(function (x) {
+        return '<li><i style="background:' + x.color + '"></i><span>' + esc(x.label) + '</span><b>' + (o.money ? moneyS(x.n) : num(x.n)) + '</b><small>' + (tot ? Math.round(Math.max(0, x.n) * 100 / tot) : 0) + '%</small></li>';
+      }).join('') + '</ul>' +
+    '</div>';
+  }
+
+  function niceStep(v) {
+    if (v <= 1) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+
+  // Columnas (apiladas o agrupadas). series: [{key, label, color}]
+  function columns(rows, series, o) {
+    o = o || {};
+    var n = rows.length;
+    if (!n) return empty('Sin datos en este periodo.');
+    var anyVal = rows.some(function (r) { return series.some(function (s) { return r[s.key] > 0; }); });
+    var W = 760, H = 230, P = { l: 46, r: 10, t: 16, b: 30 };
+    var tot = function (r) { return series.reduce(function (a, s) { return a + (r[s.key] || 0); }, 0); };
+    var maxV = o.stacked ? Math.max.apply(null, rows.map(tot)) : Math.max.apply(null, rows.map(function (r) { return Math.max.apply(null, series.map(function (s) { return r[s.key] || 0; })); }));
+    // Escala con pasos "redondos" (1, 2, 5 × 10^n) para que las marcas del eje
+    // sean enteras: 0, 2, 4, 6, 8, 10… o $0, $2k, $4k…
+    var step = niceStep(Math.max(maxV, 1) / 4), divs = Math.max(1, Math.ceil(maxV / step));
+    var max = step * divs, k = (H - P.t - P.b) / max, y0 = H - P.b;
+    var slot = (W - P.l - P.r) / n;
+    var bw = Math.max(3, Math.min(34, slot * (o.stacked ? 0.62 : 0.78)));
+    var out = '';
+    for (var g = 0; g <= divs; g++) {
+      var v = step * g, y = y0 - v * k;
+      out += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="db-grid"/>' +
+        '<text x="' + (P.l - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" class="db-axis">' + (o.money ? (v >= 1000 ? '$' + (Math.round(v / 100) / 10).toLocaleString('es-MX') + 'k' : '$' + num(v)) : num(v)) + '</text>';
+    }
+    var every = Math.ceil(n / (W < 500 ? 7 : 14));
+    rows.forEach(function (r, i) {
+      var cx = P.l + slot * i + slot / 2;
+      var tipTxt = '<b>' + esc(r.label) + '</b>' + series.map(function (s) {
+        return '<span class="db-tip-row"><i style="background:' + s.color + '"></i>' + esc(s.label) + ': <b>' + (o.money && !s.count ? money(r[s.key] || 0) : num(r[s.key] || 0)) + '</b></span>';
+      }).join('') + (o.extraTip ? o.extraTip(r) : '');
+      out += '<g class="db-col" style="--i:' + i + '">';
+      if (o.stacked) {
+        var acc = 0;
+        series.forEach(function (s) {
+          var val = r[s.key] || 0;
+          if (val <= 0) return;
+          var hgt = val * k, y = y0 - (acc + val) * k;
+          out += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, hgt - 1).toFixed(1) + '" rx="' + Math.min(4, bw / 3).toFixed(1) + '" fill="' + s.color + '"/>';
+          acc += val;
+        });
+      } else {
+        var gw = bw / series.length;
+        series.forEach(function (s, j) {
+          var val = r[s.key] || 0;
+          if (val <= 0) return;
+          var hgt = val * k;
+          out += '<rect x="' + (cx - bw / 2 + gw * j + 0.5).toFixed(1) + '" y="' + (y0 - hgt).toFixed(1) + '" width="' + Math.max(1, gw - 1).toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="' + Math.min(4, gw / 3).toFixed(1) + '" fill="' + s.color + '"/>';
+        });
+      }
+      out += '</g>';
+      out += '<rect class="db-hit" x="' + (P.l + slot * i).toFixed(1) + '" y="' + P.t + '" width="' + slot.toFixed(1) + '" height="' + (y0 - P.t) + '" data-tip="' + esc(tipTxt) + '"/>';
+      if (i % every === 0 || i === n - 1 && n <= 14) out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" class="db-axis">' + esc(r.label) + '</text>';
+    });
+    var legend = series.length > 1 || o.legend ? '<div class="db-chart-legend">' + series.map(function (s) {
+      return '<span><i style="background:' + s.color + '"></i>' + esc(s.label) + '</span>';
+    }).join('') + '</div>' : '';
+    return legend + '<div class="db-chart' + (anyVal ? '' : ' is-zero') + '"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg>' +
+      (anyVal ? '' : '<span class="db-chart-empty">Sin movimiento en este periodo</span>') + '</div>';
+  }
+
+  function table(head, rows, o) {
+    o = o || {};
+    if (!rows.length) return empty(o.empty || 'Sin datos en este periodo.');
+    return '<div class="db-table-wrap"><table class="db-table"><thead><tr>' + head.map(function (h) {
+      return '<th' + (h.num ? ' class="num"' : '') + '>' + esc(h.t) + '</th>';
+    }).join('') + '</tr></thead><tbody>' + rows.map(function (r, i) {
+      return '<tr style="--i:' + i + '">' + r.map(function (c, j) { return '<td' + (head[j].num ? ' class="num"' : '') + '>' + c + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+
+  var UNIDAD = { hora: 'hora', dia: 'día', mes: 'mes' };
+  var C = {
+    blue: '#041cff', blue2: '#8992ff', green: '#1f9d55', red: '#e2554a', amber: '#f0a500', grey: '#a5abc4',
+    violet: '#7c3aed', pink: '#e0245e', teal: '#0e9f9a', brown: '#895129'
+  };
+
+  /* =======================================================
+     RECEPCIÓN
+     ======================================================= */
+  function paneRecepcion(d) {
+    var r = d.recepcion, u = UNIDAD[d.modo];
+    var marcadas = r.asistio + r.no_asistio;
+    var regs = r.compro + r.no_compro;
+    var html = '<div class="db-kpis">' +
+      kpi({ label: 'Citas', value: r.citas, delta: delta(r.citas, r.citas_prev), sub: r.web + ' por la web · ' + r.recepcion + ' por recepción', big: true }) +
+      kpi({ label: 'Asistieron', value: r.asistio, delta: delta(r.asistio, r.asistio_prev), tone: 'blue', big: true }) +
+      kpi({ label: 'Tasa de asistencia', value: pct(r.asistio, marcadas) || 0, fmt: 'pct', text: marcadas ? null : '—', sub: marcadas ? 'de ' + plural(marcadas, 'cita marcada', 'citas marcadas') : 'aún no se marca ninguna' }) +
+      kpi({ label: 'Compraron', value: r.compro, tone: 'green', sub: r.asistio ? 'de ' + plural(r.asistio, 'que asistió', 'que asistieron') : '' }) +
+      kpi({ label: 'Conversión', value: pct(r.compro, regs) || 0, fmt: 'pct', text: regs ? null : '—', sub: r.sin_registrar ? r.sin_registrar + ' sin registrar' : (regs ? 'de lo registrado' : '') }) +
+      kpi({ label: 'No asistieron', value: r.no_asistio, tone: 'grey' }) +
+      kpi({ label: 'Canceladas', value: r.cancelada, tone: 'red' }) +
+      kpi({ label: 'Por atender', value: r.por_atender, tone: 'amber' }) +
+      kpi({ label: 'Exámenes de la vista', value: r.examenes, delta: delta(r.examenes, r.examenes_prev) }) +
+      kpi({ label: 'Órdenes de laboratorio', value: r.ordenes_lab, sub: r.garantias ? plural(r.garantias, 'garantía', 'garantías') : 'sin garantías' }) +
+    '</div>';
+
+    var serie = (r.serie || []).map(function (x) { return { label: x.label, asis: x.b, no: x.c, canc: x.d, pend: Math.max(0, x.a - x.b - x.c - x.d) }; });
+    html += card('Citas por ' + u, 'Cómo quedó cada cita agendada en el periodo.',
+      columns(serie, [{ key: 'asis', label: 'Asistieron', color: C.blue }, { key: 'no', label: 'No asistieron', color: C.grey },
+        { key: 'canc', label: 'Canceladas', color: C.red }, { key: 'pend', label: 'Por atender', color: C.amber }], { stacked: true }), 'is-wide');
+
+    var tagColor = { sitio_web: C.violet, sin_cita: C.amber, chequeo: C.pink, telefono: '#2563eb', whatsapp: C.green, '': C.grey };
+    html += '<div class="db-grid-2">' +
+      card('Cómo llegaron', 'La etiqueta de cada cita.', hbars((r.por_tag || []).map(function (x) { return { label: x.label, n: x.n, color: tagColor[x.k] }; }))) +
+      card('¿Compraron?', 'De los que asistieron. Los chequeos no cuentan como venta.',
+        donut([{ label: 'Sí compraron', n: r.compro, color: C.green }, { label: 'No compraron', n: r.no_compro, color: C.red },
+          { label: 'Sin registrar', n: r.sin_registrar, color: C.grey }, { label: 'Chequeos', n: r.chequeos, color: C.pink }],
+          '<b>' + num(r.asistio) + '</b><small>asistieron</small>', { empty: 'Nadie asistió en este periodo.' })) +
+      card('¿Cómo nos conocieron?', 'Del cuestionario inicial' + (r.como_total ? ' (' + r.como_total + ' de ' + r.citas + ' lo contestaron)' : '') + '.',
+        hbars((r.como || []).map(function (x) { return { label: x.label, n: x.n }; }), { empty: 'Nadie contestó el cuestionario en este periodo.' })) +
+      card('¿Quién hizo la cita?', 'Por la web = el cliente solo. Por recepción = desde el panel.',
+        donut([{ label: 'Por la web', n: r.web, color: C.blue }, { label: 'Por recepción', n: r.recepcion, color: C.brown }],
+          '<b>' + num(r.citas) + '</b><small>citas</small>')) +
+      card('Horas más pedidas', 'Citas no canceladas por hora.',
+        hbars((r.horas || []).map(function (x) { return { label: x.label, n: x.n }; }), { noPct: false })) +
+      card('Días que más compran', 'Compras registradas por día de la semana.',
+        hbars((r.dias || []).map(function (x) {
+          return { label: x.label, n: x.n, sub: plural(x.m, 'asistió', 'asistieron'), color: C.green, tip: x.label + ': <b>' + x.n + '</b> de ' + x.m + ' compraron' };
+        }), { empty: 'Nadie asistió en este periodo.' })) +
+    '</div>';
+
+    var cp = r.clarito_nuevos || [];
+    html += '<div class="db-grid-2">' +
+      card('Clarito+', 'Registros nuevos del periodo (y el total de cada hoja).',
+        '<div class="db-minis">' + cp.map(function (x) {
+          return '<div class="db-mini"><small>' + esc(x.label) + '</small><b><span data-count="' + x.n + '" data-fmt="num">0</span></b><em>' + num(x.m) + ' en total</em></div>';
+        }).join('') + '</div>') +
+      card('Corte de caja', 'Movimientos de caja (sin cancelados) y cortes hechos.',
+        '<div class="db-minis">' +
+          '<div class="db-mini is-green"><small>Entradas</small><b><span data-count="' + r.caja_entradas + '" data-fmt="money">$0</span></b></div>' +
+          '<div class="db-mini is-red"><small>Salidas</small><b><span data-count="' + r.caja_salidas + '" data-fmt="money">$0</span></b></div>' +
+          '<div class="db-mini"><small>Cortes</small><b><span data-count="' + r.cortes + '" data-fmt="num">0</span></b><em>' +
+            (r.cortes ? 'diferencia ' + (r.cortes_dif > 0 ? '+' : '') + money(r.cortes_dif) : 'sin cortes') + '</em></div>' +
+        '</div>' +
+        hbars((r.caja_conceptos || []).map(function (x) {
+          return { label: x.label, n: x.n, sub: plural(x.m, 'movimiento', 'movimientos'), color: x.extra === 'entrada' ? C.green : C.red };
+        }), { money: true, empty: 'Sin movimientos de caja en este periodo.' })) +
+    '</div>';
+    return html;
+  }
+
+  /* =======================================================
+     INVENTARIO
+     ======================================================= */
+  function paneInventario(d) {
+    var v = d.inventario, u = UNIDAD[d.modo];
+    var util = v.valor_venta - v.valor_costo;
+    var html = '<div class="db-kpis">' +
+      kpi({ label: 'Artículos', value: v.articulos, sub: v.servicios ? '+ ' + plural(v.servicios, 'servicio', 'servicios') : '', big: true }) +
+      kpi({ label: 'Piezas en existencia', value: v.unidades, tone: 'blue', big: true }) +
+      kpi({ label: 'Valor al costo', value: v.valor_costo, fmt: 'money' }) +
+      kpi({ label: 'Valor a precio de venta', value: v.valor_venta, fmt: 'money' }) +
+      kpi({ label: 'Utilidad potencial', value: util, fmt: 'money', tone: 'green', sub: v.valor_venta ? Math.round(util * 100 / v.valor_venta) + '% del precio de venta' : '' }) +
+      kpi({ label: 'Bajo el mínimo', value: v.bajo_minimo, tone: v.bajo_minimo ? 'amber' : '' }) +
+      kpi({ label: 'Sin existencia', value: v.sin_existencia, tone: v.sin_existencia ? 'red' : '' }) +
+      kpi({ label: 'Entraron (periodo)', value: v.entradas, tone: 'green', sub: 'piezas' }) +
+      kpi({ label: 'Salieron (periodo)', value: v.salidas, sub: 'piezas (ventas y salidas)' }) +
+      kpi({ label: 'Ajustes', value: v.ajustes, sub: 'folios de ajuste del periodo' }) +
+    '</div>';
+    var serie = (v.serie || []).map(function (x) { return { label: x.label, ent: x.a, sal: x.b }; });
+    html += card('Entradas y salidas por ' + u, 'Piezas que entraron (compras, devoluciones, altas) y que salieron (ventas, mermas).',
+      columns(serie, [{ key: 'ent', label: 'Entraron', color: C.green }, { key: 'sal', label: 'Salieron', color: C.blue }]), 'is-wide');
+    var movColor = { venta: C.blue, entrada: C.green, salida: C.red, ajuste: C.amber, inicial: C.violet };
+    html += '<div class="db-grid-2">' +
+      card('Movimientos por tipo', 'Del kárdex en el periodo.',
+        hbars((v.movs || []).map(function (x) { return { label: x.label, n: x.n, sub: plural(x.m, 'pieza', 'piezas'), color: movColor[x.k] }; }),
+          { empty: 'Sin movimientos en este periodo.' })) +
+      card('Existencia por departamento', 'Valor al costo de lo que hay hoy.',
+        hbars((v.departamentos || []).map(function (x) { return { label: x.label, n: x.m, sub: plural(x.n, 'pieza', 'piezas') }; }),
+          { money: true, empty: 'No hay piezas en existencia.' })) +
+    '</div>';
+    html += '<div class="db-grid-2">' +
+      card('Lo que más salió', 'Piezas vendidas o dadas de salida en el periodo.',
+        table([{ t: 'Artículo' }, { t: 'Salieron', num: true }, { t: 'Quedan', num: true }], (v.top_salidas || []).map(function (x) {
+          return ['<b>' + esc(x.label) + '</b><small>' + esc(x.k) + '</small>', num(x.n), '<span class="' + (x.m <= 0 ? 'db-bad' : '') + '">' + num(x.m) + '</span>'];
+        }), { empty: 'No salió nada en este periodo.' })) +
+      card('Por resurtir', 'Artículos con menos piezas que su mínimo (hoy).',
+        table([{ t: 'Artículo' }, { t: 'Hay', num: true }, { t: 'Mínimo', num: true }], (v.bajo_lista || []).map(function (x) {
+          return ['<b>' + esc(x.label) + '</b><small>' + esc(x.k) + '</small>', '<span class="db-bad">' + num(x.n) + '</span>', num(x.m)];
+        }), { empty: 'Todo está arriba de su mínimo.' })) +
+    '</div>';
+    return html;
+  }
+
+  /* =======================================================
+     PUNTO DE VENTA
+     ======================================================= */
+  function panePos(d) {
+    var p = d.pos, u = UNIDAD[d.modo];
+    var prom = p.ventas ? p.total / p.ventas : 0;
+    var promPrev = p.ventas_prev ? p.total_prev / p.ventas_prev : 0;
+    var html = '<div class="db-kpis">' +
+      kpi({ label: 'Total vendido', value: p.total, fmt: 'money', delta: delta(p.total, p.total_prev, { money: true }), tone: 'blue', big: true }) +
+      kpi({ label: 'Ventas', value: p.ventas, delta: delta(p.ventas, p.ventas_prev), big: true, sub: plural(p.piezas, 'pieza', 'piezas') }) +
+      kpi({ label: 'Ticket promedio', value: prom, fmt: 'money', delta: delta(Math.round(prom), Math.round(promPrev), { money: true }) }) +
+      kpi({ label: 'Efectivo en caja', value: p.efectivo, fmt: 'money', tone: 'green', sub: 'ya sin el cambio' }) +
+      kpi({ label: 'Quedó a crédito', value: p.credito, fmt: 'money', sub: p.saldo_periodo ? money(p.saldo_periodo) + ' aún sin pagar' : 'todo pagado' }) +
+      kpi({ label: 'Abonos cobrados', value: p.abonos, fmt: 'money', sub: plural(p.abonos_n, 'abono', 'abonos') }) +
+      kpi({ label: 'Por cobrar (hoy)', value: p.cartera, fmt: 'money', tone: p.cartera ? 'amber' : '', sub: plural(p.cartera_n, 'crédito abierto', 'créditos abiertos') }) +
+      kpi({ label: 'Vencido', value: p.vencido, fmt: 'money', tone: p.vencido ? 'red' : '', sub: plural(p.vencido_n, 'crédito', 'créditos') }) +
+      kpi({ label: 'Descuentos', value: p.descuentos, fmt: 'money' }) +
+      kpi({ label: 'Canceladas', value: p.canceladas, tone: p.canceladas ? 'red' : '', sub: p.canceladas ? money(p.cancelado_monto) + ' (no suman)' : '' }) +
+    '</div>';
+    var serie = (p.serie || []).map(function (x) { return { label: x.label, total: x.a, ventas: x.b, ef: x.c, tt: x.d }; });
+    html += card('Total vendido por ' + u, 'Ventas cobradas, sin las canceladas.',
+      columns(serie, [{ key: 'total', label: 'Vendido', color: C.blue }], {
+        money: true,
+        extraTip: function (r) { return '<span class="db-tip-row">Ventas: <b>' + num(r.ventas) + '</b></span><span class="db-tip-row">Efectivo: <b>' + money(r.ef) + '</b></span><span class="db-tip-row">Tarjeta y transf.: <b>' + money(r.tt) + '</b></span>'; }
+      }), 'is-wide');
+    var fp = [{ label: 'Efectivo', n: p.efectivo, color: C.green }, { label: 'Tarjeta', n: p.tarjeta, color: C.blue },
+      { label: 'Transferencia', n: p.transferencia, color: C.violet }, { label: 'Vales', n: p.vales, color: C.teal },
+      { label: 'Cheque', n: p.cheque, color: C.brown }, { label: 'Crédito', n: p.credito, color: C.amber }]
+      .filter(function (x) { return x.n > 0; });
+    html += '<div class="db-grid-2">' +
+      card('Formas de pago', 'Cómo se cobró lo vendido (crédito = lo que quedó a deber).',
+        donut(fp, '<b>' + (p.total >= 1000 ? fmtMoney0.format(p.total) : money(p.total)) + '</b><small>vendido</small>', { money: true })) +
+      card('Ventas por cajero', 'Total vendido por cada quien.',
+        hbars((p.cajeros || []).map(function (x) { return { label: x.label, n: x.n, sub: plural(x.m, 'venta', 'ventas') + ' · prom. ' + money(x.m ? x.n / x.m : 0) }; }), { money: true })) +
+      card('Lo más vendido', 'Por importe, sin canceladas.',
+        table([{ t: 'Producto' }, { t: 'Piezas', num: true }, { t: 'Importe', num: true }], (p.top_productos || []).map(function (x) {
+          return ['<b>' + esc(x.label) + '</b>' + (x.k ? '<small>' + esc(x.k) + '</small>' : ''), num(x.m), money(x.n)];
+        }), { empty: 'Sin ventas en este periodo.' })) +
+      card('Horas con más venta', 'Total vendido por hora del día.',
+        hbars((p.horas || []).map(function (x) { return { label: x.label, n: x.n }; }), { money: true })) +
+    '</div>';
+    return html;
+  }
+
+  var RENDER = { recepcion: paneRecepcion, inventario: paneInventario, pos: panePos };
+
+  /* ---------------- animación de entrada ---------------- */
+  function countUp(el) {
+    var to = +el.getAttribute('data-count') || 0, f = el.getAttribute('data-fmt');
+    if (reduce || !to) { el.textContent = fmtVal(to, f); return; }
+    var t0 = null, dur = 750;
+    (function step(now) {
+      if (!t0) t0 = now;
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      var v = to * e;
+      el.textContent = fmtVal(f === 'num' ? Math.round(v) : v, f);
+      if (k < 1) requestAnimationFrame(step);
+    })(performance.now());
+  }
+  function animateIn(pane) {
+    pane.classList.remove('is-in');
+    pane.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = fmtVal(0, el.getAttribute('data-fmt')); });
+    void pane.offsetWidth;
+    requestAnimationFrame(function () {
+      pane.classList.add('is-in');
+      pane.querySelectorAll('[data-count]').forEach(countUp);
+    });
+  }
+
+  function renderPane(tab, animate) {
+    var pane = document.querySelector('.db-pane[data-pane="' + tab + '"]');
+    if (!state.data) return;
+    pane.innerHTML = RENDER[tab](state.data);
+    pane.setAttribute('data-for', state.data.desde + state.data.hasta);
+    if (animate !== false) animateIn(pane);
+  }
+
+  /* ---------------- pestañas ---------------- */
+  function showTab(tab, dir) {
+    state.tab = tab;
+    tabsSeg.querySelectorAll('button').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === tab;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    moveTabs();
+    document.querySelectorAll('.db-pane').forEach(function (p) {
+      var on = p.getAttribute('data-pane') === tab;
+      p.hidden = !on;
+      p.classList.toggle('is-on', on);
+      p.classList.remove('is-enter-l', 'is-enter-r');
+      if (on && dir && !reduce) { void p.offsetWidth; p.classList.add(dir > 0 ? 'is-enter-r' : 'is-enter-l'); }
+    });
+    if (state.data) renderPane(tab);
+    try { history.replaceState(null, '', '#' + tab); } catch (e) {}
+  }
+  tabsSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    var t = b.getAttribute('data-tab');
+    pop(b);
+    if (t === state.tab) return;
+    showTab(t, TABS.indexOf(t) - TABS.indexOf(state.tab));
+  });
+  tabsSeg.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var i = TABS.indexOf(state.tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    if (i < 0 || i >= TABS.length) return;
+    e.preventDefault();
+    showTab(TABS[i], e.key === 'ArrowRight' ? 1 : -1);
+    tabsSeg.querySelector('button[data-tab="' + TABS[i] + '"]').focus();
+  });
+
+  /* ---------------- carga ---------------- */
+  function skeleton() {
+    var pane = document.querySelector('.db-pane[data-pane="' + state.tab + '"]');
+    if (pane.innerHTML.trim()) { $('dbStage').classList.add('is-loading'); return; }
+    var k = ''; for (var i = 0; i < 10; i++) k += '<div class="db-kpi db-skel"></div>';
+    pane.innerHTML = '<div class="db-kpis">' + k + '</div><div class="db-card is-wide db-skel db-skel-chart"></div>';
+  }
+
+  function load() {
+    var r = rangeFor(state.period);
+    state.desde = r.desde; state.hasta = r.hasta;
+    var seq = ++state.seq;
+    $('dbError').hidden = true;
+    skeleton();
+    $('dbRefresh').classList.add('is-spin');
+    fetch('/api/admin/dashboard?desde=' + r.desde + '&hasta=' + r.hasta, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.error || 'No se pudo cargar.'); return j; }); })
+      .then(function (d) {
+        if (seq !== state.seq) return;
+        state.data = d;
+        $('dbCaption').innerHTML = '<b>' + esc(cap(rangoTxt(d.desde, d.hasta))) + '</b> · comparado con ' + esc(rangoTxt(d.prev_desde, d.prev_hasta));
+        document.querySelectorAll('.db-pane').forEach(function (p) { if (p.getAttribute('data-pane') !== state.tab) p.innerHTML = ''; });
+        renderPane(state.tab);
+      })
+      .catch(function (err) {
+        if (seq !== state.seq) return;
+        $('dbError').textContent = err.message || 'No se pudo cargar el dashboard.';
+        $('dbError').hidden = false;
+        $('dbCaption').textContent = '';
+      })
+      .finally(function () {
+        if (seq !== state.seq) return;
+        $('dbStage').classList.remove('is-loading');
+        $('dbRefresh').classList.remove('is-spin');
+      });
+  }
+
+  periodSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-period]');
+    if (!b) return;
+    pop(b);
+    var p = b.getAttribute('data-period');
+    if (p === state.period && p !== 'rango') return;
+    state.period = p;
+    try { localStorage.setItem('dbPeriod', p); } catch (err) {}
+    if (p === 'rango') {
+      if (!$('dbDesde').value) $('dbDesde').value = state.desde;
+      if (!$('dbHasta').value) $('dbHasta').value = state.hasta;
+    }
+    syncPeriod();
+    load();
+  });
+  ['dbDesde', 'dbHasta'].forEach(function (id) {
+    $(id).addEventListener('change', function () { if (state.period === 'rango') load(); });
+  });
+  $('dbRefresh').addEventListener('click', function () { pop(this); load(); });
+
+  if (window.AvDate) {
+    window.AvDate.enhance($('dbDesde'));
+    window.AvDate.enhance($('dbHasta'), { align: 'end' });
+    if (window.AvDate.pair) window.AvDate.pair($('dbDesde'), $('dbHasta'));
+  }
+
+  // Al volver a la pestaña del navegador después de un rato, se recalcula.
+  var lastLoad = Date.now();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && Date.now() - lastLoad > 5 * 60 * 1000) { lastLoad = Date.now(); load(); }
+  });
+
+  syncPeriod();
+  showTab(state.tab);
+  requestAnimationFrame(function () { movePeriod(true); moveTabs(true); });
+  load();
+})();
