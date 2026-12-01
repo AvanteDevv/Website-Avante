@@ -379,7 +379,7 @@ body.dark .ev-staff-gar{ color:#f2c26b; background:rgba(154,91,0,.25); }
 .ev-today-list{ display:flex; flex-direction:column; }
 .ev-today-empty{ padding:26px 24px; text-align:center; color:var(--grey); font-size:13px; }
 .today-appt{
-  display:grid; grid-template-columns:86px minmax(0,1fr) auto auto; align-items:center; gap:14px;
+  display:grid; grid-template-columns:86px minmax(0,1fr) auto auto auto; align-items:center; gap:14px;
   padding:13px 24px; border-bottom:1px solid var(--line); transition:background .15s var(--ease);
 }
 .today-appt:last-child{ border-bottom:none; }
@@ -401,6 +401,19 @@ body.dark .ev-staff-gar{ color:#f2c26b; background:rgba(154,91,0,.25); }
 .appt-chip.is-done{ color:#1f7a3d; background:#e6f6ec; }
 .appt-chip.is-missed{ color:#9a5b00; background:#fff3dc; }
 .appt-chip.is-noshow{ color:#b03a2e; background:#fdecea; }
+.appt-chip.is-arrived{ color:#0f6e6e; background:#e3f6f4; }
+body.dark .appt-chip.is-arrived{ color:#7fdcd2; background:rgba(15,110,110,.25); }
+/* ¿Asistió? — dos botones juntos */
+.appt-att{ display:inline-flex; padding:3px; gap:3px; border-radius:100px; background:var(--blue-50); border:1px solid var(--line); }
+.appt-att button{
+  border:none; background:none; cursor:pointer; white-space:nowrap;
+  font-family:inherit; font-size:11.5px; font-weight:700; color:var(--grey);
+  padding:5px 11px; border-radius:100px; transition:background .15s var(--ease), color .15s var(--ease);
+}
+.appt-att button:hover:not(:disabled){ color:var(--ink); }
+.appt-att button:disabled{ opacity:.6; cursor:default; }
+.appt-att button[data-att="asistio"].is-on{ background:#1f7a3d; color:#fff; }
+.appt-att button[data-att="no_asistio"].is-on{ background:#b03a2e; color:#fff; }
 body.dark .appt-chip.is-now{ color:#aab2ff; }
 body.dark .appt-chip.is-done{ color:#7fd89b; background:rgba(31,122,61,.22); }
 body.dark .appt-chip.is-missed{ color:#f2c26b; background:rgba(154,91,0,.25); }
@@ -408,6 +421,7 @@ body.dark .appt-chip.is-noshow{ color:#f19a90; background:rgba(176,58,46,.25); }
 @media (max-width:620px){
   .today-appt{ grid-template-columns:70px minmax(0,1fr); padding:12px 18px; row-gap:8px; }
   .today-appt .appt-chip{ grid-column:2; justify-self:start; }
+  .today-appt .appt-att{ grid-column:1 / -1; justify-self:start; }
   .today-appt-btn{ grid-column:1 / -1; justify-content:center; }
   .ev-today-legend{ display:none; }
 }

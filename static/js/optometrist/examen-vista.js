@@ -122,7 +122,8 @@
      Se refresca sola cada minuto. El estado sale de:
        - Terminado: ya hay un examen de esa cita (appointmentId), o de
          hoy con el mismo nombre (exámenes de antes de ligar citas).
-       - No asistió: recepción la marcó así.
+       - No asistió / Asistió: lo marcó recepción o el optometrista
+         (botones «Asistió» / «No asistió» de cada cita).
        - En consulta: es la cita de este momento (desde su hora hasta
          la hora de la siguiente, máximo 1 hora).
        - Pendiente: todavía no llega su hora.
@@ -153,6 +154,7 @@
     var exam = examForCita(c);
     if (exam) return { key: 'done', label: 'Terminado', exam: exam };
     if (c.status === 'no_asistio') return { key: 'noshow', label: 'No asistió' };
+    if (c.status === 'asistio') return { key: 'arrived', label: 'Asistió' };
     var now = new Date();
     var nowMin = now.getHours() * 60 + now.getMinutes();
     var start = toMinutes(c.time);
@@ -191,6 +193,13 @@
       var action = st.key === 'done'
         ? '<a class="btn thin today-appt-btn" href="/optometrist/examen-vista/' + st.exam.id + '">Ver examen</a>'
         : '<a class="btn thin today-appt-btn' + (st.key === 'now' ? ' solid' : '') + '" href="' + newExamURL(c) + '">Realizar examen</a>';
+      // Asistió / No asistió (lo mismo que marca recepción en Citas). Si
+      // ya tiene examen, asistió: no hace falta marcarlo.
+      var mark = st.key === 'done' ? '<span></span>' :
+        '<div class="appt-att" role="group" aria-label="¿Asistió?">' +
+          '<button type="button" data-att="asistio" data-id="' + c.id + '" class="' + (c.status === 'asistio' ? 'is-on' : '') + '" aria-pressed="' + (c.status === 'asistio') + '">Asistió</button>' +
+          '<button type="button" data-att="no_asistio" data-id="' + c.id + '" class="' + (c.status === 'no_asistio' ? 'is-on' : '') + '" aria-pressed="' + (c.status === 'no_asistio') + '">No asistió</button>' +
+        '</div>';
       return (
         '<div class="today-appt is-' + st.key + '" data-name="' + escapeHTML(name) + '">' +
           '<div class="today-appt-time">' + hora12(c.time) + '</div>' +
@@ -199,11 +208,37 @@
             '<div class="today-appt-meta">' + escapeHTML(c.celular || 'Sin teléfono') + (c.userId ? ' · Con cuenta' : '') + '</div>' +
           '</div>' +
           '<span class="appt-chip is-' + st.key + '">' + st.label + '</span>' +
+          mark +
           action +
         '</div>'
       );
     }).join('');
   }
+
+  // Marcar si asistió o no (PATCH /admin/citas/:id/estado, la misma ruta
+  // que usa recepción). "No asistió" le manda al paciente el WhatsApp
+  // para reagendar, igual que cuando lo marca recepción.
+  if (todayList) todayList.addEventListener('click', function(e){
+    var b = e.target.closest('[data-att]');
+    if (!b || b.disabled) return;
+    var id = b.getAttribute('data-id'), status = b.getAttribute('data-att');
+    var c = todayCitas.filter(function(x){ return String(x.id) === id; })[0];
+    if (!c || c.status === status) return;
+    var group = b.parentNode;
+    Array.prototype.forEach.call(group.querySelectorAll('button'), function(x){ x.disabled = true; });
+    fetch('/admin/citas/' + encodeURIComponent(id) + '/estado', {
+      method: 'PATCH', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: status })
+    }).then(function(res){
+      if (!res.ok) throw new Error('fail');
+      c.status = status;
+      renderToday();
+    }).catch(function(){
+      Array.prototype.forEach.call(group.querySelectorAll('button'), function(x){ x.disabled = false; });
+      alert('No se pudo guardar si asistió. Intenta de nuevo.');
+    });
+  });
 
   function loadToday(){
     return fetch('/api/citas', { cache: 'no-store', credentials: 'same-origin' })
