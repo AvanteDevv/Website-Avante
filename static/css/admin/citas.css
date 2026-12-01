@@ -1115,3 +1115,444 @@ body.dark .ce-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
 .admin-stats .stat-card-wrap.is-on .admin-stat-card{ inset:4px; background:linear-gradient(var(--blue-50), var(--blue-50)), var(--white); }
 .admin-stats .stat-card-wrap.is-on .admin-stat-card .label{ color:var(--ink); }
 .admin-stats .stat-card-wrap[data-stat]:active .admin-stat-card{ transform:scale(.96); }
+/* Más aire: la fila Desde / Hasta (pestaña Rango) y "Tipo de cita" */
+.cf-bar{ row-gap:18px; }
+.cf-tipos-head{ margin:-4px 0 14px; }
+@media (max-width:900px){ .cf-tipos-head{ margin:-2px 0 10px; } }y.dark .cal-event-seg.is-chequeo{ background:var(--accent-soft); color:#c7ccff; }
+@keyframes calSegIn{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+
+.cal-event-actions{ display:flex; flex-direction:column; gap:8px; margin-top:22px; }
+.cal-action{
+  display:flex; align-items:center; gap:12px; width:100%;
+  padding:12px 14px; border-radius:14px; border:1.5px solid var(--line);
+  background:var(--white); cursor:pointer; text-align:left;
+  font-family:var(--sans); font-size:13.5px; font-weight:700; color:var(--ink);
+  transition:background .18s var(--ease), border-color .18s var(--ease), transform .16s var(--ease);
+}
+.cal-action:hover{ transform:translateY(-1px); }
+.cal-action:active{ transform:translateY(0) scale(.99); }
+.cal-action-icon{
+  width:30px; height:30px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.cal-action-icon svg{ width:15px; height:15px; }
+
+.cal-action-cancel .cal-action-icon{ background:#fdf1d6; color:#8a6a12; }
+.cal-action-cancel:hover{ border-color:#f0d68f; background:#fffaf0; }
+body.dark .cal-action-cancel:hover{ border-color:#8a6a12; background:rgba(255,193,7,.12); }
+
+.cal-action-delete{ color:#a3231b; }
+.cal-action-delete .cal-action-icon{ background:#fbe0e0; color:#a3231b; }
+.cal-action-delete:hover{ border-color:#f0a8a8; background:#fdf3f3; }
+body.dark .cal-action-delete:hover{ border-color:#a3231b; background:rgba(231,76,60,.12); }
+body.dark .cal-action-delete{ color:#ff8b7d; }
+/* ===========================================================
+   Switch de 3 vistas: Día / Calendario / Tabla
+   (los 3 botones del mismo ancho para que la píldora se deslice
+   exacto de uno a otro)
+   =========================================================== */
+.view-switch--3{ display:grid; grid-template-columns:repeat(3, 1fr); gap:0; }
+.view-switch--3 .view-switch-btn{ justify-content:center; }
+.view-switch--3 .view-switch-glow{ width:calc((100% - 6px) / 3); }
+.view-switch--3.on-calendario .view-switch-glow{ transform:translateX(100%); }
+.view-switch--3.on-tabla .view-switch-glow{ transform:translateX(200%); }
+
+/* ===========================================================
+   Vista de día: solo las citas del día elegido
+   =========================================================== */
+.day-view{ padding:20px 24px 26px; }
+.day-view-label{ min-width:0; text-transform:none; }
+.day-view-label::first-letter{ text-transform:uppercase; }
+.day-view-today{
+  font-size:10.5px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+  padding:4px 10px; border-radius:100px; background:var(--accent); color:#fff;
+}
+.day-view-today[hidden]{ display:none; }
+.day-view-toolbar-right{ display:flex; align-items:center; gap:12px; }
+.day-view-count{ font-size:12.5px; font-weight:600; color:var(--muted); }
+
+.day-view-summary{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.day-view-summary:empty{ display:none; }
+.day-view-chip{
+  display:inline-flex; align-items:center; gap:7px;
+  font-size:12px; font-weight:600; color:var(--ink);
+  padding:6px 12px; border-radius:100px; background:var(--accent-soft);
+}
+
+.day-view-list{ display:flex; flex-direction:column; gap:8px; }
+.day-view-empty{
+  text-align:center; padding:48px 20px; border-radius:var(--radius-md);
+  border:1.5px dashed var(--line); color:var(--muted); font-size:13.5px;
+}
+
+.day-item{
+  display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+  padding:14px 16px; border-radius:var(--radius-sm);
+  border:1.5px solid var(--line); background:var(--white);
+  font-family:var(--sans); cursor:pointer;
+  transition:border-color .2s var(--ease), background .2s var(--ease), transform .16s var(--ease), opacity .2s var(--ease);
+  animation:dayItemIn .3s var(--ease) backwards;
+}
+.day-item:hover{ border-color:var(--accent-border); background:var(--accent-soft); transform:translateX(2px); }
+.day-item.is-past{ opacity:.55; }
+.day-item.is-past:hover{ opacity:1; }
+@keyframes dayItemIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){ .day-item{ animation:none; } }
+
+.day-item-time{
+  font-family:'Fraunces', serif; font-weight:600; font-size:18px; color:var(--ink);
+  min-width:58px; flex-shrink:0;
+}
+.day-item-bar{ width:4px; align-self:stretch; border-radius:4px; background:var(--line); flex-shrink:0; }
+.day-item.status-pendiente .day-item-bar{ background:#c9962c; }
+.day-item.status-verificada .day-item-bar{ background:#1f9d55; }
+.day-item.status-cancelada .day-item-bar{ background:#c0392b; }
+.day-item.status-asistio .day-item-bar{ background:var(--blue-600); }
+.day-item.status-no_asistio .day-item-bar{ background:#9a9a9a; }
+.day-item.status-cancelada .day-item-info strong{ text-decoration:line-through; text-decoration-color:rgba(192,57,43,.6); }
+
+.day-item-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.day-item-info strong{ font-size:14px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.day-item-info small{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.day-item-right{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.day-item-right .admin-badge{ text-transform:none; }
+.day-item-next{
+  font-size:10.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase;
+  padding:5px 10px; border-radius:100px; color:var(--accent); background:var(--accent-soft);
+  border:1px solid var(--accent-border);
+}
+
+@media (max-width:560px){
+  .day-view{ padding:16px 14px 20px; }
+  .day-item{ gap:10px; padding:12px; }
+  .day-item-time{ font-size:15px; min-width:46px; }
+  .day-item-right .day-item-next{ display:none; }
+  .view-switch--3 .view-switch-btn{ padding:9px 10px; }
+}
+
+/* Clic en un día del calendario del mes lleva a la vista de día */
+.cal-day[data-date]:not(.is-outside){ cursor:pointer; }
+.cal-day[data-date]:not(.is-outside):hover{ border-color:var(--accent-border); }
+
+/* Estados asistió / no asistió (vista de día; recepción ya los tenía) */
+.admin-badge.asistio{background:var(--blue-100);color:var(--blue-700);}
+.admin-badge.no_asistio{background:#eee;color:#6b6b6b;}
+body.dark .admin-badge.asistio{ background:rgba(137,146,255,.20); color:#b7bcff; }
+body.dark .admin-badge.no_asistio{ background:rgba(255,255,255,.08); color:#b9b9b9; }
+.cal-dot.asistio{ background:var(--blue-600); }
+.cal-dot.no_asistio{ background:#9a9a9a; }
+
+/* ===========================================================
+   Cambiar de día: el contenido se desliza hacia el lado al que
+   se avanzó, y las flechas se "hunden" al pulsarlas.
+   =========================================================== */
+.day-swap-next{ animation:daySwapNext .34s var(--ease); }
+.day-swap-prev{ animation:daySwapPrev .34s var(--ease); }
+@keyframes daySwapNext{ from{ opacity:0; transform:translateX(28px); } to{ opacity:1; transform:none; } }
+@keyframes daySwapPrev{ from{ opacity:0; transform:translateX(-28px); } to{ opacity:1; transform:none; } }
+.day-view .page-arrow{ transition:background .18s var(--ease), color .18s var(--ease), transform .12s var(--ease); }
+.day-view .page-arrow:active{ transform:scale(.86); }
+.day-view .btn.thin:active{ transform:scale(.94); }
+@media (prefers-reduced-motion:reduce){ .day-swap-next, .day-swap-prev{ animation:none; } }
+
+/* Indicadores Asistieron / No asistieron */
+.admin-stat-card .num.stat-num-asistio{ color:var(--blue-700); }
+.admin-stat-card .num.stat-num-noasistio{ color:#6b6b6b; }
+body.dark .admin-stat-card .num.stat-num-noasistio{ color:#b9b9b9; }
+
+/* Sin subrayado en los links del sidebar / userbar */
+.cuenta-sidebar a, .cuenta-nav-link, .userbar-menu a, .userbar-menu-link{ text-decoration:none; }
+
+/* =========================================================
+   CITAS — filtro por fecha + indicadores por tipo de cita
+   ========================================================= */
+.cf-bar [hidden]{ display:none !important; }
+
+/* Colores de cada tipo (los mismos de las etiquetas en recepción) */
+.tag-web{ --tag:#5b6478; --tag-bg:#eef0f5; }
+.tag-sin_cita{ --tag:#c77d00; --tag-bg:#fff4dc; }
+.tag-chequeo{ --tag:#e0245e; --tag-bg:#fde7ee; }
+.tag-telefono{ --tag:#2563eb; --tag-bg:#e6efff; }
+.tag-whatsapp{ --tag:#1fa855; --tag-bg:#e2f7ea; }
+body.dark .tag-web{ --tag:#b7bfd3; --tag-bg:rgba(183,191,211,.14); }
+body.dark .tag-sin_cita{ --tag:#ffc04d; --tag-bg:rgba(255,176,32,.16); }
+body.dark .tag-chequeo{ --tag:#ff7aa2; --tag-bg:rgba(224,36,94,.18); }
+body.dark .tag-telefono{ --tag:#8fb4ff; --tag-bg:rgba(37,99,235,.2); }
+body.dark .tag-whatsapp{ --tag:#5be08e; --tag-bg:rgba(31,168,85,.18); }
+/* Sitio web: automática (citas que el cliente hizo en la página) */
+.tag-sitio_web{ --tag:#7c3aed; --tag-bg:#f1eaff; }
+body.dark .tag-sitio_web{ --tag:#c4a5ff; --tag-bg:rgba(124,58,237,.22); }
+
+/* Ícono junto al estado en la tabla (Admin; recepción ya lo trae) */
+.cita-tag-ico{
+  display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  width:18px; height:18px; border-radius:50%;
+  background:var(--tag-bg); color:var(--tag); font-style:normal;
+}
+.cita-tag-ico svg{ width:11px; height:11px; }
+.cita-tag-ico.in-table{ margin-left:6px; vertical-align:middle; }
+
+/* ---------- Periodo ---------- */
+.cf-bar{ display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; margin:-8px 0 18px; }
+.cf-label{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.cf-seg{ display:flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:100px; background:var(--accent-soft); }
+.cf-seg button{
+  padding:7px 13px; border:0; border-radius:100px; background:transparent; cursor:pointer;
+  font-family:var(--sans); font-size:12.5px; font-weight:700; color:var(--muted);
+  transition:background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.cf-seg button:hover{ color:var(--accent); }
+.cf-seg button.is-on{ background:var(--accent); color:#fff; box-shadow:0 6px 16px -4px rgba(4,28,255,.4); }
+/* ---------- date-picker (calendario) ---------- */
+.cb-datepicker{ position:relative; width:100%; }
+.cb-datepicker-trigger{
+  width:100%; display:flex; align-items:center; gap:10px;
+  font-family:var(--sans); font-size:14px; font-weight:600; color:var(--ink);
+  padding:11px 14px; border:1.5px solid var(--line); border-radius:12px;
+  background:var(--white);
+  transition:border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease);
+}
+.cb-datepicker-trigger:hover{ border-color:var(--blue-300); }
+.cb-datepicker-trigger svg:first-child{ width:16px; height:16px; color:var(--muted); flex-shrink:0; }
+.cb-datepicker-value{ flex:1; text-align:left; }
+.cb-datepicker.is-open .cb-datepicker-trigger{ border-color:var(--blue-600); box-shadow:0 0 0 5px var(--blue-100); transform:translateY(-1px); }
+.cb-datepicker.is-open .time-picker-caret{ transform:rotate(180deg); }
+
+.cb-datepicker-menu{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:130; width:280px;
+  background:var(--white); border:1px solid var(--line); border-radius:16px;
+  box-shadow:var(--shadow-lg);
+  padding:14px;
+  opacity:0; transform:translateY(-10px) scale(.95); transform-origin:top left;
+  pointer-events:none;
+  transition:opacity .3s cubic-bezier(.22,1.4,.36,1), transform .3s cubic-bezier(.22,1.4,.36,1);
+}
+.cb-datepicker.is-open .cb-datepicker-menu{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+
+.cb-datepicker-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.cb-datepicker-nav span{ font-size:12.5px; font-weight:700; color:var(--ink); }
+.cb-datepicker-nav > button{
+  width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  border:none; background:none; color:var(--muted); cursor:pointer;
+  transition:background .2s var(--ease), color .2s var(--ease);
+}
+.cb-datepicker-nav > button svg{ width:14px; height:14px; }
+.cb-datepicker-nav > button:hover{ background:var(--blue-50); color:var(--blue-600); }
+
+.cb-datepicker-weekdays{ display:grid; grid-template-columns:repeat(7, 1fr); margin-bottom:4px; }
+.cb-datepicker-weekdays span{
+  text-align:center; font-size:9.5px; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; color:var(--muted);
+}
+
+.cb-datepicker-grid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+.cb-datepicker-day{
+  width:100%; aspect-ratio:1; border-radius:9px; border:none; background:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--sans); font-size:12px; font-weight:600; color:var(--ink);
+  transition:background .16s var(--ease), color .16s var(--ease);
+}
+.cb-datepicker-day:hover{ background:var(--blue-50); }
+.cb-datepicker-day.is-outside{ color:var(--line); }
+.cb-datepicker-day.is-today{ color:var(--blue-600); }
+.cb-datepicker-day.is-selected{ background:var(--blue-600); color:var(--on-accent); }
+.cb-datepicker-day.is-disabled{ color:var(--line); cursor:not-allowed; pointer-events:none; }
+
+.cb-datepicker-actions{
+  display:flex; justify-content:flex-end; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+}
+.cb-datepicker-actions button{
+  font-family:var(--sans); font-size:12px; font-weight:700; color:var(--blue-600);
+  border:none; background:none; cursor:pointer;
+  transition:color .2s var(--ease);
+}
+.cb-datepicker-actions button:hover{ color:var(--blue-700); }
+
+.cf-range{ display:flex; gap:10px; flex-wrap:wrap; animation:dayItemIn .25s var(--ease); }
+.cf-range-field{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--muted); }
+/* Calendarios Desde / Hasta: el mismo .cb-datepicker de "Crear cita" */
+.cf-dp{ width:168px; }
+.cf-dp .cb-datepicker-trigger{ padding:8px 12px; font-size:13px; cursor:pointer; }
+.cf-dp-caret{ width:14px; height:14px; color:var(--muted); flex-shrink:0; transition:transform .3s var(--ease); }
+.cf-dp.is-open .cf-dp-caret{ transform:rotate(180deg); }
+.cf-dp .cb-datepicker-menu{ z-index:140; }
+.cf-dp--end .cb-datepicker-menu{ left:auto; right:0; transform-origin:top right; }
+.cf-dp .cb-datepicker-day.is-inrange{ background:var(--blue-50); color:var(--blue-700); border-radius:6px; }
+.cf-caption{ font-size:12.5px; font-weight:600; color:var(--muted); margin-left:auto; }
+
+/* ---------- Tipos de cita ---------- */
+.cf-tipos-head{ display:flex; align-items:baseline; gap:10px; margin:-14px 0 10px; }
+.cf-tipos-head h3{ margin:0; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.cf-tipos-head span{ font-size:11.5px; color:var(--muted); }
+.cf-tipos{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:10px; margin-bottom:28px; }
+.cf-tipo{
+  position:relative; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px;
+  padding:12px 14px 16px; border-radius:16px; border:1.5px solid var(--line); background:var(--white);
+  cursor:pointer; text-align:left; font-family:var(--sans); overflow:hidden; min-width:0;
+  transition:border-color .18s var(--ease), box-shadow .18s var(--ease), transform .18s var(--ease), opacity .18s var(--ease);
+}
+.cf-tipo:hover{ border-color:var(--tag); transform:translateY(-1px); }
+.cf-tipo:active{ transform:scale(.98); }
+.cf-tipo-ico{
+  display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
+  background:var(--tag-bg); color:var(--tag); font-style:normal;
+}
+.cf-tipo-ico svg{ width:17px; height:17px; }
+.cf-tipo-txt{ display:flex; flex-direction:column; min-width:0; }
+.cf-tipo-num{ font-family:'Fraunces', serif; font-size:22px; font-weight:600; line-height:1.1; color:var(--ink); font-variant-numeric:tabular-nums; }
+.cf-tipo-txt small{ font-size:11.5px; font-weight:700; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cf-tipo-pct{ font-size:12px; font-weight:700; color:var(--tag); font-variant-numeric:tabular-nums; }
+.cf-tipo-bar{ position:absolute; left:14px; right:14px; bottom:8px; height:4px; border-radius:4px; background:var(--tag-bg); }
+.cf-tipo-bar i{ display:block; height:100%; width:0; border-radius:4px; background:var(--tag); transition:width .4s var(--ease); }
+.cf-tipo.is-zero .cf-tipo-num{ color:var(--muted); }
+.cf-tipo.is-on{ border-color:var(--tag); box-shadow:0 0 0 3px var(--tag-bg); }
+.cf-tipos.has-active .cf-tipo:not(.is-on){ opacity:.55; }
+
+body.citas-focus-mode .cf-bar,
+body.citas-focus-mode .cf-tipos,
+body.citas-focus-mode .cf-tipos-head{ display:none !important; }
+
+@media (max-width:1100px){
+  .cf-tipos{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+}
+@media (max-width:720px){
+  .cf-bar{ margin:-4px 0 14px; gap:8px; }
+  .cf-label{ display:none; }
+  .cf-seg{ width:100%; }
+  .cf-seg button{ flex:1 1 auto; padding:7px 9px; font-size:12px; }
+  .cf-range{ width:100%; }
+  .cf-range-field{ flex:1 1 140px; min-width:0; }
+  .cf-dp{ width:100%; }
+  .cf-dp .cb-datepicker-menu{ width:min(280px, calc(100vw - 48px)); }
+  .cf-caption{ margin-left:0; width:100%; }
+  .cf-tipos-head{ margin:-10px 0 8px; }
+  .cf-tipos{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-bottom:22px; }
+  .cf-tipo{ padding:10px 11px 14px; gap:8px; }
+  .cf-tipo-ico{ width:28px; height:28px; }
+  .cf-tipo-ico svg{ width:14px; height:14px; }
+  .cf-tipo-num{ font-size:18px; }
+  .cf-tipo-bar{ left:11px; right:11px; bottom:6px; }
+}
+
+/* Cita agendada por recepción (estado "verificada" hecha desde el panel) */
+.admin-badge.verificada.recepcion{ background:#f4e9dc; color:#895129; }
+body.dark .admin-badge.verificada.recepcion{ background:rgba(137,81,41,.32); color:#d9a679; }
+.cal-dot.recepcion{ background:#895129; }
+/* Dos bolitas por cita en el calendario: estado + quién la hizo */
+.cal-dots{ display:inline-flex; align-items:center; justify-content:flex-end; gap:3px; flex-shrink:0; min-width:17px; }
+.day-events-item .cal-dots{ min-width:19px; }
+/* "Por la web" / "Por recepción": se escriben tal cual (sin mayúscula en cada palabra) */
+.admin-badge.verificada{ text-transform:none; }
+
+/* Origen de la cita junto al estado (tabla y detalle) */
+td > .cita-origen-badge, #calEventOrigen{ margin-right:6px; }
+.cita-origen-badge{ text-transform:none; }
+/* Modal de la cita: el nombre no se aprieta cuando hay dos etiquetas */
+#calEventOrigen[hidden]{ display:none !important; }
+.cev-row--who{ flex-wrap:wrap; row-gap:8px; }
+.cev-row--who .cev-txt{ flex:1 1 150px; min-width:150px; }
+.cev-row--who .cev-txt strong{ overflow-wrap:break-word; word-break:normal; }
+
+/* Día cerrado por el admin (día inhábil, inventario…) */
+.cal-day.is-closed{
+  background:repeating-linear-gradient(135deg, transparent 0 8px, rgba(0,0,0,.025) 8px 16px);
+}
+.cal-day.is-closed .cal-day-num{ opacity:.45; text-decoration:line-through; }
+body.dark .cal-day.is-closed{ background:repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.04) 8px 16px); }
+.cal-day-closed{
+  display:block; margin-top:3px; padding:2px 6px; border-radius:6px; max-width:100%;
+  font-size:10px; font-weight:700; line-height:1.3; color:#b42318; background:#fef3f2;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+body.dark .cal-day-closed{ color:#fda29b; background:rgba(240,68,56,.14); }
+.day-view-chip.is-closed-chip{ color:#b42318; background:#fef3f2; border-color:#fecdca; font-weight:700; }
+body.dark .day-view-chip.is-closed-chip{ color:#fda29b; background:rgba(240,68,56,.14); border-color:rgba(240,68,56,.3); }
+
+/* =========================================================
+   Exportar PDF (igual que en Recepción: citas-export.js)
+   ========================================================= */
+.cf-seg{ position:relative; }
+.cf-seg-glow{ display:none; }
+.cf-seg.has-glow .cf-seg-glow{
+  display:block; position:absolute; left:0; top:0; z-index:0; border-radius:100px; background:var(--accent);
+  box-shadow:0 6px 16px -4px rgba(4,28,255,.45); pointer-events:none;
+  transition:transform .42s cubic-bezier(.22,1.25,.36,1), width .42s cubic-bezier(.22,1.25,.36,1), height .3s var(--ease), opacity .2s var(--ease);
+}
+.cf-seg.has-glow button{ position:relative; z-index:1; background:transparent !important; box-shadow:none !important; transition:color .3s var(--ease), transform .2s var(--ease); }
+.cf-seg.has-glow button.is-on{ color:#fff; }
+.cf-seg button:active{ transform:scale(.95); }
+.cf-seg button.is-pop, .cf-tipo.is-pop{ animation:cfSegPop .42s cubic-bezier(.22,1.4,.36,1); }
+@keyframes cfSegPop{ 0%{ transform:scale(.92); } 60%{ transform:scale(1.05); } 100%{ transform:scale(1); } }
+.admin-stats.is-swap .stat-card-wrap, .cf-tipos.is-swap .cf-tipo{ animation:cfSwap .42s var(--ease) both; }
+.admin-stats.is-swap .stat-card-wrap:nth-child(2), .cf-tipos.is-swap .cf-tipo:nth-child(2){ animation-delay:.04s; }
+.admin-stats.is-swap .stat-card-wrap:nth-child(3), .cf-tipos.is-swap .cf-tipo:nth-child(3){ animation-delay:.08s; }
+.admin-stats.is-swap .stat-card-wrap:nth-child(4), .cf-tipos.is-swap .cf-tipo:nth-child(4){ animation-delay:.12s; }
+.admin-stats.is-swap .stat-card-wrap:nth-child(5), .cf-tipos.is-swap .cf-tipo:nth-child(5){ animation-delay:.16s; }
+.admin-table-wrap.is-swap{ animation:cfSwap .38s var(--ease); }
+@keyframes cfSwap{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+.ce-export-btn{ display:inline-flex; align-items:center; gap:6px; }
+.ce-export-btn svg{ width:15px; height:15px; }
+.ce-export-card{ max-width:470px; width:calc(100% - 32px); }
+.ce-export-card .admin-modal-body{ display:flex; flex-direction:column; gap:14px; }
+.ce-export-hint{ margin:0; font-size:13px; color:var(--muted); line-height:1.45; }
+.ce-export-seg{ align-self:stretch; }
+.ce-export-seg button{ flex:1 1 auto; }
+.ce-export-pick label{ display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:700; color:var(--ink); }
+.ce-export-pick label[hidden], .ce-export-pick p[hidden]{ display:none; }
+.ce-export-pick input{
+  padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--white);
+  color:var(--ink); font-family:var(--sans); font-size:13.5px; font-weight:500;
+}
+.ce-export-actual{ margin:0; font-size:13px; color:var(--ink); }
+.ce-export-range{ margin:0; padding:10px 12px; border-radius:12px; background:var(--accent-soft); font-size:13px; color:var(--ink); }
+.ce-export-card .staff-error:empty{ display:none; }
+body.dark .ce-export-pick input{ color-scheme:dark; background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.14); }
+#ceExportModal .staff-error{ font-size:12.5px; color:#e2554a; min-height:16px; margin:0; }
+#ceExportModal .staff-form-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:4px; }
+@media (max-width:560px){
+  #ceExportModal .staff-form-actions{ gap:10px; }
+  #ceExportModal .staff-form-actions .btn{ flex:1; justify-content:center; padding-top:13px; padding-bottom:13px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .cf-seg.has-glow .cf-seg-glow{ transition:none; }
+  .cf-seg button.is-pop, .cf-tipo.is-pop, .admin-stats.is-swap .stat-card-wrap, .cf-tipos.is-swap .cf-tipo, .admin-table-wrap.is-swap{ animation:none; }
+}
+
+/* AV-DATE (av-date.js): calendario animado de los <input type="date"> */
+.av-date-native{ display:none !important; }
+.av-date .cb-datepicker-trigger{ cursor:pointer; }
+.av-date.is-empty .cb-datepicker-value{ color:var(--muted); font-weight:500; }
+.av-date.is-disabled{ opacity:.55; pointer-events:none; }
+.av-date .cb-datepicker-trigger.is-picked{ animation:avDatePop .35s cubic-bezier(.22,1.4,.36,1); }
+.av-date .av-date-label{ font-size:12.5px; font-weight:700; color:var(--ink); text-transform:capitalize; }
+.av-date .cb-datepicker-menu{ z-index:400; }
+.av-date.is-open .cb-datepicker-day{ animation:avDateDay .28s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 4ms); }
+.av-date .cb-datepicker-grid.is-slide-l{ animation:avDateSlideL .28s var(--ease); }
+.av-date .cb-datepicker-grid.is-slide-r{ animation:avDateSlideR .28s var(--ease); }
+.av-date .cb-datepicker-day.is-inrange{ background:var(--blue-50); color:var(--blue-700); border-radius:6px; }
+.av-date .cb-datepicker-day.is-selected{ animation:none; }
+@keyframes avDatePop{ 0%{ transform:scale(.97); } 60%{ transform:scale(1.02); } 100%{ transform:none; } }
+@keyframes avDateDay{ from{ opacity:0; transform:scale(.8); } to{ opacity:1; transform:none; } }
+@keyframes avDateSlideL{ from{ opacity:0; transform:translateX(14px); } to{ opacity:1; transform:none; } }
+@keyframes avDateSlideR{ from{ opacity:0; transform:translateX(-14px); } to{ opacity:1; transform:none; } }
+/* En los modales de exportar, a todo lo ancho */
+.vt-export-pick .av-date, .ce-export-pick .av-date{ width:100%; }
+@media (prefers-reduced-motion:reduce){
+  .av-date .cb-datepicker-day, .av-date .cb-datepicker-grid, .av-date .cb-datepicker-trigger{ animation:none !important; }
+}
+
+/* Selector de mes (input type="month"): 12 meses en 3 columnas */
+.av-date .cb-datepicker-grid.av-date-months{ grid-template-columns:repeat(3, 1fr); gap:6px; padding-top:4px; }
+.av-date .cb-datepicker-day.av-date-month{ aspect-ratio:auto; height:38px; width:auto; border-radius:10px; font-size:13px; font-weight:600; text-transform:capitalize; }
+.av-date--month .av-date-label{ font-variant-numeric:tabular-nums; }
+
+/* Indicadores redondos: clic = filtrar la vista por ese estado */
+.admin-stats .stat-card-wrap[data-stat]{ cursor:pointer; transition:opacity .25s var(--ease), transform .3s var(--ease); }
+.admin-stats .stat-card-wrap[data-stat]:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--blue-300); }
+.admin-stats.has-active .stat-card-wrap[data-stat]:not(.is-on){ opacity:.45; }
+.admin-stats.has-active .stat-card-wrap[data-stat]:not(.is-on):hover{ opacity:.8; }
+.admin-stats .stat-card-wrap.is-on{ transform:scale(1.06); }
+.admin-stats .stat-card-wrap.is-on .admin-stat-card{ inset:4px; background:linear-gradient(var(--blue-50), var(--blue-50)), var(--white); }
+.admin-stats .stat-card-wrap.is-on .admin-stat-card .label{ color:var(--ink); }
+.admin-stats .stat-card-wrap[data-stat]:active .admin-stat-card{ transform:scale(.96); }

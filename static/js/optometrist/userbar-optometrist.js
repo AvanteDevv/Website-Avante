@@ -510,7 +510,7 @@ if (window.feather) feather.replace();
    Grupos de chat, Todos / Sin leer, Marcar todos como leídos;
    Configuración: minutos antes, Repetir el sonido y sonidos) ---------- */
 (function () {
-  var SEL = '.com-tab, .filter-pill, .avisos-readall, .cfg-chip, .cfg-chips--seg button, .cfg-sound';
+  var SEL = '.com-tab, .filter-pill, .avisos-readall, .cfg-chip, .cfg-chips--seg button, .cfg-sound, .hc-chip';
   document.addEventListener('click', function (e) {
     var b = e.target.closest(SEL);
     if (!b || b.disabled) return;

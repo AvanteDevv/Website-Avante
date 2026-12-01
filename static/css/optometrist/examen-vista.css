@@ -383,6 +383,8 @@ body.dark .ev-staff-gar{ color:#f2c26b; background:rgba(154,91,0,.25); }
   padding:13px 24px; border-bottom:1px solid var(--line); transition:background .15s var(--ease);
 }
 .today-appt:last-child{ border-bottom:none; }
+/* La última cita sigue la curva del panel (fondo y raya de "En consulta") */
+.ev-today-list > .today-appt:last-child{ border-radius:0 0 calc(var(--radius-lg) - 1.5px) calc(var(--radius-lg) - 1.5px); }
 .today-appt:hover{ background:var(--blue-50); }
 .today-appt.is-now{ background:var(--blue-50); box-shadow:inset 3px 0 0 var(--blue-600); }
 .today-appt.is-done .today-appt-name, .today-appt.is-done .today-appt-time{ color:var(--grey); }
@@ -536,13 +538,18 @@ body.dark .origin-tag.is-cita{ color:#aab2ff; }
 .doc-tag:before{ content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
 .doc-tag.is-gar{ color:#9a5b00; background:#fff3dc; }
 body.dark .doc-tag.is-gar{ color:#f2c26b; background:rgba(154,91,0,.25); }
+/* Columna propia para el Nº de la hoja (antes iba pegado al nombre) */
+.doc-table th.doc-col-folio, .doc-table td.doc-col-folio{ width:1%; padding-right:4px; text-align:left; }
+.doc-table td.doc-col-folio .doc-folio{ margin-right:0; }
+.doc-table td.doc-col-paciente{ white-space:normal; }
 @media (max-width:760px){
-  .doc-table th:nth-child(4), .doc-table td:nth-child(4){ display:none; }
+  .doc-table th:nth-child(5), .doc-table td:nth-child(5){ display:none; }
   /* el menú (⋯) siempre visible en las hojas */
-  .doc-table th:nth-child(5), .doc-table td:nth-child(5){ display:table-cell; }
+  .doc-table th:nth-child(6), .doc-table td:nth-child(6){ display:table-cell; }
+  .doc-table th:nth-child(4), .doc-table td:nth-child(4){ display:table-cell; }
 }
 @media (max-width:520px){
-  .doc-table th:nth-child(3), .doc-table td:nth-child(3){ display:none; }
+  .doc-table th:nth-child(4), .doc-table td:nth-child(4){ display:none; }
 }
 .doc-folio{
   display:inline-block; margin-right:8px; padding:2px 8px; border-radius:7px;

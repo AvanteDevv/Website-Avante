@@ -161,7 +161,8 @@
         ? (tipoOf(s) === 'garantia' ? '<span class="doc-tag is-gar">Garantía</span>' : '<span class="doc-tag">Reparación</span>')
         : '<span class="doc-rx">' + (rxSummary(s) || '<span class="doc-muted">—</span>') + '</span>';
       return '<tr>' +
-        '<td>' + (s.folio ? '<span class="doc-folio">Nº ' + s.folio + '</span>' : '') +
+        '<td class="doc-col-folio">' + (s.folio ? '<span class="doc-folio">' + s.folio + '</span>' : '<span class="doc-muted">—</span>') + '</td>' +
+        '<td class="doc-col-paciente">' +
           '<button type="button" class="exam-table-link doc-open" data-doc-act="ver" data-id="' + s.id + '">' + escapeHTML(s.patientName || 'Sin nombre') + '</button>' +
           (s.patientPhone ? '<div class="doc-muted">' + escapeHTML(s.patientPhone) + '</div>' : '') + '</td>' +
         '<td class="exam-table-date">' + fecha(s.createdAt) + '<div class="doc-muted">' + hora(s.createdAt) + '</div></td>' +
@@ -169,7 +170,7 @@
         '<td class="exam-table-by">' + escapeHTML(s.createdByName || '—') + '</td>' +
         '<td class="exam-table-actions">' + rowMenu(s) + '</td>' +
       '</tr>';
-    }).join('') : (all.length ? '<tr><td colspan="5" class="exam-table-none">Ninguna coincide con los filtros.</td></tr>' : '');
+    }).join('') : (all.length ? '<tr><td colspan="6" class="exam-table-none">Ninguna coincide con los filtros.</td></tr>' : '');
   }
 
   function fillStaff(){

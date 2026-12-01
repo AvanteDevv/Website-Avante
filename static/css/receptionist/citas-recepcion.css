@@ -1915,3 +1915,7 @@ td > .cita-origen-badge, #calEventOrigen{ margin-right:6px; }
 .crear-cita-extra{ display:flex; flex-direction:column; gap:20px; }
 .crear-cita-extra > .form-section-title{ margin-top:14px; }
 .crear-cita-extra > .form-section-title:first-child{ margin-top:6px; }
+/* Más aire: la fila Desde / Hasta (pestaña Rango) y "Tipo de cita" */
+.cf-bar{ row-gap:18px; }
+.cf-tipos-head{ margin:-4px 0 14px; }
+@media (max-width:900px){ .cf-tipos-head{ margin:-2px 0 10px; } }

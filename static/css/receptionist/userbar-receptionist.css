@@ -268,3 +268,8 @@ body.dark .av-pop{ animation-name:avPop, avPopRingDark; }
 @media (prefers-reduced-motion:reduce){
   .av-pop, .userbar.is-open .userbar-menu > *{ animation:none !important; }
 }
+
+/* Menú del usuario con todas las secciones: en ventanas bajas no pasa
+   del alto de la ventana y se mueve con la rueda (sin barra). */
+.userbar-menu{ max-height:calc(100vh - 110px); max-height:calc(100dvh - 110px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+.userbar-menu::-webkit-scrollbar{ display:none; }
