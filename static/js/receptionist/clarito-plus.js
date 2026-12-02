@@ -454,7 +454,7 @@
     $('cpBody').innerHTML = list.slice(0, 600).map(function (r, i) {
       var cls = state.hoja === 'miembros' ? ' is-' + vigState(r.datos).k : '';
       return '<tr data-id="' + r.id + '" class="' + cls + '" style="--i:' + Math.min(i, 24) + '" tabindex="0">' +
-        cols.map(function (c) { return '<td class="' + (c.cls || '') + (CELL_EDIT[c.k] ? ' is-editable' : '') + '" data-k="' + c.k + '">' + cell(r, c) + '</td>'; }).join('') + '</tr>';
+        cols.map(function (c) { return '<td class="' + (c.cls || '') + (CELL_EDIT[c.k] ? ' is-editable' : '') + '" data-k="' + c.k + '" data-label="' + esc(c.label) + '">' + cell(r, c) + '</td>'; }).join('') + '</tr>';
     }).join('') + (list.length > 600 ? '<tr class="cp-more"><td colspan="' + cols.length + '">Se muestran 600 de ' + list.length + '. Usa la búsqueda para encontrar el resto.</td></tr>' : '');
   }
 

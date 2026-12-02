@@ -250,3 +250,41 @@ body.dark .vt-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
 .vt-table-wrap::-webkit-scrollbar-thumb, .vt-ticket-wrap::-webkit-scrollbar-thumb, .vt-d-table-wrap::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
 .vt-table-wrap::-webkit-scrollbar-thumb:hover, .vt-ticket-wrap::-webkit-scrollbar-thumb:hover, .vt-d-table-wrap::-webkit-scrollbar-thumb:hover{ background:var(--blue-300, #8992FF); }
 .vt-table-wrap::-webkit-scrollbar-corner, .vt-ticket-wrap::-webkit-scrollbar-corner, .vt-d-table-wrap::-webkit-scrollbar-corner{ background:transparent; }
+
+/* =========================================================
+   CELULAR (≤720px): cada venta es una tarjeta en vez de un renglón
+   de 14 columnas que había que deslizar de lado. Se ve lo que se
+   busca de un vistazo (cliente, total, ticket, fecha, estado y lo
+   que debe); el desglose de pagos está en el detalle al tocarla.
+   ========================================================= */
+@media (max-width:720px){
+  .vt-panel > .vt-table-wrap{ border:none; border-radius:0; overflow:visible; min-height:0; max-height:none; }
+  #vtTable, #vtTable tbody{ display:block; }
+  #vtTable thead, #vtTable tfoot{ display:none !important; }
+  #vtTable tbody{ display:flex; flex-direction:column; gap:8px; }
+  #vtTable tbody tr{
+    display:grid; grid-template-columns:auto 1fr auto;
+    grid-template-areas:"cli cli tot" "tk fe est" "ped ped owe";
+    align-items:center; column-gap:10px; row-gap:5px;
+    padding:12px 14px; border:1.5px solid var(--line); border-radius:16px; background:var(--white);
+  }
+  #vtTable tbody tr:active{ background:var(--accent-soft); }
+  #vtTable tbody td{ padding:0; border:none; white-space:normal; background:none !important; min-width:0; }
+  #vtTable tbody td:nth-child(n+5):nth-child(-n+11){ display:none; }
+  #vtTable tbody td:nth-child(1){ grid-area:tk; font-size:11.5px; color:var(--muted); }
+  #vtTable tbody td:nth-child(1) b{ font-weight:700; }
+  #vtTable tbody td:nth-child(1)::before{ content:'#'; }
+  #vtTable tbody td:nth-child(2){ grid-area:fe; font-size:11.5px; color:var(--muted); }
+  #vtTable tbody td:nth-child(2) small, #vtTable tbody td:nth-child(2) .vt-date{ display:inline; font-size:11.5px; color:var(--muted); }
+  #vtTable tbody td:nth-child(2) small::before{ content:' · '; }
+  #vtTable tbody td:nth-child(3){ grid-area:cli; font-size:14px; font-weight:700; overflow:hidden; }
+  #vtTable tbody td:nth-child(3) small{ font-weight:500; margin-top:1px; }
+  #vtTable tbody td:nth-child(4){ grid-area:tot; font-family:'Fraunces', serif; font-size:17px; align-self:start; }
+  #vtTable tbody td:nth-child(12){ grid-area:owe; text-align:right; font-size:12px; }
+  #vtTable tbody td:nth-child(12)::before{ content:'Debe '; font-weight:600; color:var(--muted); }
+  #vtTable tbody td:nth-child(12):has(.vt-zero){ display:none; }
+  #vtTable tbody td:nth-child(13){ grid-area:est; justify-self:end; }
+  #vtTable tbody td:nth-child(14){ grid-area:ped; }
+  #vtTable tbody td:nth-child(14):not(:has(.vt-ped)){ display:none; }
+  #vtTable tbody td:nth-child(14) small{ display:inline; margin-left:6px; }
+}

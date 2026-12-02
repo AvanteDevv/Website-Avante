@@ -488,3 +488,46 @@ body.dark .cp-rich-surface span[style*="background"]{ color:#14161f; }
 /* Al terminar de entrar, las secciones no se quedan con transform (si
    no, el calendario de las fechas se recortaba dentro del modal). */
 .cp-sec{ animation-fill-mode:backwards; }
+
+/* =========================================================
+   CELULAR (≤720px)
+   - Botones del encabezado: los secundarios quedan solo con su
+     icono para que todo quepa en una fila con «+ Nuevo miembro».
+   - Cada miembro es una tarjeta: nombre arriba y el resto de los
+     datos en dos columnas con su etiqueta (data-label del JS).
+   ========================================================= */
+@media (max-width:720px){
+  .cp-head-actions{ flex-wrap:nowrap; }
+  .cp-head-actions .cp-ghost{ font-size:0; gap:2px; width:auto; min-width:40px; height:40px; padding:0 11px; justify-content:center; }
+  .cp-head-actions .cp-ghost svg{ width:17px; height:17px; }
+  .cp-head-actions .cp-ghost .cp-caret{ width:12px; height:12px; }
+  .cp-head-actions #cpNewBtn{ height:40px; white-space:nowrap; }
+  /* El menú de Exportar se acomoda al ancho de la fila (antes se salía a la derecha) */
+  .cp-head-actions{ position:relative; }
+  .cp-head-actions .cp-menu-wrap{ position:static; }
+  .cp-head-actions .cp-menu{ left:0; right:auto; width:min(290px, 100%); transform-origin:top left; }
+
+  .cp-panel > .cp-table-wrap{ border:none; border-radius:0; overflow:visible; min-height:0; max-height:none; }
+  #cpTable, #cpTable tbody{ display:block; }
+  #cpTable thead{ display:none; }
+  #cpTable tbody{ display:flex; flex-direction:column; gap:8px; }
+  #cpTable tbody tr{
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 12px;
+    padding:12px 14px; border:1.5px solid var(--line); border-radius:16px; background:var(--white);
+  }
+  #cpTable tbody tr:active{ background:var(--accent-soft); }
+  #cpTable tbody td{
+    display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+    padding:0; border:none; white-space:normal; min-width:0;
+    position:static; box-shadow:none; background:none !important;
+  }
+  #cpTable tbody td::before{
+    content:attr(data-label); font-size:10px; font-weight:700; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.05em;
+  }
+  #cpTable tbody td.c-name{ grid-column:1 / -1; order:-1; }
+  #cpTable tbody td.c-name::before{ display:none; }
+  #cpTable tbody tr.cp-more{ display:block; padding:12px; text-align:center; }
+  #cpTable tbody tr.cp-more td{ display:block; }
+  #cpTable tbody tr.cp-more td::before{ display:none; }
+}

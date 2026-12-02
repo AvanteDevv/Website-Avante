@@ -360,3 +360,32 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
   .hscroll-fade-l{ -webkit-mask-image:linear-gradient(90deg, transparent, #000 34px); mask-image:linear-gradient(90deg, transparent, #000 34px); }
   .hscroll-fade-l.hscroll-fade-r{ -webkit-mask-image:linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image:linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
 }
+
+/* =========================================================
+   CELULAR (≤720px): menos amontonado en todas las vistas
+   1) Encabezado compacto: título más chico y sin la descripción
+      larga (en compu se sigue viendo).
+   2) Sin tarjeta dentro de tarjeta: las listas (Consultas, Punto
+      de venta, Ventas, Clarito+) usan todo el ancho; solo sus
+      renglones son tarjetas.
+   3) Resúmenes (Ventas y Clarito+) en una fila deslizable:
+      se ven dos y media y el resto con el dedo.
+   ========================================================= */
+@media (max-width:720px){
+  .cuenta-main .admin-header, .cuenta-main .cuenta-header{ margin:4px 0 14px; gap:10px; }
+  .cuenta-main .admin-header h1, .cuenta-main .cuenta-header h1{ font-size:24px; line-height:1.15; }
+  .cuenta-main .admin-header > div > p, .cuenta-main .cuenta-header > div > p,
+  .cuenta-main .admin-header > p, .cuenta-main .cuenta-header > p{ display:none; }
+
+  .cuenta-main .csl-panel, .cuenta-main .pos-products, .cuenta-main .vt-panel{
+    background:transparent; border:none; box-shadow:none; border-radius:0; padding:0; overflow:visible;
+  }
+
+  #vtStats, #cpStats{
+    display:flex !important; gap:8px; overflow-x:auto; overflow-y:hidden;
+    margin-left:-16px; margin-right:-16px; padding:2px 16px 4px;
+    scroll-snap-type:x mandatory; scroll-padding-inline:16px; scrollbar-width:none;
+  }
+  #vtStats::-webkit-scrollbar, #cpStats::-webkit-scrollbar{ display:none; }
+  #vtStats > *, #cpStats > *{ flex:0 0 42%; min-width:0; scroll-snap-align:start; }
+}
