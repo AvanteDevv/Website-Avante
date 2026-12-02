@@ -1,0 +1,145 @@
+/* =========================================================
+   ADMIN — Vacantes (Bolsa de trabajo)
+   Se apoya en base-de-datos.css (tokens, .panel, .users-table,
+   modales, .admin-role-select, .filter-pill, .row-menu).
+   ========================================================= */
+.vac-page [hidden]{ display:none !important; }
+.vac-head-actions{ display:flex; flex-wrap:wrap; gap:10px; }
+.vac-btn-ghost{ border-color:var(--line); }
+.btn svg{ width:14px; height:14px; }
+.is-pop{ animation:vacPop .42s cubic-bezier(.22,1.4,.36,1); }
+@keyframes vacPop{ 0%{ transform:scale(.92); } 60%{ transform:scale(1.05); } 100%{ transform:scale(1); } }
+
+/* ---------- Tabla ---------- */
+.vac-table tbody tr[data-id]{ animation:vacRow .35s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 30ms); }
+@keyframes vacRow{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+.vac-empty{ text-align:center; padding:44px 16px !important; color:var(--grey); font-size:13px; }
+.vac-cell-title{ display:flex; flex-direction:column; gap:3px; min-width:180px; }
+.vac-cell-title b{ font-size:13.5px; font-weight:700; color:var(--ink); }
+.vac-cell-title small{ display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--grey); font-weight:600; }
+.vac-cell-title small svg{ width:12px; height:12px; }
+.vac-tags{ display:flex; flex-wrap:wrap; gap:5px; max-width:240px; }
+.vac-tag{ padding:3px 9px; border-radius:100px; background:var(--blue-50); color:var(--blue-700); font-size:11px; font-weight:700; white-space:nowrap; }
+body.dark .vac-tag{ background:rgba(137,146,255,.16); color:#c7ccff; }
+.vac-pay{ font-weight:700; white-space:nowrap; }
+.vac-sub{ display:block; font-size:11.5px; color:var(--grey); margin-top:2px; }
+
+/* Interruptor Publicada / Pausada */
+.vac-toggle{
+  display:inline-flex; align-items:center; gap:8px; padding:4px 10px 4px 4px; border-radius:100px;
+  border:1.5px solid var(--line); background:var(--white);
+  font-size:11.5px; font-weight:700; color:var(--grey); white-space:nowrap;
+  transition:border-color .2s var(--ease), color .2s var(--ease), background .2s var(--ease);
+}
+.vac-toggle i{
+  position:relative; width:30px; height:18px; border-radius:100px; background:var(--line); flex-shrink:0;
+  transition:background .25s var(--ease);
+}
+.vac-toggle i::after{
+  content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .3s cubic-bezier(.22,1.4,.36,1);
+}
+.vac-toggle.is-on{ border-color:#bfe6cc; color:#1f7a3d; background:#effaf3; }
+.vac-toggle.is-on i{ background:#1f9d55; }
+.vac-toggle.is-on i::after{ transform:translateX(12px); }
+.vac-toggle:hover{ border-color:var(--blue-300); }
+.vac-toggle:disabled{ opacity:.6; cursor:wait; }
+body.dark .vac-toggle.is-on{ background:rgba(46,204,113,.12); border-color:rgba(46,204,113,.35); color:#6fe0a0; }
+
+/* ---------- Formulario ---------- */
+.vac-modal-card{ max-width:620px; }
+.vac-form{ gap:18px; }
+.vac-grow{ flex:1 1 auto !important; }
+.vac-suc{ flex:0 0 190px !important; }
+.vac-field{ display:flex; flex-direction:column; gap:10px; }
+.vac-label{ font-size:12px; font-weight:600; color:var(--ink); }
+.vac-label small{ font-weight:400; color:var(--grey); }
+
+.vac-tipos{ display:flex; flex-wrap:wrap; gap:8px; }
+.vac-tipo{
+  display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:100px;
+  border:1.5px solid var(--line); background:var(--white);
+  font-size:12.5px; font-weight:700; color:var(--grey);
+  transition:border-color .2s var(--ease), background .2s var(--ease), color .2s var(--ease);
+}
+.vac-tipo svg{ width:0; height:13px; opacity:0; transition:width .25s var(--ease), opacity .2s var(--ease); }
+.vac-tipo:hover{ border-color:var(--blue-300); color:var(--ink); }
+.vac-tipo.is-on{ border-color:var(--blue-600); background:var(--blue-50); color:var(--blue-700); }
+.vac-tipo.is-on svg{ width:13px; opacity:1; }
+body.dark .vac-tipo.is-on{ background:rgba(4,28,255,.18); color:#c7ccff; }
+
+.vac-seg{
+  position:relative; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; padding:4px;
+  border-radius:100px; background:var(--blue-50);
+}
+.vac-seg--2{ grid-template-columns:repeat(2, minmax(0,1fr)); max-width:320px; }
+.vac-seg button{
+  position:relative; z-index:1; padding:9px 8px; border-radius:100px;
+  font-size:12.5px; font-weight:700; color:var(--grey); white-space:nowrap;
+  transition:color .3s var(--ease), transform .2s var(--ease);
+}
+.vac-seg button:hover{ color:var(--blue-600); }
+.vac-seg button.is-on{ color:#fff; }
+.vac-seg button:active{ transform:scale(.95); }
+.vac-seg-glow{
+  position:absolute; left:0; top:0; z-index:0; border-radius:100px; background:var(--blue-600); opacity:0;
+  box-shadow:0 6px 16px -4px rgba(4,28,255,.45); pointer-events:none;
+  transition:transform .42s cubic-bezier(.22,1.25,.36,1), width .42s cubic-bezier(.22,1.25,.36,1), opacity .2s var(--ease);
+}
+
+.vac-money-row{ transition:opacity .25s var(--ease); }
+.vac-money-row.is-off{ opacity:.4; pointer-events:none; }
+.vac-money{
+  display:flex; align-items:center; border:1.5px solid var(--line); border-radius:12px; background:var(--white);
+  transition:border-color .2s var(--ease);
+}
+.vac-money:focus-within{ border-color:var(--blue-300); }
+.vac-money i{ font-style:normal; padding-left:13px; color:var(--grey); font-weight:700; font-size:13px; }
+.admin-user-form .vac-money input{ border:0; flex:1; min-width:0; padding-left:6px; background:transparent; }
+
+.vac-check{ flex-direction:row !important; align-items:center; gap:9px !important; font-weight:600; cursor:pointer; }
+.vac-check input{ width:17px; height:17px; accent-color:var(--blue-600); cursor:pointer; padding:0; }
+
+.admin-user-form textarea{
+  border:1.5px solid var(--line); border-radius:12px; padding:11px 13px; resize:vertical; min-height:150px;
+  font-family:var(--sans); font-size:13px; line-height:1.55; color:var(--ink); background:var(--white);
+  scrollbar-width:thin; scrollbar-color:var(--line) transparent;
+}
+.admin-user-form textarea:focus{ outline:none; border-color:var(--blue-300); }
+.admin-user-form textarea::-webkit-scrollbar{ width:6px; }
+.admin-user-form textarea::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
+.vac-hint{ font-size:11.5px; font-weight:400; color:var(--grey); }
+
+.vac-switch{ flex-direction:row !important; align-items:center; gap:10px !important; cursor:pointer; font-size:13px !important; }
+.vac-switch small{ font-weight:400; color:var(--grey); }
+.vac-switch input{ position:absolute; opacity:0; width:1px; height:1px; }
+.vac-switch-track{ position:relative; width:40px; height:24px; border-radius:100px; background:var(--line); flex-shrink:0; transition:background .25s var(--ease); }
+.vac-switch-track i{ position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .3s cubic-bezier(.22,1.4,.36,1); }
+.vac-switch input:checked + .vac-switch-track{ background:#1f9d55; }
+.vac-switch input:checked + .vac-switch-track i{ transform:translateX(16px); }
+.vac-switch input:focus-visible + .vac-switch-track{ box-shadow:0 0 0 3px var(--blue-100); }
+
+body.dark .admin-user-form textarea, body.dark .vac-money, body.dark .vac-tipo{ background:rgba(255,255,255,.04); }
+
+/* ---------- Aviso ---------- */
+.vac-toast{
+  position:fixed; left:50%; bottom:26px; z-index:200; transform:translate(-50%, 20px);
+  padding:11px 18px; border-radius:100px; background:#0A0E38; color:#fff; font-size:13px; font-weight:600;
+  box-shadow:0 16px 32px -14px rgba(0,0,0,.45); opacity:0; pointer-events:none;
+  transition:opacity .25s var(--ease), transform .3s cubic-bezier(.22,1.3,.36,1);
+}
+.vac-toast.is-on{ opacity:1; transform:translate(-50%, 0); }
+body.dark .vac-toast{ background:#262626; border:1px solid #3a3a3a; }
+
+@media (max-width:620px){
+  .vac-suc{ flex:1 1 auto !important; }
+  .vac-seg{ grid-template-columns:repeat(2, minmax(0,1fr)); border-radius:18px; }
+  .vac-seg-glow{ border-radius:14px; }
+  .vac-seg button{ border-radius:14px; }
+  .vac-head-actions{ width:100%; }
+  .vac-head-actions .btn{ flex:1; }
+}
+@media (prefers-reduced-motion:reduce){
+  .vac-table tbody tr[data-id], .is-pop{ animation:none; }
+  .vac-seg-glow, .vac-toggle i::after, .vac-switch-track i{ transition:none; }
+}

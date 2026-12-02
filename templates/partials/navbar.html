@@ -11,7 +11,21 @@
       {{if not .OcultarNavTienda}}
       <a href="/eccomerce" class="{{if eq .ActivePage "tienda"}}active{{end}}" data-edit-id="navbar-link-tienda" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Tienda">Tienda</a>
       {{end}}
-      <a href="/blog" class="{{if eq .ActivePage "blog"}}active{{end}}" data-edit-id="navbar-link-blog" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Blog">Blog</a>
+      {{/* Blog con submenú: Blog y Bolsa de trabajo */}}
+      <div class="nav-drop{{if or (eq .ActivePage "blog") (eq .ActivePage "bolsa-de-trabajo")}} has-active{{end}}" id="navDropBlog">
+        <a href="/blog" class="{{if or (eq .ActivePage "blog") (eq .ActivePage "bolsa-de-trabajo")}}active{{end}}" data-edit-id="navbar-link-blog" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Blog">Blog</a>
+        <button type="button" class="nav-drop-btn" aria-label="Más opciones de Blog" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+        <div class="nav-drop-menu" role="menu">
+          <a href="/blog" class="nav-drop-item{{if eq .ActivePage "blog"}} is-active{{end}}" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span><b>Blog</b><small>Guías, novedades y tendencias</small></span>
+          </a>
+          <a href="/bolsa-de-trabajo" class="nav-drop-item{{if eq .ActivePage "bolsa-de-trabajo"}} is-active{{end}}" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span><b>Bolsa de trabajo</b><small>Trabaja con nosotros</small></span>
+          </a>
+        </div>
+      </div>
       <a href="/agendar" class="{{if eq .ActivePage "agendar"}}active{{end}}" data-edit-id="navbar-link-agendar" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Agendar">Agendar</a>
       <a href="/clarito-plus" class="nav-clarito{{if eq .ActivePage "clarito-plus"}} active{{end}}" data-edit-id="navbar-link-clarito" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Clarito+">Clarito+</a>
       {{if .LoggedIn}}
@@ -118,6 +132,7 @@
     <a href="/eccomerce" class="{{if eq .ActivePage "tienda"}}active{{end}}" data-edit-id="navbar-link-tienda" data-edit-text="true" data-edit-href="true">Tienda</a>
     {{end}}
     <a href="/blog" class="{{if eq .ActivePage "blog"}}active{{end}}" data-edit-id="navbar-link-blog" data-edit-text="true" data-edit-href="true">Blog</a>
+    <a href="/bolsa-de-trabajo" class="nav-sub-link{{if eq .ActivePage "bolsa-de-trabajo"}} active{{end}}">Bolsa de trabajo</a>
     <a href="/agendar" data-edit-id="navbar-link-agendar" data-edit-text="true" data-edit-href="true">Agendar</a>
     <a href="/clarito-plus" class="{{if eq .ActivePage "clarito-plus"}}active{{end}}">Clarito+</a>
     <a href="/rastreo">Rastreo</a>

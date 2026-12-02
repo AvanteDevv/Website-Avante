@@ -141,6 +141,29 @@
   </main>
 </div>
 
+<!-- Confirmar "Asistió" / "No asistió" (se refleja en Recepción) -->
+<div class="admin-modal-overlay" id="attConfirmOverlay">
+  <div class="admin-modal-card admin-modal-card--sm att-confirm-card" role="dialog" aria-modal="true" aria-labelledby="attConfirmTitle">
+    <div class="admin-modal-head">
+      <h3 id="attConfirmTitle">Marcar asistencia</h3>
+      <button type="button" class="admin-modal-close" data-att-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <div class="att-confirm-who">
+        <span class="att-confirm-ico" id="attConfirmIco" aria-hidden="true"></span>
+        <div><strong id="attConfirmName"></strong><small id="attConfirmWhen"></small></div>
+      </div>
+      <ul class="att-confirm-list" id="attConfirmList"></ul>
+      <div class="admin-confirm-actions">
+        <button type="button" class="btn thin" data-att-close>Cancelar</button>
+        <button type="button" class="btn solid thin" id="attConfirmOk">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="admin-modal-overlay" id="deleteExamModalOverlay">
   <div class="admin-modal-card admin-modal-card--sm">
     <div class="admin-modal-head">

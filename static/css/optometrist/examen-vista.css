@@ -613,3 +613,26 @@ body.has-hc-split .cuenta-shell{ align-items:flex-start; }
   .hc-split{ position:fixed; inset:12px; z-index:300; height:auto; flex:none; }
 }
 @media (prefers-reduced-motion: reduce){ .hc-split{ animation:none; } }
+
+/* Confirmar asistencia (lo que marca optometría lo ve recepción) */
+.att-confirm-card{ max-width:400px; }
+.att-confirm-who{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.att-confirm-who strong{ display:block; font-size:14px; color:var(--ink); }
+.att-confirm-who small{ display:block; font-size:12px; color:var(--grey); margin-top:2px; }
+.att-confirm-ico{
+  width:40px; height:40px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  animation:attIcoPop .45s cubic-bezier(.22,1.4,.36,1);
+}
+.att-confirm-ico svg{ width:19px; height:19px; }
+.att-confirm-ico.is-yes{ background:#e6f6ec; color:#1f7a3d; }
+.att-confirm-ico.is-no{ background:#fdecea; color:#b4231a; }
+body.dark .att-confirm-ico.is-yes{ background:rgba(46,204,113,.16); color:#6ee7a6; }
+body.dark .att-confirm-ico.is-no{ background:rgba(231,76,60,.18); color:#ff8b7d; }
+.att-confirm-list{ list-style:none; margin:0; padding:12px 14px; border-radius:14px; background:var(--blue-50); display:flex; flex-direction:column; gap:8px; }
+.att-confirm-list li{ position:relative; padding-left:16px; font-size:13px; line-height:1.5; color:var(--ink); }
+.att-confirm-list li::before{ content:''; position:absolute; left:2px; top:.55em; width:6px; height:6px; border-radius:50%; background:var(--blue-600); }
+.att-confirm-list b{ font-weight:700; }
+body.dark .att-confirm-list{ background:rgba(4,28,255,.14); }
+@keyframes attIcoPop{ 0%{ transform:scale(.6); opacity:0; } 60%{ transform:scale(1.1); opacity:1; } 100%{ transform:scale(1); } }
+@media (prefers-reduced-motion:reduce){ .att-confirm-ico{ animation:none; } }

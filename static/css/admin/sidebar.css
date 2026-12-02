@@ -235,3 +235,59 @@ body .cuenta-shell{
      (sidebar.js le pone la posición). */
   .cuenta-sidebar.shrink .cuenta-nav-group .cuenta-nav-tooltip{ position:fixed; left:var(--tt-x, 0); top:var(--tt-y, 0); z-index:60; }
 }
+
+/* =========================================================
+   Submenú (Blog → Entradas / Vacantes)
+   El botón "Blog" abre y cierra sus enlaces con animación. Con el
+   menú encogido o en celular se ven los enlaces directos.
+   ========================================================= */
+.cuenta-nav-sub{ position:relative; z-index:1; display:flex; flex-direction:column; gap:3px; }
+.cuenta-nav-parent{
+  width:100%; text-align:left; font-family:inherit; cursor:pointer;
+  background:none; border:0;
+}
+.cuenta-nav-parent .cuenta-nav-caret{
+  width:14px; height:14px; margin-left:auto; opacity:.7;
+  transition:transform .32s cubic-bezier(.22,1.4,.36,1);
+}
+.cuenta-nav-sub.is-open > .cuenta-nav-parent .cuenta-nav-caret{ transform:rotate(180deg); }
+.cuenta-nav-sub.has-active > .cuenta-nav-parent:not(.is-current){ color:var(--ink); }
+.cuenta-nav-children{
+  display:grid; grid-template-rows:0fr;
+  transition:grid-template-rows .32s var(--ease);
+}
+.cuenta-nav-sub.is-open > .cuenta-nav-children{ grid-template-rows:1fr; }
+.cuenta-nav-children-inner{
+  min-height:0; overflow:hidden; position:relative;
+  display:flex; flex-direction:column; gap:3px; padding-left:16px;
+}
+.cuenta-nav-children-inner::before{
+  content:''; position:absolute; left:22px; top:6px; bottom:6px; width:1.5px; border-radius:2px;
+  background:var(--line);
+}
+.cuenta-nav-link.cuenta-nav-child{ padding:9px 14px 9px 18px; font-size:13px; }
+.cuenta-nav-link.cuenta-nav-child svg{ width:15px; height:15px; }
+.cuenta-nav-children .cuenta-nav-child{ opacity:0; transform:translateY(-4px); transition:opacity .25s var(--ease), transform .25s var(--ease), color .2s var(--ease); }
+.cuenta-nav-sub.is-open .cuenta-nav-child{ opacity:1; transform:none; }
+.cuenta-nav-sub.is-open .cuenta-nav-child:nth-child(2){ transition-delay:.04s, .04s, 0s; }
+
+/* Menú encogido: sin el botón padre, los dos enlaces como íconos */
+.cuenta-sidebar.shrink .cuenta-nav-parent{ display:none; }
+.cuenta-sidebar.shrink .cuenta-nav-children{ grid-template-rows:1fr; }
+.cuenta-sidebar.shrink .cuenta-nav-children-inner{ padding-left:0; overflow:visible; }
+.cuenta-sidebar.shrink .cuenta-nav-children-inner::before{ display:none; }
+.cuenta-sidebar.shrink .cuenta-nav-child{ opacity:1; transform:none; }
+.cuenta-sidebar.shrink .cuenta-nav-link.cuenta-nav-child{ padding:11px; }
+.cuenta-sidebar.shrink .cuenta-nav-link.cuenta-nav-child svg{ width:17px; height:17px; }
+
+/* Celular (barra horizontal): los enlaces directos en la fila */
+@media (max-width:900px){
+  .cuenta-nav-sub, .cuenta-nav-children, .cuenta-nav-children-inner{ display:contents; }
+  .cuenta-nav-parent{ display:none !important; }
+  .cuenta-nav-children-inner::before{ display:none; }
+  .cuenta-nav-children .cuenta-nav-child{ opacity:1; transform:none; }
+  .cuenta-nav-link.cuenta-nav-child{ padding:11px 14px; font-size:13.5px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .cuenta-nav-children, .cuenta-nav-children .cuenta-nav-child, .cuenta-nav-parent .cuenta-nav-caret{ transition:none; }
+}

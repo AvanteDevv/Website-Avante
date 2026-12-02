@@ -300,6 +300,8 @@ func main() {
 	// Sucursal de cada cuenta del equipo (Hermosillo / Nogales / Empalme).
 	// Al final: las tablas del staff ya existen para entonces.
 	db.EnsureStaffSucursal()
+	// Bolsa de trabajo: vacantes (/admin/vacantes y /bolsa-de-trabajo).
+	db.EnsureVacantesTable()
 
 	storage.Connect()
 	// Clarito: sube una sola vez los 3 formatos de static/pdf/clarito al
@@ -548,6 +550,7 @@ func main() {
 		adminGroup.GET("/blogs", blogStaff, adminHandlers.Blogs)
 		adminGroup.GET("/blogs/nuevo", blogStaff, adminHandlers.NewBlogForm)
 		adminGroup.GET("/blogs/:id/editar", blogStaff, adminHandlers.EditBlogForm)
+		adminGroup.GET("/vacantes", onlyAdmin, handlers.AdminVacantesPage)
 		adminGroup.GET("/citas", citasStaff, adminHandlers.Appointments)
 		adminGroup.POST("/citas", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.CreateAppointmentByStaff)
 		adminGroup.PATCH("/citas/:id/estado", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentStatus)
@@ -1029,6 +1032,11 @@ func main() {
 		apiAdmin.DELETE("/blog-categorias/:id", blogStaff, adminHandlers.DeleteBlogCategory)
 		apiAdmin.POST("/blog-etiquetas", blogStaff, adminHandlers.CreateBlogTag)
 		apiAdmin.DELETE("/blog-etiquetas/:id", blogStaff, adminHandlers.DeleteBlogTag)
+		apiAdmin.GET("/vacantes", onlyAdmin, handlers.AdminListVacantes)
+		apiAdmin.POST("/vacantes", onlyAdmin, handlers.AdminCreateVacante)
+		apiAdmin.PUT("/vacantes/:id", onlyAdmin, handlers.AdminUpdateVacante)
+		apiAdmin.PATCH("/vacantes/:id/publicada", onlyAdmin, handlers.AdminPublicarVacante)
+		apiAdmin.DELETE("/vacantes/:id", onlyAdmin, handlers.AdminDeleteVacante)
 
 		// Comunicación interna (avisos + grupos de chat)
 		apiAdmin.GET("/comunicacion/directorio", onlyAdmin, adminHandlers.CommsDirectory)
@@ -1158,6 +1166,7 @@ func main() {
 	// Standalone pages (templates/pages/*.html)
 	router.GET("/blog", handlers.BlogList)
 	router.GET("/blog/:id", handlers.BlogDetail)
+	router.GET("/bolsa-de-trabajo", handlers.BolsaDeTrabajo)
 	router.GET("/agendar", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "agendar.html", handlers.WithUser(c, gin.H{
 			"ActivePage": "agendar",

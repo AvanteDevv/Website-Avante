@@ -19,8 +19,15 @@
     return window.matchMedia('(min-width: 901px)').matches;
   }
 
+  // El activo; si está dentro de un submenú cerrado (o con el menú
+  // encogido no aplica), la burbuja se queda en el botón del submenú.
   function activeLink() {
-    return navGroup ? navGroup.querySelector('.cuenta-nav-link.active') : null;
+    var a = navGroup ? navGroup.querySelector('.cuenta-nav-link.active') : null;
+    var sub = a && a.closest('.cuenta-nav-sub');
+    if (sub && !sub.classList.contains('is-open') && !sidebar.classList.contains('shrink')) {
+      return sub.querySelector('.cuenta-nav-parent') || a;
+    }
+    return a;
   }
 
   function positionBlob(link) {
@@ -34,6 +41,9 @@
     // + scrollTop: la lista puede tener scroll propio (ventana baja).
     blob.style.top = (linkRect.top - groupRect.top + navGroup.scrollTop) + 'px';
     blob.style.height = linkRect.height + 'px';
+    // Los enlaces de un submenú van recorridos: la burbuja también.
+    blob.style.left = Math.max(0, linkRect.left - groupRect.left) + 'px';
+    blob.style.right = Math.max(0, groupRect.right - linkRect.right) + 'px';
     blob.classList.add('is-visible');
   }
 
@@ -71,6 +81,27 @@
       setTimeout(function () { highlight(activeLink()); syncFade(); }, 320);
     });
   }
+
+  /* ---------- Submenús (Blog → Entradas / Vacantes) ----------
+     Abrir / cerrar con animación; mientras se mueve, la burbuja sigue
+     al enlace que corresponde. */
+  function follow(ms) {
+    var t0 = performance.now();
+    (function step(now) {
+      var hov = navGroup && navGroup.querySelector('.cuenta-nav-link:hover');
+      highlight(hov || activeLink());
+      if (now - t0 < ms) requestAnimationFrame(step); else syncFade();
+    })(t0);
+  }
+  if (navGroup) navGroup.addEventListener('click', function (e) {
+    var btn = e.target.closest('.cuenta-nav-parent');
+    if (!btn) return;
+    var sub = btn.closest('.cuenta-nav-sub');
+    var open = !sub.classList.contains('is-open');
+    sub.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    follow(380);
+  });
 
   /* ---------- Ventana baja: scroll propio del menú ----------
      Igual que en Recepción: la lista de secciones se mueve sola (sin

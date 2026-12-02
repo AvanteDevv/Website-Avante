@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vacantes — Admin · Avante Optics</title>
+<link rel="icon" type="image/png" href="/static/images/avante-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/admin/userbar.css">
+<link rel="stylesheet" href="/static/css/admin/sidebar.css">
+<link rel="stylesheet" href="/static/css/admin/base-de-datos.css">
+<link rel="stylesheet" href="/static/css/admin/vacantes.css">
+</head>
+<body class="cuenta-body">
+
+{{template "admin-userbar" .}}
+
+<div class="cuenta-shell">
+  {{template "admin-sidebar" .}}
+
+  <main class="cuenta-main vac-page" id="vacPage">
+    <div class="cuenta-header admin-header-row">
+      <div>
+        <h1>Vacantes</h1>
+        <p>Las vacantes de la Bolsa de trabajo. Las publicadas se ven en la página pública; las pausadas solo aquí.</p>
+      </div>
+      <div class="vac-head-actions">
+        <a href="/bolsa-de-trabajo" target="_blank" rel="noopener" class="btn thin vac-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg> Ver bolsa de trabajo</a>
+        <button type="button" class="btn thin" id="vacNewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Crear vacante</button>
+      </div>
+    </div>
+
+    <div class="admin-stats">
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="vacStatTotal">—</div><div class="label">Vacantes</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="vacStatPub">—</div><div class="label">Publicadas</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="vacStatPausa">—</div><div class="label">Pausadas</div></div></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Todas las vacantes</h2>
+          <p id="vacSub">Cargando…</p>
+        </div>
+      </div>
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <div class="search-box-glow"></div>
+          <div class="search-box-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="vacSearch" placeholder="Buscar por título o sucursal…">
+          </div>
+        </div>
+        <div class="filter-pills" id="vacFilters">
+          <button type="button" class="filter-pill active" data-f="">Todas</button>
+          <button type="button" class="filter-pill" data-f="pub">Publicadas</button>
+          <button type="button" class="filter-pill" data-f="pausa">Pausadas</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="users-table vac-table">
+          <thead>
+            <tr>
+              <th>Vacante</th>
+              <th>Tipo</th>
+              <th>Salario</th>
+              <th>Horario</th>
+              <th>Publicada</th>
+              <th>Creada</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="vacBody">
+            <tr><td colspan="7" class="vac-empty">Cargando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= Crear / editar vacante ================= -->
+<div class="admin-modal-overlay" id="vacModal">
+  <div class="admin-modal-card vac-modal-card" role="dialog" aria-modal="true" aria-labelledby="vacModalTitle">
+    <div class="admin-modal-head">
+      <h3 id="vacModalTitle">Crear vacante</h3>
+      <button type="button" class="admin-modal-close" id="vacModalClose" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <form class="admin-user-form vac-form" id="vacForm" novalidate>
+        <input type="hidden" id="vacId">
+        <div class="admin-user-form-row">
+          <label class="vac-grow">Título del puesto
+            <input type="text" id="vacTitulo" maxlength="160" placeholder="Ej. Asesor(a) de ventas" required>
+          </label>
+          <label class="vac-suc">Sucursal
+            <div class="admin-role-select" id="vacSucSelect">
+              <button type="button" class="admin-role-select-btn" aria-haspopup="true" aria-expanded="false">
+                <span>Hermosillo</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="admin-role-select-menu">
+                {{range .Sucursales}}<button type="button" class="admin-role-option{{if eq .Key "hermosillo"}} active{{end}}" data-value="{{.Key}}">{{.Label}}</button>
+                {{end}}
+              </div>
+            </div>
+            <input type="hidden" id="vacSucursal" value="hermosillo">
+          </label>
+        </div>
+
+        <div class="vac-field">
+          <span class="vac-label">Tipo de empleo <small>(puedes elegir varios)</small></span>
+          <div class="vac-tipos" id="vacTipos">
+            {{range .Tipos}}<button type="button" class="vac-tipo" data-tipo="{{.Key}}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>{{.Label}}</button>
+            {{end}}
+          </div>
+        </div>
+
+        <div class="vac-field">
+          <span class="vac-label">Salario</span>
+          <div class="vac-seg" id="vacPeriodo" role="tablist" aria-label="Periodo del salario">
+            <span class="vac-seg-glow" aria-hidden="true"></span>
+            {{range .Periodos}}<button type="button" data-v="{{.Key}}"{{if eq .Key "mensual"}} class="is-on"{{end}}>{{.Label}}</button>
+            {{end}}
+          </div>
+          <div class="admin-user-form-row vac-money-row" id="vacMoneyRow">
+            <label>Desde
+              <span class="vac-money"><i>$</i><input type="text" inputmode="decimal" id="vacMin" placeholder="0"></span>
+            </label>
+            <label>Hasta <span class="admin-user-form-optional">(opcional)</span>
+              <span class="vac-money"><i>$</i><input type="text" inputmode="decimal" id="vacMax" placeholder="0"></span>
+            </label>
+          </div>
+          <label class="vac-check"><input type="checkbox" id="vacOculto"><span>Sueldo a convenir (no mostrar cantidad)</span></label>
+        </div>
+
+        <div class="vac-field">
+          <span class="vac-label">Horario</span>
+          <div class="vac-seg vac-seg--2" id="vacHorario" role="tablist" aria-label="Tipo de horario">
+            <span class="vac-seg-glow" aria-hidden="true"></span>
+            <button type="button" data-v="fijo" class="is-on">Horario fijo</button>
+            <button type="button" data-v="rotativo">Rotativo</button>
+          </div>
+          <label>Detalle del horario <span class="admin-user-form-optional">(opcional)</span>
+            <input type="text" id="vacHorarioTexto" maxlength="160" placeholder="Ej. Lunes a sábado de 10:00 a 19:00">
+          </label>
+        </div>
+
+        <label>Descripción
+          <textarea id="vacDesc" rows="8" maxlength="8000" placeholder="Qué hará la persona, requisitos y prestaciones.&#10;Para hacer una lista, empieza cada línea con un guion:&#10;- Experiencia en ventas&#10;- Buena actitud"></textarea>
+          <small class="vac-hint">Cada renglón que empiece con «-» se muestra como viñeta en la página.</small>
+        </label>
+
+        <label class="vac-switch">
+          <input type="checkbox" id="vacPublicada" checked>
+          <span class="vac-switch-track" aria-hidden="true"><i></i></span>
+          <span>Publicada <small>(visible en la Bolsa de trabajo)</small></span>
+        </label>
+
+        <p class="admin-user-form-error" id="vacError"></p>
+        <button type="submit" class="btn solid" id="vacSave">Guardar vacante</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Eliminar ================= -->
+<div class="admin-modal-overlay" id="vacDelModal">
+  <div class="admin-modal-card admin-modal-card--sm" role="dialog" aria-modal="true">
+    <div class="admin-modal-head">
+      <h3>Eliminar vacante</h3>
+      <button type="button" class="admin-modal-close" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="admin-confirm-text">¿Eliminar la vacante <strong id="vacDelName"></strong>? Se quita de la Bolsa de trabajo y no se puede deshacer. Si solo quieres ocultarla, mejor páusala.</p>
+      <div class="admin-confirm-actions">
+        <button type="button" class="btn small" data-close>Cancelar</button>
+        <button type="button" class="btn small danger" id="vacDelOk">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="vac-toast" id="vacToast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+<script src="/static/js/admin/sidebar.js"></script>
+<script src="/static/js/admin/userbar.js"></script>
+<script src="/static/js/admin/vacantes.js"></script>
+</body>
+</html>

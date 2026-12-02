@@ -258,3 +258,53 @@ nav a.nav-clarito::before{
 }
 @keyframes navClaritoPulse{ 0%,100%{ box-shadow:0 0 0 3px rgba(255,196,0,.25); } 50%{ box-shadow:0 0 0 6px rgba(255,196,0,.08); } }
 @media (prefers-reduced-motion: reduce){ nav a.nav-clarito::before{ animation:none; } }
+
+/* =========================================================
+   Submenú del Blog (Blog / Bolsa de trabajo)
+   Se abre al pasar el cursor, con el teclado (foco) o con la flechita.
+   ========================================================= */
+.nav-drop{ position:relative; display:flex; align-items:center; gap:2px; }
+.nav-drop-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:20px; height:20px; padding:0; border-radius:50%; color:var(--grey);
+  transition:color .2s var(--ease), background .2s var(--ease);
+}
+.nav-drop-btn svg{ width:13px; height:13px; transition:transform .3s cubic-bezier(.22,1.4,.36,1); }
+.nav-drop:hover .nav-drop-btn, .nav-drop.is-open .nav-drop-btn, .nav-drop.has-active .nav-drop-btn{ color:var(--ink); }
+.nav-drop:hover .nav-drop-btn svg, .nav-drop.is-open .nav-drop-btn svg, .nav-drop:focus-within .nav-drop-btn svg{ transform:rotate(180deg); }
+/* Puente invisible para que el menú no se cierre al bajar el cursor */
+.nav-drop::after{ content:''; position:absolute; left:-12px; right:-12px; top:100%; height:18px; }
+.nav-drop-menu{
+  position:absolute; top:calc(100% + 16px); left:50%; z-index:95;
+  width:260px; padding:8px;
+  background:var(--white); border:1px solid var(--line); border-radius:18px;
+  box-shadow:0 26px 48px -18px rgba(4,28,255,.25);
+  display:flex; flex-direction:column; gap:2px;
+  opacity:0; pointer-events:none;
+  transform:translate(-50%, -8px) scale(.96); transform-origin:top center;
+  transition:opacity .22s var(--ease), transform .26s cubic-bezier(.22,1.3,.36,1);
+}
+.nav-drop:hover .nav-drop-menu, .nav-drop.is-open .nav-drop-menu, .nav-drop:focus-within .nav-drop-menu{
+  opacity:1; pointer-events:auto; transform:translate(-50%, 0) scale(1);
+}
+.nav-drop-menu a.nav-drop-item{
+  display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px;
+  font-size:13px; font-weight:600; color:var(--ink); letter-spacing:0;
+  transition:background .18s var(--ease), color .18s var(--ease), transform .18s var(--ease);
+}
+.nav-drop-menu a.nav-drop-item::after{ display:none; }
+.nav-drop-item svg{
+  width:34px; height:34px; padding:8px; flex-shrink:0; border-radius:10px;
+  background:var(--blue-50); color:var(--blue-600);
+  transition:background .18s var(--ease), color .18s var(--ease), transform .25s cubic-bezier(.22,1.4,.36,1);
+}
+.nav-drop-item span{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+.nav-drop-item b{ font-weight:700; }
+.nav-drop-item small{ font-size:11.5px; font-weight:500; color:var(--grey); }
+.nav-drop-item:hover, .nav-drop-item.is-active{ background:var(--blue-50); }
+.nav-drop-item:hover svg, .nav-drop-item.is-active svg{ background:var(--blue-600); color:var(--white); transform:rotate(-6deg) scale(1.05); }
+.nav-drop-menu .nav-drop-item:nth-child(1){ transition-delay:0s; }
+@media (max-width:900px){ .nav-drop{ display:none; } }
+/* Menú móvil: "Bolsa de trabajo" va como sub-enlace del Blog */
+#mainNav a.nav-sub-link{ padding-left:18px; font-size:14px; position:relative; }
+#mainNav a.nav-sub-link::before{ content:''; position:absolute; left:4px; top:50%; width:7px; height:1.5px; background:var(--grey); }

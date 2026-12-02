@@ -96,6 +96,17 @@ window.AvanteCart = window.AvanteCart || {
     }
   }
 
+  // Submenú del Blog: la flechita lo abre/cierra (en pantallas táctiles
+  // no hay "hover"); clic fuera o Escape lo cierran.
+  document.querySelectorAll('.nav-drop').forEach((drop) => {
+    const btn = drop.querySelector('.nav-drop-btn');
+    if (!btn) return;
+    const set = (open) => { drop.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); set(!drop.classList.contains('is-open')); });
+    document.addEventListener('click', (e) => { if (!drop.contains(e.target)) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  });
+
   const adminBadge = document.getElementById('adminNavBadge');
   if (adminBadge) {
     const trigger = adminBadge.querySelector('.admin-nav-badge-trigger');

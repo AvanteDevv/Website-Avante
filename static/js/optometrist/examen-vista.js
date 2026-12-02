@@ -218,12 +218,62 @@
   // Marcar si asistió o no (PATCH /admin/citas/:id/estado, la misma ruta
   // que usa recepción). "No asistió" le manda al paciente el WhatsApp
   // para reagendar, igual que cuando lo marca recepción.
+  // Antes de guardar, un aviso: lo que marca optometría lo ve recepción.
+  // Optometría solo marca si asistió o no; si compró y lo demás lo
+  // registra recepción.
+  var attOverlay = document.getElementById('attConfirmOverlay');
+  var attPending = null;
+  var ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  var ICO_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  function attClose(){
+    if (!attOverlay) return;
+    attOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+    attPending = null;
+  }
+  function attAsk(c, status, b){
+    if (!attOverlay) { attSave(c, status, b); return; }
+    var yes = status === 'asistio';
+    var name = ((c.nombre || '') + ' ' + (c.apellido || '')).trim() || 'Paciente';
+    document.getElementById('attConfirmTitle').textContent = yes ? 'Marcar como asistió' : 'Marcar como no asistió';
+    document.getElementById('attConfirmName').textContent = name;
+    document.getElementById('attConfirmWhen').textContent = 'Cita de hoy · ' + hora12(c.time);
+    var ico = document.getElementById('attConfirmIco');
+    ico.className = 'att-confirm-ico ' + (yes ? 'is-yes' : 'is-no');
+    ico.innerHTML = yes ? ICO_OK : ICO_NO;
+    var items = ['<li><b>Se refleja en Recepción:</b> la cita aparecerá como «' + (yes ? 'Asistió' : 'No asistió') + '» en su vista de Citas al instante.</li>'];
+    document.getElementById('attConfirmList').innerHTML = items.join('');
+    var ok = document.getElementById('attConfirmOk');
+    ok.textContent = yes ? 'Sí, asistió' : 'Sí, no asistió';
+    ok.classList.toggle('danger', !yes);
+    attPending = { c: c, status: status, b: b };
+    attOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function(){ ok.focus(); }, 60);
+  }
+  if (attOverlay) {
+    attOverlay.addEventListener('click', function(e){
+      if (e.target === attOverlay || e.target.closest('[data-att-close]')) attClose();
+    });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && attOverlay.classList.contains('open')) attClose(); });
+    document.getElementById('attConfirmOk').addEventListener('click', function(){
+      var p = attPending;
+      attClose();
+      if (p) attSave(p.c, p.status, p.b);
+    });
+  }
+
   if (todayList) todayList.addEventListener('click', function(e){
     var b = e.target.closest('[data-att]');
     if (!b || b.disabled) return;
     var id = b.getAttribute('data-id'), status = b.getAttribute('data-att');
     var c = todayCitas.filter(function(x){ return String(x.id) === id; })[0];
     if (!c || c.status === status) return;
+    attAsk(c, status, b);
+  });
+
+  function attSave(c, status, b){
+    var id = String(c.id);
     var group = b.parentNode;
     Array.prototype.forEach.call(group.querySelectorAll('button'), function(x){ x.disabled = true; });
     fetch('/admin/citas/' + encodeURIComponent(id) + '/estado', {
@@ -238,7 +288,7 @@
       Array.prototype.forEach.call(group.querySelectorAll('button'), function(x){ x.disabled = false; });
       alert('No se pudo guardar si asistió. Intenta de nuevo.');
     });
-  });
+  }
 
   function loadToday(){
     return fetch('/api/citas', { cache: 'no-store', credentials: 'same-origin' })
