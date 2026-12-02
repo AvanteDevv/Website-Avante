@@ -432,6 +432,34 @@
   function fmtTel(t) { var x = digits(t); return x.length === 10 ? x.slice(0, 3) + ' ' + x.slice(3, 6) + ' ' + x.slice(6) : t; }
 
   var lastList = [];
+  /* Celular (≤720px): la lista va de 20 en 20 con paginación abajo.
+     Cambiar de búsqueda, filtro u orden regresa a la página 1. */
+  var PAG_MQ = window.matchMedia('(max-width:720px)');
+  var PAG_PER = 20, pag = 1, pagKey = '';
+  function renderPager(total) {
+    var pager = $('cpPager');
+    if (!pager) return;
+    var pages = Math.max(1, Math.ceil(total / PAG_PER));
+    pager.hidden = !PAG_MQ.matches || pages <= 1;
+    if (pager.hidden) return;
+    var from = (pag - 1) * PAG_PER + 1, to = Math.min(total, pag * PAG_PER);
+    $('cpPagCount').textContent = 'Mostrando ' + from + '–' + to + ' de ' + total;
+    $('cpPagCurrent').textContent = 'Página ' + pag + ' de ' + pages;
+    $('cpPagPrev').disabled = pag <= 1;
+    $('cpPagNext').disabled = pag >= pages;
+  }
+  function goPage(n) {
+    pag = n;
+    render();
+    var cap = $('cpCaption');
+    if (cap) window.scrollTo({ top: cap.getBoundingClientRect().top + window.pageYOffset - 90, behavior: 'smooth' });
+  }
+  if ($('cpPagPrev')) {
+    $('cpPagPrev').addEventListener('click', function () { if (pag > 1) goPage(pag - 1); });
+    $('cpPagNext').addEventListener('click', function () { goPage(pag + 1); });
+    var onPagMq = function () { pag = 1; render(); };
+    if (PAG_MQ.addEventListener) PAG_MQ.addEventListener('change', onPagMq); else PAG_MQ.addListener(onPagMq);
+  }
   function render() {
     renderHead();
     renderStats();
@@ -451,11 +479,18 @@
       $('cpEmptyText').textContent = all.length ? 'Prueba con otra palabra o quita el filtro.' : 'Agrega el primero con el botón azul o importa tu Excel de clientes preferentes.';
     }
     var cols = COLS[state.hoja];
-    $('cpBody').innerHTML = list.slice(0, 600).map(function (r, i) {
+    var key = [state.hoja, state.q, state.chip, state.sort.k, state.sort.dir].join('|');
+    if (key !== pagKey) { pagKey = key; pag = 1; }
+    var pages = Math.max(1, Math.ceil(list.length / PAG_PER));
+    if (pag > pages) pag = pages;
+    var mobile = PAG_MQ.matches;
+    var rows = mobile ? list.slice((pag - 1) * PAG_PER, pag * PAG_PER) : list.slice(0, 600);
+    renderPager(list.length);
+    $('cpBody').innerHTML = rows.map(function (r, i) {
       var cls = state.hoja === 'miembros' ? ' is-' + vigState(r.datos).k : '';
       return '<tr data-id="' + r.id + '" class="' + cls + '" style="--i:' + Math.min(i, 24) + '" tabindex="0">' +
         cols.map(function (c) { return '<td class="' + (c.cls || '') + (CELL_EDIT[c.k] ? ' is-editable' : '') + '" data-k="' + c.k + '" data-label="' + esc(c.label) + '">' + cell(r, c) + '</td>'; }).join('') + '</tr>';
-    }).join('') + (list.length > 600 ? '<tr class="cp-more"><td colspan="' + cols.length + '">Se muestran 600 de ' + list.length + '. Usa la búsqueda para encontrar el resto.</td></tr>' : '');
+    }).join('') + (!mobile && list.length > 600 ? '<tr class="cp-more"><td colspan="' + cols.length + '">Se muestran 600 de ' + list.length + '. Usa la búsqueda para encontrar el resto.</td></tr>' : '');
   }
 
   function byId(id) { return (cache[state.hoja] || []).filter(function (r) { return String(r.id) === String(id); })[0]; }

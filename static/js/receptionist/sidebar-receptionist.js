@@ -328,3 +328,65 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
+
+/* =========================================================
+   CELULAR: deslizar hacia abajo para cerrar los paneles
+   En el celular los modales (Créditos y abonos, Editar cliente,
+   Cobrar, etc.) y la ficha de Clarito+ salen desde abajo. Ahora se
+   cierran igual que el panel de la venta: arrastrando su encabezado
+   hacia abajo. Al soltar después de ~90px se usa su propio botón de
+   cerrar, así cada vista sigue haciendo su limpieza normal.
+   Solo aplica cuando el panel está pegado abajo y a todo lo ancho.
+   ========================================================= */
+(function () {
+  var SHEETS = [
+    { card: '.admin-modal-overlay.open .admin-modal-card', head: '.admin-modal-head', close: '.admin-modal-close' },
+    { card: '.cp-drawer.is-open', head: '.cp-drawer-head', close: '#cpDrawerClose' }
+  ];
+  var drag = null;
+  function isBottomSheet(card) {
+    var r = card.getBoundingClientRect();
+    return r.left <= 2 && r.width >= window.innerWidth - 4 && Math.abs(r.bottom - window.innerHeight) <= 4;
+  }
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    var t = e.target;
+    for (var i = 0; i < SHEETS.length; i++) {
+      var cfg = SHEETS[i];
+      var card = t.closest && t.closest(cfg.card);
+      if (!card) continue;
+      var y = e.touches[0].clientY, top = card.getBoundingClientRect().top;
+      var head = card.querySelector(cfg.head);
+      var inHead = head && head.contains(t);
+      // El encabezado, o la franja de la agarradera (los primeros 28px)
+      if (!(inHead || y - top <= 28)) return;
+      if (t.closest('button, a, input, select, textarea') && !inHead) return;
+      if (t.closest('input, select, textarea')) return;
+      if (!isBottomSheet(card)) return;
+      drag = { card: card, cfg: cfg, y0: y, dy: 0 };
+      card.style.transition = 'none';
+      return;
+    }
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!drag) return;
+    drag.dy = Math.max(0, e.touches[0].clientY - drag.y0);
+    drag.card.style.transform = 'translateY(' + drag.dy + 'px)';
+  }, { passive: true });
+  function end() {
+    if (!drag) return;
+    var d = drag; drag = null;
+    d.card.style.transition = '';
+    d.card.style.transform = '';
+    if (d.dy > 90) {
+      var btn = d.card.querySelector(d.cfg.close);
+      if (btn) btn.click();
+      else {
+        var ov = d.card.closest('.admin-modal-overlay');
+        if (ov) ov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      }
+    }
+  }
+  document.addEventListener('touchend', end);
+  document.addEventListener('touchcancel', end);
+})();

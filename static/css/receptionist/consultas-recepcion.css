@@ -84,3 +84,9 @@ body.dark .csl-stock.is-out{ background:rgba(231,76,60,.16); color:#ff8b7d; }
 body.dark .csl-stock.is-serv{ background:rgba(90,110,255,.18); color:#a9b4ff; }
 .csl-photo{ flex:0 0 auto; width:52px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--line); background:#fff; }
 .csl-photo + .csl-item-main{ flex:1; }
+
+/* Celular: el interruptor "Solo con existencia" a la derecha,
+   con el texto antes del interruptor. */
+@media (max-width:720px){
+  .csl-search .csl-only{ margin-left:auto; flex-direction:row-reverse; }
+}
