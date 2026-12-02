@@ -1919,3 +1919,31 @@ td > .cita-origen-badge, #calEventOrigen{ margin-right:6px; }
 .cf-bar{ row-gap:18px; }
 .cf-tipos-head{ margin:-4px 0 14px; }
 @media (max-width:900px){ .cf-tipos-head{ margin:-2px 0 10px; } }
+
+/* =========================================================
+   CELULAR (≤720px): Citas con más aire
+   Cada bloque (periodo, círculos, tipo de cita y la lista) con su
+   separación, y el panel de "Todas las citas" menos apretado.
+   ========================================================= */
+@media (max-width:720px){
+  .cf-bar{ margin:0 0 20px; row-gap:14px; }
+  .admin-stats{ margin-bottom:28px; }
+  .cf-tipos-head{ margin:0 0 12px; flex-wrap:wrap; row-gap:2px; }
+  .cf-tipos{ gap:10px; margin-bottom:30px; }
+
+  .admin-panel-head{ padding:20px 18px 18px; }
+  .admin-panel-head--stacked{ gap:16px; }
+  .admin-panel-head h2{ font-size:17px; }
+  .admin-panel-head-row:last-child{ gap:12px; }
+  .view-switch--3 .view-switch-btn{ padding:11px 6px; }
+  .search-box-inner{ padding:11px 14px; }
+
+  .day-view{ padding:18px 18px 22px; }
+  .day-view .cal-toolbar{ gap:14px; margin-bottom:18px; }
+  .day-view-summary{ gap:8px; margin-bottom:16px; }
+  .day-view-list{ gap:10px; }
+  .cal-view{ padding:18px 12px 22px; }
+  .cal-view .cal-toolbar{ margin-bottom:16px; }
+  .admin-table-wrap{ padding:16px; }
+  .admin-table tbody{ gap:12px; }
+}
