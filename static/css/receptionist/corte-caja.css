@@ -313,3 +313,9 @@ body.dark .cc-denom-face.is-coin{ background:rgba(255,193,7,.12); color:#ffd36e;
 .cc-subtabs button.is-on, body.dark .cc-subtabs button.is-on{ border-bottom-color:transparent; }
 body.dark .cc-subtabs button::after{ background:#9aa6ff; }
 .cc-subtabs button:hover:not(.is-on){ background:var(--accent-soft); }
+
+/* Celular — Subpestañas centradas, mismo ancho cada una */
+@media (max-width:720px){
+  .cc-subtabs{ justify-content:center; gap:0; }
+  .cc-subtabs button{ flex:1 1 0; min-width:0; padding:10px 6px; text-align:center; justify-content:center; white-space:nowrap; }
+}

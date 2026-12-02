@@ -372,3 +372,25 @@ body.dark .chat-messages{ background:rgba(255,255,255,.02); }
 @media (max-width:720px) and (prefers-reduced-motion:reduce){
   .chat-app.show-thread{ animation:none; }
 }
+
+/* Celular — Orden de Comunicación
+   · Pestañas a todo el ancho (no a la derecha como los botones del encabezado).
+   · Avisos: título a la izquierda y "Marcar todos" a la derecha;
+     filtros abajo como control segmentado a todo el ancho. */
+@media (max-width:720px){
+  .cuenta-main.com-page .cuenta-header > .com-tabs{ align-self:stretch; }
+  #comViewAvisos .panel-head{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    grid-template-areas:"title read" "pills pills"; gap:14px 10px;
+  }
+  #comViewAvisos .panel-head > div:first-child{ grid-area:title; min-width:0; }
+  #comViewAvisos .avisos-head-actions{ display:contents; }
+  #comViewAvisos .avisos-readall{ grid-area:read; padding:8px 12px; }
+  #comViewAvisos #avisosFilters{
+    grid-area:pills; display:grid; grid-template-columns:1fr 1fr; gap:4px;
+    padding:4px; border-radius:100px; background:var(--blue-50);
+  }
+  body.dark #comViewAvisos #avisosFilters{ background:rgba(255,255,255,.05); }
+  #comViewAvisos #avisosFilters .filter-pill{ justify-content:center; text-align:center; }
+  #comViewAvisos #avisosFilters .filter-pill:not(.active){ border-color:transparent; background:transparent; }
+}

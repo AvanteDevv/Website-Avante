@@ -288,3 +288,14 @@ body.dark .vt-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
   #vtTable tbody td:nth-child(14):not(:has(.vt-ped)){ display:none; }
   #vtTable tbody td:nth-child(14) small{ display:inline; margin-left:6px; }
 }
+
+/* Celular — Rango de fechas: dos columnas iguales, etiqueta arriba */
+@media (max-width:720px){
+  .vt-range:not([hidden]){ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .vt-range label{ flex-direction:column; align-items:stretch; gap:6px; min-width:0;
+    font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; }
+  .vt-range label > span{ padding-left:4px; }
+  .vt-range .cf-dp{ width:100%; }
+  .vt-range .cb-datepicker-trigger{ padding:10px 12px; font-size:13.5px; }
+  .vt-range label:last-child .cb-datepicker-menu{ left:auto; right:0; transform-origin:top right; }
+}
