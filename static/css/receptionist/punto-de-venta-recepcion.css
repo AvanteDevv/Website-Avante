@@ -276,6 +276,8 @@ body.dark .pos-cita-tag.is-done{ background:rgba(27,175,122,.16); color:#5fd6a4;
 .pos-total strong{ font-family:'Fraunces', serif; font-size:28px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
 .pos-total strong.is-bump{ animation:posBump .35s cubic-bezier(.22,1.4,.36,1); }
 @keyframes posBump{ 0%{ transform:scale(1); } 40%{ transform:scale(1.06); } 100%{ transform:scale(1); } }
+/* Total, aviso y Cobrar juntos (en celular quedan fijos abajo del panel) */
+.pos-cart-foot{ display:flex; flex-direction:column; }
 .pos-pay{ margin:10px 16px 16px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:13px; padding:15px; }
 .pos-pay kbd{ background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.35); color:#fff; }
 .pos-pay:disabled{ opacity:.45; cursor:default; transform:none; box-shadow:none; }
@@ -458,22 +460,78 @@ body.dark .pos-credit-box{ background:rgba(231,76,60,.08); border-color:rgba(231
 }
 .pos-toast.is-on{ opacity:1; transform:translate(-50%, 0); }
 
-/* Barra fija del celular */
-.pos-mbar{ display:none; }
+/* =========================================================
+   CELULAR / TABLETA (≤1000px)
+   La venta deja de ir hasta abajo de los productos: una barra fija
+   abajo muestra artículos, cliente y total, y al tocarla la venta
+   sube como panel. En compu nada de esto se ve.
+   ========================================================= */
+.pos-mbar, .pos-sheet-head, .pos-sheet-backdrop{ display:none; }
 @media (max-width:1000px){
   .pos-mbar{
-    position:fixed; left:16px; right:16px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:60;
-    display:flex; align-items:center; gap:12px;
-    padding:12px 18px; border:none; border-radius:100px; cursor:pointer;
+    position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:60;
+    display:flex; align-items:center; gap:12px; text-align:left;
+    padding:10px 14px 10px 12px; border:none; border-radius:18px; cursor:pointer;
     background:var(--accent); color:#fff; box-shadow:0 14px 30px -8px rgba(4,28,255,.55);
     font-family:var(--sans); font-size:14px; font-weight:700;
     animation:posMbarIn .35s cubic-bezier(.22,1.4,.36,1);
+    transition:background .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease);
   }
-  .pos-mbar strong{ margin-left:auto; font-family:'Fraunces', serif; font-size:18px; font-weight:600; }
-  .pos-mbar-count{ min-width:26px; height:26px; padding:0 8px; border-radius:100px; background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; font-size:12.5px; }
-  .pos-page{ padding-bottom:90px !important; }
+  .pos-mbar:active{ transform:scale(.98); }
+  .pos-mbar.is-empty{ background:var(--white); color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow-md); }
+  .pos-mbar.is-bump{ animation:posMbarBump .4s cubic-bezier(.22,1.4,.36,1); }
+  .pos-mbar-count{
+    min-width:32px; height:32px; padding:0 9px; border-radius:11px; flex-shrink:0;
+    background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; font-size:13px;
+  }
+  .pos-mbar.is-empty .pos-mbar-count{ background:var(--accent-soft); color:var(--accent); }
+  .pos-mbar-text{ display:flex; flex-direction:column; min-width:0; line-height:1.25; }
+  .pos-mbar-text small{ font-size:11.5px; font-weight:600; opacity:.8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pos-mbar.is-empty .pos-mbar-text small{ color:var(--muted); opacity:1; }
+  .pos-mbar strong{ margin-left:auto; font-family:'Fraunces', serif; font-size:19px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .pos-mbar-chev{ width:18px; height:18px; flex-shrink:0; opacity:.85; }
+  .pos-page{ padding-bottom:96px !important; }
+
+  /* La venta como panel desde abajo */
+  .pos-sheet-backdrop{
+    display:block; position:fixed; inset:0; z-index:96;
+    background:rgba(10,10,20,.45); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px);
+    opacity:0; pointer-events:none; transition:opacity .3s var(--ease);
+  }
+  body.pos-sheet-open .pos-sheet-backdrop{ opacity:1; pointer-events:auto; }
+  .pos-layout .pos-cart{
+    position:fixed; left:0; right:0; bottom:0; top:auto; z-index:97;
+    max-height:min(88vh, calc(100dvh - 40px)); margin:0;
+    border-radius:24px 24px 0 0; border-bottom:none;
+    overflow-y:auto; overscroll-behavior:contain;
+    padding-bottom:env(safe-area-inset-bottom);
+    transform:translateY(104%); visibility:hidden;
+    transition:transform .38s cubic-bezier(.22,1,.36,1), visibility 0s linear .38s;
+    box-shadow:0 -20px 50px -20px rgba(0,0,0,.4);
+  }
+  body.pos-sheet-open .pos-layout .pos-cart{
+    transform:none; visibility:visible;
+    transition:transform .38s cubic-bezier(.22,1,.36,1), visibility 0s;
+  }
+  .pos-sheet-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    position:sticky; top:0; z-index:3; padding:16px 16px 10px;
+    background:var(--white); touch-action:none;
+  }
+  .pos-sheet-head strong{ font-size:17px; font-weight:700; color:var(--ink); }
+  .pos-sheet-grip{ position:absolute; top:7px; left:50%; width:40px; height:4px; margin-left:-20px; border-radius:4px; background:var(--line); }
+  .pos-sheet-close{
+    width:34px; height:34px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line); background:var(--white); color:var(--muted); cursor:pointer;
+  }
+  body.dark .pos-sheet-close{ background:transparent; }
+  .pos-sheet-close svg{ width:15px; height:15px; }
+  /* Total y Cobrar siempre a la vista dentro del panel */
+  .pos-cart-foot{ position:sticky; bottom:0; z-index:2; background:var(--white); margin-top:auto; }
 }
 @keyframes posMbarIn{ from{ transform:translateY(30px); opacity:0; } to{ transform:none; opacity:1; } }
+@keyframes posMbarBump{ 0%{ transform:scale(1); } 40%{ transform:scale(1.03); } 100%{ transform:scale(1); } }
 
 /* =========================================================
    Responsive
@@ -492,8 +550,18 @@ body.dark .pos-credit-box{ background:rgba(231,76,60,.08); border-color:rgba(231
   .pos-products{ padding:14px; }
   .pos-kbd{ display:none; }
   .pos-search-box input{ font-size:16px; }
-  .pos-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
-  .pos-prod-foot strong{ font-size:14px; }
+  /* Productos en lista compacta: foto chica a la izquierda, nombre y
+     precio a la derecha. Caben el doble en pantalla que las tarjetas. */
+  .pos-grid{ grid-template-columns:1fr; gap:8px; }
+  .pos-prod{ flex-direction:row; align-items:stretch; border-radius:14px; }
+  .pos-prod:hover{ transform:none; }
+  .pos-prod-photo{ width:64px; aspect-ratio:auto; align-self:stretch; min-height:64px; border-radius:0; }
+  .pos-prod-photo svg{ width:28px; height:28px; }
+  .pos-prod-qty{ top:5px; right:5px; min-width:20px; height:20px; padding:0 6px; font-size:11px; }
+  .pos-prod-body{ padding:9px 12px; gap:2px; min-width:0; }
+  .pos-prod-name{ font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pos-prod-foot{ padding-top:4px; flex-wrap:nowrap; }
+  .pos-prod-foot strong{ font-size:15px; margin-right:auto; }
   .pos-pay kbd{ display:none; }
   .pos-methods{ grid-template-columns:repeat(2, minmax(0,1fr)); }
   .pos-credit-box{ grid-template-columns:repeat(2, minmax(0,1fr)); }

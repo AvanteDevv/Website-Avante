@@ -53,7 +53,15 @@
       </section>
 
       <!-- ================= Venta ================= -->
-      <aside class="admin-panel pos-cart">
+      <aside class="admin-panel pos-cart" id="posCart" aria-label="Venta">
+        <!-- Solo en celular: la venta se abre como panel desde abajo -->
+        <div class="pos-sheet-head" id="posSheetHead">
+          <span class="pos-sheet-grip" aria-hidden="true"></span>
+          <strong>Venta</strong>
+          <button type="button" class="pos-sheet-close" id="posSheetClose" aria-label="Cerrar venta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
         <div class="pos-client" id="posClient">
           <div class="pos-client-pick" id="posClientPick">
             <span class="pos-client-avatar" id="posClientAvatar">
@@ -104,6 +112,7 @@
           <p>Toca un producto para agregarlo a la venta.</p>
         </div>
 
+        <div class="pos-cart-foot">
         <div class="pos-totals">
           <div class="pos-row"><span>Artículos</span><span id="posItems">0</span></div>
           <div class="pos-row"><span>Subtotal</span><span id="posSubtotal">$0.00</span></div>
@@ -114,14 +123,20 @@
         <button type="button" class="btn solid pos-pay" id="posPayBtn" disabled>
           Cobrar <kbd>F12</kbd>
         </button>
+        </div>
       </aside>
     </div>
 
-    <!-- Celular: barra fija con el total que lleva a la venta -->
-    <button type="button" class="pos-mbar" id="posMobileBar" hidden>
+    <!-- Celular: barra fija con el total; abre la venta como panel desde abajo -->
+    <div class="pos-sheet-backdrop" id="posSheetBackdrop"></div>
+    <button type="button" class="pos-mbar is-empty" id="posMobileBar" aria-controls="posCart" aria-expanded="false">
       <span class="pos-mbar-count" id="posMobileCount">0</span>
-      <span>Ver venta</span>
+      <span class="pos-mbar-text">
+        <span id="posMobileLabel">Venta vacía</span>
+        <small id="posMobileClient">Sin cliente</small>
+      </span>
       <strong id="posMobileTotal">$0.00</strong>
+      <svg class="pos-mbar-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
     </button>
   </main>
 </div>

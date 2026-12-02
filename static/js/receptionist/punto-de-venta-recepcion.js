@@ -180,9 +180,13 @@
     var totalEl = $('posTotal');
     if (totalEl.textContent !== mxn.format(t.total)) { totalEl.classList.remove('is-bump'); void totalEl.offsetWidth; totalEl.classList.add('is-bump'); }
     totalEl.textContent = mxn.format(t.total);
-    $('posMobileBar').hidden = !lines.length;
+    var mbar = $('posMobileBar');
+    var prevItems = Number($('posMobileCount').textContent) || 0;
+    mbar.classList.toggle('is-empty', !lines.length);
     $('posMobileCount').textContent = t.items;
+    $('posMobileLabel').textContent = lines.length ? (t.items === 1 ? '1 artículo' : t.items + ' artículos') : 'Venta vacía';
     $('posMobileTotal').textContent = mxn.format(t.total);
+    if (t.items > prevItems) { mbar.classList.remove('is-bump'); void mbar.offsetWidth; mbar.classList.add('is-bump'); }
     syncPayBtn();
     $('posClearBtn').disabled = !lines.length;
   }
@@ -214,9 +218,47 @@
     }
     renderCart(); renderProducts();
   });
-  $('posMobileBar').addEventListener('click', function () {
-    document.querySelector('.pos-cart').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  /* ---------- Celular: la venta como panel que sube desde abajo ----------
+     En compu la venta es la columna fija de la derecha; en pantallas
+     chicas quedaba hasta abajo de todos los productos. Ahora la barra
+     fija de abajo (artículos · cliente · total) abre la venta encima. */
+  var sheetMq = window.matchMedia('(max-width:1000px)');
+  var cartEl = $('posCart');
+  function sheetOpen() { return document.body.classList.contains('pos-sheet-open'); }
+  function openSheet() {
+    if (!sheetMq.matches) return;
+    document.body.classList.add('pos-sheet-open');
+    document.body.style.overflow = 'hidden';
+    cartEl.scrollTop = 0;
+    $('posMobileBar').setAttribute('aria-expanded', 'true');
+  }
+  function closeSheet() {
+    if (!sheetOpen()) return;
+    document.body.classList.remove('pos-sheet-open');
+    cartEl.style.transform = '';
+    if (!document.querySelector('.admin-modal-overlay.open')) document.body.style.overflow = '';
+    $('posMobileBar').setAttribute('aria-expanded', 'false');
+  }
+  $('posMobileBar').addEventListener('click', openSheet);
+  $('posSheetClose').addEventListener('click', closeSheet);
+  $('posSheetBackdrop').addEventListener('click', closeSheet);
+  // Si la pantalla crece (o se gira) a tamaño de compu, se quita el panel.
+  (sheetMq.addEventListener ? sheetMq.addEventListener('change', function (e) { if (!e.matches) closeSheet(); }) : sheetMq.addListener(function (e) { if (!e.matches) closeSheet(); }));
+  // Deslizar hacia abajo desde el encabezado cierra el panel.
+  (function () {
+    var head = $('posSheetHead'), y0 = null, dy = 0;
+    head.addEventListener('touchstart', function (e) { if (!sheetOpen()) return; y0 = e.touches[0].clientY; dy = 0; cartEl.style.transition = 'none'; }, { passive: true });
+    head.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      cartEl.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: true });
+    head.addEventListener('touchend', function () {
+      if (y0 === null) return;
+      y0 = null; cartEl.style.transition = '';
+      if (dy > 90) closeSheet(); else cartEl.style.transform = '';
+    });
+  })();
   $('posClearBtn').addEventListener('click', function () { lines = []; renderCart(); renderProducts(); });
 
   /* ---------- aviso corto ---------- */
@@ -302,6 +344,7 @@
       meta.push('Sin cliente no se puede cobrar');
     }
     $('posClientMeta').textContent = meta.join(' · ');
+    $('posMobileClient').textContent = client ? client.nombre : 'Sin cliente';
     $('posClientEdit').hidden = !client;
     $('posClientReprint').hidden = !client;
     var av = $('posClientAvatar');
@@ -1021,6 +1064,7 @@
     loadTemplate().then(function (tpl) { T.print(tpl, lastSale); });
   });
   function newSale() {
+    closeSheet();
     closeModal($('posDoneModal'));
     lines = []; client = null; saleCita = null; lastSale = null;
     renderCart(); renderClient(); renderProducts();
@@ -1029,6 +1073,7 @@
   }
   $('posDoneNew').addEventListener('click', newSale);
   $('posDoneCredits').addEventListener('click', function () {
+    closeSheet();
     closeModal($('posDoneModal'));
     lines = []; lastSale = null;
     renderCart(); searchProducts();
@@ -1269,7 +1314,7 @@
      MODALES + TECLADO
      ======================================================= */
   function openModal(ov) { ov.classList.add('open'); document.body.style.overflow = 'hidden'; }
-  function closeModal(ov) { ov.classList.remove('open'); if (!document.querySelector('.admin-modal-overlay.open')) document.body.style.overflow = ''; }
+  function closeModal(ov) { ov.classList.remove('open'); if (!document.querySelector('.admin-modal-overlay.open') && !document.body.classList.contains('pos-sheet-open')) document.body.style.overflow = ''; }
 
   document.addEventListener('keydown', function (e) {
     var anyOpen = document.querySelector('.admin-modal-overlay.open');
@@ -1279,6 +1324,7 @@
     if (e.key === 'F3' && crModal.classList.contains('open') && !abModal.classList.contains('open')) { e.preventDefault(); if (!$('posCrAbonar').disabled) openAbono(); }
     if (e.key === 'Escape') {
       if (!drop.hidden) { closeDrop(); return; }
+      if (!anyOpen && sheetOpen()) { closeSheet(); return; }
       if (abModal.classList.contains('open')) { closeModal(abModal); return; }
       [clientModal, crModal, perfilModal].forEach(function (m) { if (m.classList.contains('open')) closeModal(m); });
       if (payModal.classList.contains('open') && !saving) closeModal(payModal);

@@ -269,3 +269,62 @@
     Array.prototype.forEach.call(document.querySelectorAll('.seg-auto-glow'), function (s) { if (s._glow) s._glow(); });
   });
 })();
+
+/* =========================================================
+   CELULAR: filtros y pestañas deslizables a lo ancho
+   (el CSS los deja en una sola fila en ≤720px). Aquí:
+   - se desvanecen las orillas cuando hay opciones ocultas, y
+   - la opción elegida se acomoda a la vista al tocarla o al
+     cambiar desde otro lado (p. ej. al cargar con un filtro).
+   ========================================================= */
+(function () {
+  var SEL = '.cf-seg, .vt-seg, .vt-chips, .cc-tabs, .vt-tabs';
+  var mq = window.matchMedia('(max-width:720px)');
+  function fades(el) {
+    var max = el.scrollWidth - el.clientWidth;
+    var on = mq.matches && max > 2;
+    el.classList.toggle('hscroll-fade-l', on && el.scrollLeft > 2);
+    el.classList.toggle('hscroll-fade-r', on && el.scrollLeft < max - 2);
+  }
+  function reveal(el, b, smooth) {
+    if (!mq.matches || !b || el.scrollWidth <= el.clientWidth) return;
+    var left = b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;
+    left = Math.max(0, Math.min(left, el.scrollWidth - el.clientWidth));
+    if (el.scrollTo) el.scrollTo({ left: left, behavior: smooth ? 'smooth' : 'auto' });
+    else el.scrollLeft = left;
+  }
+  function active(el) { return el.querySelector(':scope > button.is-on, :scope > button.active'); }
+  function wire(el) {
+    if (el._hs) return;
+    el._hs = true;
+    el.addEventListener('scroll', function () { fades(el); }, { passive: true });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && b.parentNode === el) setTimeout(function () { reveal(el, b, true); }, 0);
+    });
+    new MutationObserver(function () {
+      var b = active(el);
+      if (b && b !== el._hsOn) { el._hsOn = b; reveal(el, b, true); }
+      fades(el);
+    }).observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'], childList: true });
+    if (window.ResizeObserver) new ResizeObserver(function () { fades(el); }).observe(el);
+    el._hsOn = active(el);
+    reveal(el, el._hsOn, false);
+    fades(el);
+  }
+  function scan(root) {
+    if (!root || !root.querySelectorAll) return;
+    if (root.matches && root.matches(SEL)) wire(root);
+    Array.prototype.forEach.call(root.querySelectorAll(SEL), wire);
+  }
+  function start() {
+    scan(document.body);
+    new MutationObserver(function (list) {
+      list.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, scan); });
+    }).observe(document.body, { childList: true, subtree: true });
+    var onMq = function () { Array.prototype.forEach.call(document.querySelectorAll(SEL), function (el) { fades(el); reveal(el, active(el), false); }); };
+    if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

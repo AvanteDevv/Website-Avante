@@ -334,3 +334,29 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
      (sidebar-receptionist.js le pone la posición). */
   .cuenta-sidebar.shrink .cuenta-nav-group .cuenta-nav-tooltip{ position:fixed; left:var(--tt-x, 0); top:var(--tt-y, 0); z-index:60; }
 }
+
+/* =========================================================
+   CELULAR (≤720px): filtros y pestañas en UNA sola fila deslizable
+   Antes se partían en dos o tres renglones con huecos ("Mes pasado"
+   y "Rango" solos abajo). Ahora se deslizan con el dedo a lo ancho,
+   como en las apps del banco. La elegida se centra sola al tocarla
+   (sidebar-receptionist.js) y las orillas se desvanecen cuando hay
+   más opciones ocultas a un lado.
+   ========================================================= */
+@media (max-width:720px){
+  .cf-seg, .vt-seg, .vt-chips, .cc-tabs, .vt-tabs{
+    display:flex !important; flex-wrap:nowrap !important;
+    width:auto !important; max-width:100%; align-self:stretch !important;
+    overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none;
+    scroll-padding-inline:16px;
+  }
+  .cf-seg::-webkit-scrollbar, .vt-seg::-webkit-scrollbar, .vt-chips::-webkit-scrollbar,
+  .cc-tabs::-webkit-scrollbar, .vt-tabs::-webkit-scrollbar{ display:none; }
+  .cf-seg > button, .vt-seg > button, .vt-chips > button, .cc-tabs > button, .vt-tabs > button{
+    flex:0 0 auto !important; white-space:nowrap;
+  }
+  .hscroll-fade-r{ -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
+  .hscroll-fade-l{ -webkit-mask-image:linear-gradient(90deg, transparent, #000 34px); mask-image:linear-gradient(90deg, transparent, #000 34px); }
+  .hscroll-fade-l.hscroll-fade-r{ -webkit-mask-image:linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image:linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+}
