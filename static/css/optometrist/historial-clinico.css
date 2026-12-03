@@ -776,9 +776,9 @@ body.dark .ante-rich-surface span[style*="background"]{ color:#14161f; }
    ========================================================= */
 @media (max-width:620px){
   /* Encabezado: nombre arriba, la X en la esquina, botones a lo ancho */
-  .pf-head{ position:relative; flex-direction:column; align-items:stretch; gap:16px; padding:22px 18px 20px; }
+  .pf-head{ position:relative; flex-direction:column; align-items:stretch; gap:24px; padding:22px 18px 20px; }
   /* Nombre arriba; teléfono y cuenta juntos en una línea abajo */
-  .pf-head-main{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding-right:46px; }
+  .pf-head-main{ display:flex; flex-wrap:wrap; align-items:center; gap:16px 12px; padding-right:46px; }
   .pf-head h3{ flex:1 0 100%; font-size:22px; }
   .pf-head p{ display:inline-flex; align-items:center; gap:7px; margin:0; font-size:13.5px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
   .pf-head p::before{
