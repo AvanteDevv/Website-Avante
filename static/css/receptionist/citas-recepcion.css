@@ -1947,3 +1947,19 @@ td > .cita-origen-badge, #calEventOrigen{ margin-right:6px; }
   .admin-table-wrap{ padding:16px; }
   .admin-table tbody{ gap:12px; }
 }
+/* =========================================================
+   CELULAR (≤620px): filtro de periodo como en el Dashboard
+   Las 6 opciones visibles en 2 filas de 3, sin deslizar ni
+   opciones cortadas ("Mes pasado", "Rango").
+   ========================================================= */
+@media (max-width:620px){
+  #citasFiltro .cf-seg{
+    display:grid !important; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;
+    width:100% !important; overflow:visible; border-radius:20px;
+    -webkit-mask-image:none !important; mask-image:none !important;
+  }
+  #citasFiltro .cf-seg > button{
+    min-width:0; min-height:38px; padding:8px 4px; font-size:12.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
+  }
+}
