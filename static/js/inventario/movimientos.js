@@ -140,12 +140,25 @@
     $('mvEmpty').textContent = 'No hay movimientos con estos filtros.';
     shown = items;
     sel = {};
-    syncSel();
-    $('mvBody').innerHTML = items.map(function (m, i) {
+    page = 1;
+    renderPage();
+  }
+  /* Paginación del kárdex: se pintan PAGE movimientos a la vez. */
+  var PAGE = 50, page = 1;
+  function renderPage(scroll) {
+    var items = shown;
+    var pages = Math.max(1, Math.ceil(items.length / PAGE));
+    if (page > pages) page = pages;
+    var start = (page - 1) * PAGE;
+    $('mvPager').hidden = pages <= 1;
+    $('mvPgLabel').textContent = 'Página ' + page + ' de ' + pages;
+    $('mvPgPrev').disabled = page <= 1;
+    $('mvPgNext').disabled = page >= pages;
+    $('mvBody').innerHTML = items.slice(start, start + PAGE).map(function (m, i) {
       var up = m.cantidad > 0;
       var ref = refHTML(m);
       return '<tr style="--i:' + Math.min(i, 20) + '" data-mv="' + m.id + '">' +
-        (canDel ? '<td class="inv-mv-sel"><input type="checkbox" data-sel="' + m.id + '" aria-label="Seleccionar movimiento"></td>' : '') +
+        (canDel ? '<td class="inv-mv-sel"><input type="checkbox" data-sel="' + m.id + '"' + (sel[m.id] ? ' checked' : '') + ' aria-label="Seleccionar movimiento"></td>' : '') +
         '<td class="inv-nowrap k-fecha">' + esc(I.fechaHora(m.fecha)) + '</td>' +
         '<td class="inv-cell-art k-art">' + (f.item ? '' : '<button type="button" class="inv-link-art" data-item="' + m.item_id + '">') +
           '<span class="inv-clave">' + esc(m.clave) + '</span><strong>' + esc(m.descripcion) + '</strong>' + (f.item ? '' : '</button>') + '</td>' +
@@ -157,7 +170,15 @@
         (canDel ? '<td class="inv-mv-act"><button type="button" class="inv-mv-trash" data-del="' + m.id + '" title="Eliminar movimiento" aria-label="Eliminar movimiento">' + TRASH + '</button></td>' : '') +
       '</tr>';
     }).join('');
+    Array.prototype.forEach.call($('mvBody').querySelectorAll('[data-sel]:checked'), function (c) { c.closest('tr').classList.add('is-checked'); });
+    syncSel();
+    if (scroll) {
+      var top = $('mvCaption').getBoundingClientRect().top + window.pageYOffset - 90;
+      if (window.pageYOffset > top) window.scrollTo({ top: top, behavior: 'smooth' });
+    }
   }
+  $('mvPgPrev').addEventListener('click', function () { if (page > 1) { page--; renderPage(true); } });
+  $('mvPgNext').addEventListener('click', function () { page++; renderPage(true); });
   $('mvBody').addEventListener('click', function (e) {
     var d = e.target.closest('[data-del]');
     if (d) { openDel([Number(d.getAttribute('data-del'))]); return; }
@@ -177,8 +198,10 @@
     btn.hidden = n === 0;
     btn.querySelector('span').textContent = 'Eliminar ' + I.num(n) + (n === 1 ? ' seleccionado' : ' seleccionados');
     var all = $('mvSelAll');
-    all.checked = n > 0 && n === shown.length;
-    all.indeterminate = n > 0 && n < shown.length;
+    var boxes = $('mvBody').querySelectorAll('[data-sel]');
+    var on = $('mvBody').querySelectorAll('[data-sel]:checked').length;
+    all.checked = boxes.length > 0 && on === boxes.length;
+    all.indeterminate = on > 0 && on < boxes.length;
   }
   function byId(id) { for (var i = 0; i < shown.length; i++) if (shown[i].id === id) return shown[i]; return null; }
   var delIds = [];
@@ -262,11 +285,11 @@
     });
     $('mvSelAll').addEventListener('change', function () {
       var on = this.checked;
-      sel = {};
       Array.prototype.forEach.call($('mvBody').querySelectorAll('[data-sel]'), function (c) {
         c.checked = on;
         c.closest('tr').classList.toggle('is-checked', on);
         if (on) sel[Number(c.getAttribute('data-sel'))] = true;
+        else delete sel[Number(c.getAttribute('data-sel'))];
       });
       syncSel();
     });
