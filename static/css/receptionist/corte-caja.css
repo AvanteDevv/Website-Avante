@@ -319,3 +319,20 @@ body.dark .cc-subtabs button::after{ background:#9aa6ff; }
   .cc-subtabs{ justify-content:center; gap:0; }
   .cc-subtabs button{ flex:1 1 0; min-width:0; padding:10px 6px; text-align:center; justify-content:center; white-space:nowrap; }
 }
+
+/* Celular — Entradas y salidas: rango centrado y con aire;
+   Detalle de movimientos: búsqueda separada de las subpestañas y
+   "Forma de pago" a la derecha */
+@media (max-width:720px){
+  .cc-pane[data-pane="movs"] .cc-toolbar{ row-gap:0; margin-bottom:20px; }
+  .cc-mov-range.vt-range:not([hidden]){ width:100%; margin:22px 0 0; justify-content:center; }
+  .cc-mov-range label{ align-items:center; text-align:center; }
+  .cc-mov-range label > span{ padding-left:0; }
+  .cc-mov-range .cf-dp{ width:100%; max-width:200px; }
+  .cc-mov-range label:first-child .cb-datepicker-menu{ left:0; right:auto; transform-origin:top left; }
+
+  .cc-subtabs{ margin-bottom:22px; }
+  .cc-det-filters{ flex-direction:column; align-items:stretch; gap:16px; margin-bottom:18px; }
+  .cc-det-filters .cc-select{ align-self:flex-end; align-items:flex-end; }
+  .cc-det-filters .cc-select > span{ padding-right:4px; }
+}
