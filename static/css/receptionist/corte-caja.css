@@ -336,3 +336,19 @@ body.dark .cc-subtabs button::after{ background:#9aa6ff; }
   .cc-det-filters .cc-select{ align-self:flex-end; align-items:flex-end; }
   .cc-det-filters .cc-select > span{ padding-right:4px; }
 }
+/* =========================================================
+   CELULAR (≤620px): pestañas como los filtros de Citas
+   Las 4 visibles en 2 filas de 2, sin deslizar ni cortar
+   "Entradas y salidas".
+   ========================================================= */
+@media (max-width:620px){
+  #ccTabs.cc-tabs{
+    display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px;
+    width:100% !important; overflow:visible; border-radius:20px;
+    -webkit-mask-image:none !important; mask-image:none !important;
+  }
+  #ccTabs.cc-tabs > button{
+    min-width:0; min-height:40px; padding:9px 6px; font-size:12.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
+  }
+}

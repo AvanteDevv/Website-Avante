@@ -316,3 +316,25 @@ body.dark .vt-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
   #vtTable tbody{ gap:10px; }
   #vtTable tbody tr{ padding:14px 16px; row-gap:7px; }
 }
+/* =========================================================
+   CELULAR (≤620px): filtros como en Citas / Dashboard
+   Todas las opciones visibles, sin deslizar ni textos cortados:
+   - Periodo: 2 filas de 3.
+   - Estado: 3 arriba y 2 abajo, llenando el ancho.
+   ========================================================= */
+@media (max-width:620px){
+  #vtPeriod.vt-seg,
+  #vtEstado.vt-chips{
+    display:grid !important; width:100% !important; overflow:visible;
+    -webkit-mask-image:none !important; mask-image:none !important;
+  }
+  #vtPeriod.vt-seg{ grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px; border-radius:20px; }
+  #vtEstado.vt-chips{ grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; }
+  #vtEstado.vt-chips > button{ grid-column:span 2; }
+  #vtEstado.vt-chips > button:nth-child(n+4){ grid-column:span 3; }
+  #vtPeriod.vt-seg > button,
+  #vtEstado.vt-chips > button{
+    min-width:0; min-height:38px; padding:8px 4px; font-size:12.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
+  }
+}
