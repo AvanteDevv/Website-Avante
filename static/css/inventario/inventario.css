@@ -1442,3 +1442,56 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   #invCategorias .inv-tipo-note{ margin:0 2px 18px; line-height:1.55; }
   #invCategorias .inv-cat-solo + .inv-cat-solo{ margin-top:28px; }
 }
+/* -- Artículos (móvil): más aire entre bloques y la lista como renglones con foto -- */
+@media (max-width:720px){
+  #invArticulos .admin-header{ margin-bottom:22px; }
+  #invArticulos .inv-stats{ margin-bottom:24px; }
+  #invArticulos .inv-toolbar{ margin-bottom:26px; }
+  #invArticulos .inv-filters{ row-gap:14px; margin-bottom:18px; }
+  #invArticulos .inv-chips{ margin-bottom:0; }
+  #invArticulos .inv-sel-bar{ margin:22px 4px 12px; }
+  #invArticulos .inv-pager{ margin:22px 0 8px; }
+  #invArticulos .inv-pager-btn{ width:38px; height:38px; }
+
+  .inv-table.is-arts thead{ display:none; }
+  .inv-table.is-arts, .inv-table.is-arts tbody{ display:block; }
+  .inv-table.is-arts tbody tr{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    grid-template-areas:"art price" "art exist";
+    column-gap:12px; row-gap:6px; padding:14px; border-bottom:1px solid var(--line);
+    border-left:3px solid transparent;
+  }
+  .inv-table.is-arts tbody tr:has(> .inv-mv-sel){
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"sel art price" "sel art exist";
+  }
+  .inv-table.is-arts tbody tr:last-child{ border-bottom:none; }
+  .inv-table.is-arts tbody td{ padding:0 !important; border:none; background:none !important; }
+  .inv-table.is-arts td.inv-mv-sel{ grid-area:sel; }
+  .inv-table.is-arts td.a-art{ grid-area:art; min-width:0; }
+  .inv-table.is-arts .inv-art-line{ gap:12px; align-items:center; }
+  .inv-table.is-arts .inv-thumb{ width:52px; height:52px; border-radius:12px; }
+  .inv-table.is-arts .inv-art-line strong{ display:block; font-size:13.5px; line-height:1.3; margin-top:2px; overflow-wrap:anywhere; }
+  .inv-table.is-arts td.a-price{ grid-area:price; align-self:end; font-size:14.5px; }
+  .inv-table.is-arts td.a-price .inv-promo-tag{ display:block; width:max-content; margin:4px 0 0 auto; }
+  .inv-table.is-arts td.a-exist{ grid-area:exist; align-self:start; }
+  .inv-table.is-arts td.a-exist::before{ content:"Exist. "; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-right:4px; }
+  .inv-table.is-arts .inv-exist{ min-width:0; padding:3px 9px; }
+  .inv-table.is-arts td.a-exist:has(.is-serv)::before{ content:none; }
+  .inv-table.is-arts tbody tr:hover td{ background:none !important; }
+  /* Seleccionado: marca suave en vez de todo el renglón morado (la ficha se abre como hoja) */
+  .inv-table.is-arts tbody tr.is-selected{ background:var(--accent-soft); border-left-color:var(--accent); }
+  .inv-table.is-arts tbody tr.is-selected td{ color:var(--ink); }
+  .inv-table.is-arts tbody tr.is-selected .inv-clave{ color:var(--accent); }
+  .inv-table.is-arts tbody tr.is-selected .inv-exist{ background:transparent; color:var(--ink); }
+  .inv-table.is-arts tbody tr.is-selected .inv-exist.is-out{ background:#fbe0e0; color:#a3231b; }
+  .inv-table.is-arts tbody tr.is-selected .inv-exist.is-low{ background:#fdf1d6; color:#8a6a12; }
+  .inv-table.is-arts tbody tr.is-selected .inv-exist.is-over{ background:#e6efff; color:#1d4ed8; }
+  .inv-table.is-arts tbody tr.is-selected .inv-exist.is-serv{ background:var(--accent-soft); color:var(--muted); }
+  body.dark .inv-table.is-arts tbody tr.is-selected .inv-exist.is-out{ background:rgba(217,45,32,.2); color:#ff8b7d; }
+  body.dark .inv-table.is-arts tbody tr.is-selected .inv-exist.is-low{ background:rgba(255,193,7,.16); color:#ffd36e; }
+  body.dark .inv-table.is-arts tbody tr.is-selected .inv-exist.is-over{ background:rgba(37,99,235,.22); color:#8fb4ff; }
+  .inv-table.is-arts tbody tr.is-selected .inv-thumb{ border-color:var(--line); }
+  .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:#fdecea; }
+  body.dark .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:rgba(226,85,74,.12); }
+}

@@ -181,13 +181,13 @@
     $('invBody').innerHTML = rows.map(function (a, i) {
       return '<tr data-id="' + a.id + '" class="' + (a.id === selectedId ? 'is-selected' : '') + (delSel[a.id] ? ' is-marked' : '') + '" style="--i:' + Math.min(i, 20) + '" tabindex="-1">' +
         (canBulk ? '<td class="inv-mv-sel"><input type="checkbox" data-sel="' + a.id + '"' + (delSel[a.id] ? ' checked' : '') + ' aria-label="Seleccionar ' + esc(a.descripcion) + '"></td>' : '') +
-        '<td class="inv-cell-art"><div class="inv-art-line">' +
+        '<td class="inv-cell-art a-art"><div class="inv-art-line">' +
           (a.foto ? '<img class="inv-thumb" src="' + esc(a.foto) + '" alt="" loading="lazy">' : '<span class="inv-thumb is-empty" aria-hidden="true"></span>') +
           '<div><span class="inv-clave">' + esc(a.clave || '—') + '</span>' +
           '<strong>' + esc(a.descripcion) + '</strong></div></div></td>' +
         '<td class="c-dep"><span>' + esc(a.categoria || 'Sin categoría') + '</span></td>' +
-        '<td class="num">' + existCell(a) + '</td>' +
-        '<td class="num inv-price">' + mxn.format(a.precio_1) + (a.promo_pct > 0 ? '<small class="inv-promo-tag">−' + I.round2(a.promo_pct) + ' %</small>' : '') + '</td>' +
+        '<td class="num a-exist">' + existCell(a) + '</td>' +
+        '<td class="num inv-price a-price">' + mxn.format(a.precio_1) + (a.promo_pct > 0 ? '<small class="inv-promo-tag">−' + I.round2(a.promo_pct) + ' %</small>' : '') + '</td>' +
       '</tr>';
     }).join('');
     var empty = $('invEmpty');
