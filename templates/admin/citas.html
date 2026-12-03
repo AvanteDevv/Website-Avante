@@ -196,13 +196,13 @@
             {{range .Citas}}
             <tr data-id="{{.ID}}" data-status="{{.Status}}" data-date="{{.Date.Format "2006-01-02"}}" data-time="{{.Time}}" data-nombre="{{.Nombre}} {{.Apellido}}" data-celular="{{.Celular}}" data-cuestionario="{{.Cuestionario}}" data-cancel-reason="{{.CancelReason}}" data-origen="{{.Origen}}">
               <td>{{.ID}}</td>
-              <td class="cita-cliente">{{with .PrimerNombre}}{{.}}{{else}}—{{end}}</td>
-              <td class="cita-cliente">{{with .SegundoNombre}}{{.}}{{else}}—{{end}}</td>
-              <td class="cita-cliente">{{with .PrimerApellido}}{{.}}{{else}}—{{end}}</td>
-              <td class="cita-cliente">{{with .SegundoApellido}}{{.}}{{else}}—{{end}}</td>
+              <td class="cita-cliente{{if not .PrimerNombre}} is-empty{{end}}">{{with .PrimerNombre}}{{.}}{{else}}—{{end}}</td>
+              <td class="cita-cliente{{if not .SegundoNombre}} is-empty{{end}}">{{with .SegundoNombre}}{{.}}{{else}}—{{end}}</td>
+              <td class="cita-cliente{{if not .PrimerApellido}} is-empty{{end}}">{{with .PrimerApellido}}{{.}}{{else}}—{{end}}</td>
+              <td class="cita-cliente{{if not .SegundoApellido}} is-empty{{end}}">{{with .SegundoApellido}}{{.}}{{else}}—{{end}}</td>
               <td>{{.Celular}}</td>
-              <td>{{if .Correo}}{{.Correo}}{{else}}—{{end}}</td>
-              <td>{{if .FechaNacimiento}}{{.FechaNacimiento}}{{else}}—{{end}}</td>
+              <td{{if not .Correo}} class="is-empty"{{end}}>{{if .Correo}}{{.Correo}}{{else}}—{{end}}</td>
+              <td{{if not .FechaNacimiento}} class="is-empty"{{end}}>{{if .FechaNacimiento}}{{.FechaNacimiento}}{{else}}—{{end}}</td>
               <td class="cita-dia">{{fechaEs .Date}}</td>
               <td>{{.Time}}</td>
               <td>{{if eq .Status "verificada"}}{{if eq .Origen "recepcion"}}<span class="admin-badge verificada recepcion" title="La agendó recepción desde el panel">Por recepción</span>{{else}}<span class="admin-badge verificada" title="El cliente hizo la cita él solo desde la página web">Por la web</span>{{end}}{{else}}{{if eq .Origen "recepcion"}}<span class="admin-badge verificada recepcion cita-origen-badge" title="La agendó recepción desde el panel">Por recepción</span>{{else}}<span class="admin-badge verificada cita-origen-badge" title="El cliente hizo la cita él solo desde la página web">Por la web</span>{{end}}<span class="admin-badge {{.Status}}"{{if .CancelReason}} title="Motivo: {{.CancelReason}}"{{end}}>{{if eq .Status "asistio"}}Asistió{{else if eq .Status "no_asistio"}}No asistió{{else if eq .Status "cancelada"}}Cancelada{{else if eq .Status "pendiente"}}Pendiente{{else}}{{.Status}}{{end}}</span>{{end}}</td>
