@@ -1119,3 +1119,72 @@ body.dark .ce-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
 .cf-bar{ row-gap:18px; }
 .cf-tipos-head{ margin:-4px 0 14px; }
 @media (max-width:900px){ .cf-tipos-head{ margin:-2px 0 10px; } }
+
+/* =========================================================
+   CELULAR — Citas (admin): orden y espaciado
+   (misma lógica que optometría / inventario)
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+
+  .admin-header{ flex-direction:column; align-items:stretch; gap:18px; margin-bottom:24px; }
+  .admin-header .ce-export-btn{ width:100%; justify-content:center; min-height:46px; }
+
+  /* Círculos de totales: tres por fila */
+  .admin-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); justify-items:center; gap:14px 10px; margin-bottom:26px; }
+  .admin-stats .stat-card-wrap{ width:100%; max-width:104px; }
+  .cf-tipos-head{ flex-direction:column; gap:4px; margin:0 0 12px; }
+
+  /* Encabezado del panel: título + iconos arriba, "Crear cita" a lo ancho */
+  .admin-panel-head--stacked{ gap:16px; padding:20px 18px 18px; }
+  .admin-panel-head-row:first-child{ flex-wrap:wrap; gap:12px; }
+  .admin-panel-head-row:first-child h2{ flex:1; min-width:0; }
+  .admin-panel-head-row:first-child .admin-panel-head-actions{ display:contents; }
+  .admin-panel-head-row:first-child #crearCitaBtn{ order:3; flex:1 0 100%; min-height:46px; justify-content:center; }
+  .view-switch.view-switch--3{ width:100%; grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .view-switch--3 .view-switch-btn{ min-height:40px; padding:9px 6px; min-width:0; }
+  .view-switch--3 .view-switch-btn svg{ flex-shrink:0; }
+  .admin-panel-head-row:last-child .search-box-inner{ padding:12px 14px; }
+  .admin-panel-head-row:last-child .search-box-inner input{ font-size:16px; } /* iOS hace zoom si es menor a 16px */
+
+  /* Tabla → una tarjeta por cita:
+     Nombre completo ................................ ⋯
+     jueves 3 de diciembre de 2026 · 10:30
+     teléfono / correo
+     Nac. … · Agendada el …
+     [estado] ..................................... #5001 */
+  .admin-table-wrap{ overflow:visible; }
+  table.admin-table{ min-width:0; }
+  .admin-table thead{ display:none; }
+  .admin-table, .admin-table tbody{ display:block; }
+  .admin-table tbody tr{
+    position:relative; display:flex; flex-wrap:wrap; align-items:center; column-gap:5px; row-gap:6px;
+    padding:16px 60px 16px 18px; border-bottom:1px solid var(--line);
+  }
+  .admin-table tbody tr:last-child{ border-bottom:none; }
+  .admin-table tbody tr:hover td{ background:none; }
+  .admin-table tbody td{ display:block; padding:0 !important; border:none !important; white-space:normal; min-width:0; font-size:13px; }
+  .admin-table tbody td.is-empty{ display:none; }
+  /* nombre (4 celdas en una línea) */
+  .admin-table tbody td.cita-cliente{ order:1; font-size:14.5px; font-weight:700; }
+  /* salto de línea después del nombre */
+  .admin-table tbody tr::before{ content:''; order:2; flex-basis:100%; height:0; }
+  .admin-table tbody td:nth-child(9){ order:3; font-weight:600; }
+  .admin-table tbody td:nth-child(10){ order:3; font-weight:600; }
+  .admin-table tbody td:nth-child(10)::before{ content:'· '; }
+  .admin-table tbody td:nth-child(6){ order:4; flex-basis:100%; color:var(--muted); }
+  .admin-table tbody td:nth-child(7){ order:5; flex-basis:100%; color:var(--muted); overflow:hidden; text-overflow:ellipsis; }
+  .admin-table tbody td:nth-child(8){ order:6; flex-basis:100%; font-size:12px; color:var(--muted); }
+  .admin-table tbody td:nth-child(8)::before{ content:'Nac. '; font-weight:600; }
+  .admin-table tbody td:nth-child(12){ order:6; flex-basis:100%; font-size:12px; color:var(--muted); }
+  .admin-table tbody td:nth-child(12)::before{ content:'Agendada el '; font-weight:600; }
+  .admin-table tbody td:nth-child(11){ order:7; flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .admin-table tbody td:nth-child(1){ position:absolute; right:18px; bottom:18px; font-size:12px; font-weight:700; color:var(--muted); }
+  .admin-table tbody td:nth-child(1)::before{ content:'#'; }
+  .admin-table tbody td:nth-child(13){ position:absolute; top:12px; right:14px; }
+  .admin-table .row-menu-btn{ width:38px; height:38px; }
+
+  .admin-panel-foot{ grid-template-columns:1fr; justify-items:center; gap:12px; padding:18px; text-align:center; }
+  .admin-panel-foot-count{ justify-self:center; }
+  .admin-panel-foot-spacer{ display:none; }
+}

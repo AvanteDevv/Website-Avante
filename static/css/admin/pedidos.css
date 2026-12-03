@@ -454,3 +454,73 @@ body.dark .origen-badge.is-ecommerce{ background:rgba(59,130,246,.2); color:#93c
 .entrega-info.is-domicilio{ color:#b45309; }
 .entrega-info small{ font-size:11px; font-weight:500; color:var(--grey); max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 body.dark .entrega-info.is-domicilio{ color:#fbbf24; }
+
+/* =========================================================
+   CELULAR — orden y espaciado del panel de administración
+   (misma lógica que optometría / inventario)
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+
+  /* Encabezado: el botón principal a todo lo ancho */
+  .cuenta-header{ margin-bottom:24px; }
+  .admin-header-row{ gap:18px; }
+  .admin-header-row > .btn, .admin-header-row > a.btn{ width:100%; justify-content:center; min-height:46px; }
+  .admin-header-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+  .admin-header-actions .btn{ justify-content:center; min-height:46px; padding-left:10px; padding-right:10px; }
+
+  /* Círculos de totales: tres por fila, centrados */
+  .admin-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); justify-items:center; gap:14px 10px; margin-bottom:26px; }
+  .admin-stats .stat-card-wrap{ width:100%; max-width:104px; }
+
+  /* Panel: encabezado, buscador a lo ancho y filtros */
+  .panel-head{ padding:20px 18px 16px; gap:12px; }
+  .panel-head > div:first-child{ min-width:0; flex:1; }
+  .panel-toolbar{ flex-direction:column; align-items:stretch; gap:14px; padding:18px; }
+  .panel-toolbar .search-box{ max-width:none; min-width:0; width:100%; flex:none; }
+  .panel-toolbar .search-box-inner{ padding:12px 14px; }
+  .panel-toolbar .search-box-inner input{ font-size:16px; } /* iOS hace zoom si es menor a 16px */
+  .panel-toolbar .filter-pills{ gap:8px; }
+  .panel-toolbar .filter-pill{ padding:9px 14px; }
+
+  /* Tablas → filas tipo tarjeta (cada página acomoda sus celdas) */
+  table.users-table{ min-width:0; }
+  .users-table thead{ display:none; }
+  .users-table, .users-table tbody{ display:block; }
+  .users-table tbody tr{
+    display:grid; column-gap:12px; row-gap:8px; align-items:center;
+    padding:16px 18px; border-bottom:1px solid var(--line);
+  }
+  .users-table tbody tr:last-child{ border-bottom:none; }
+  .users-table tbody td{ display:block; padding:0 !important; border:none !important; min-width:0; white-space:normal; }
+  .users-table tbody tr.table-divider{ display:block; padding:0; }
+  .users-table tbody tr.table-divider td{ padding:10px 18px !important; }
+  .users-table tbody tr > td[colspan]{ grid-column:1 / -1; }
+  .users-table .row-menu-btn{ width:38px; height:38px; }
+  .users-table td.m-dim{ font-size:12.5px; color:var(--grey); }
+
+  /* Pie: "Mostrando…" arriba y la paginación centrada abajo */
+  .panel-foot{ grid-template-columns:1fr; justify-items:center; gap:12px; padding:18px; text-align:center; }
+  .panel-foot-count{ justify-self:center; }
+  .panel-foot-spacer{ display:none; }
+}
+
+@media (max-width:620px){
+  /* Pedidos: #código ................................ ⋯
+     cliente
+     [origen · entrega] ....................... $total
+     [estado] .................................. fecha */
+  .panel-toolbar .origen-filters{ margin-top:-4px; }
+  #pedidosTable tbody tr:not(:has(> .p-none)){
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"code act" "cli act" "orig total" "est fecha";
+  }
+  #pedidosTable td.p-code{ grid-area:code; font-weight:800; font-size:14.5px; }
+  #pedidosTable td.p-cli{ grid-area:cli; font-size:13.5px; margin-top:-4px; }
+  #pedidosTable td.p-orig{ grid-area:orig; }
+  #pedidosTable td.p-total{ grid-area:total; justify-self:end; font-weight:800; font-size:14.5px; }
+  #pedidosTable td.p-est{ grid-area:est; }
+  #pedidosTable td.p-fecha{ grid-area:fecha; justify-self:end; font-size:12px; color:var(--grey); }
+  #pedidosTable td.p-act{ grid-area:act; justify-self:end; align-self:start; }
+  #pedidosTable tbody tr:has(> .p-none){ display:block; }
+}

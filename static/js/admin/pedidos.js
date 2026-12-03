@@ -137,7 +137,7 @@ function renderTable(){
   const pageItems = filtered.slice(start, start + PAGE_SIZE);
 
   if(!pageItems.length){
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:40px; color:var(--grey);">No hay pedidos que coincidan.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="p-none" style="text-align:center; padding:40px; color:var(--grey);">No hay pedidos que coincidan.</td></tr>`;
   } else {
     tbody.innerHTML = pageItems.map(o => {
       const st = statusByKey(o.status);
@@ -153,13 +153,13 @@ function renderTable(){
 
       return `
         <tr>
-          <td>${o.orderCode}</td>
-          <td>${o.customerName || 'Cliente sin nombre'}</td>
-          <td>${origenBadge(o.origen)}${entregaInfo(o)}</td>
-          <td>${money(o.total)}</td>
-          <td><span class="estado-badge" style="--badge-color:${color}">${label}</span></td>
-          <td>${fecha(o.createdAt)}</td>
-          <td>
+          <td class="p-code">${o.orderCode}</td>
+          <td class="p-cli">${o.customerName || 'Cliente sin nombre'}</td>
+          <td class="p-orig">${origenBadge(o.origen)}${entregaInfo(o)}</td>
+          <td class="p-total">${money(o.total)}</td>
+          <td class="p-est"><span class="estado-badge" style="--badge-color:${color}">${label}</span></td>
+          <td class="p-fecha">${fecha(o.createdAt)}</td>
+          <td class="p-act">
             <div class="row-menu" data-menu-id="${o.id}">
               <button type="button" class="row-menu-btn" data-action="toggle-menu" data-id="${o.id}" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false">
                 <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>

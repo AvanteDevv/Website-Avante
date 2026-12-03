@@ -60,13 +60,13 @@
     }
     body.innerHTML = list.map(function (v, i) {
       return '<tr data-id="' + v.id + '" style="--i:' + i + '">' +
-        '<td><div class="vac-cell-title"><b>' + esc(v.titulo) + '</b><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' + esc(v.sucursal_label) + '</small></div></td>' +
-        '<td><div class="vac-tags">' + (v.tipos_labels || []).map(function (t) { return '<span class="vac-tag">' + esc(t) + '</span>'; }).join('') + '</div></td>' +
-        '<td class="vac-pay">' + esc(v.salario_texto) + '</td>' +
-        '<td>' + esc(v.horario_label) + (v.horario_texto ? '<small class="vac-sub">' + esc(v.horario_texto) + '</small>' : '') + '</td>' +
-        '<td><button type="button" class="vac-toggle' + (v.publicada ? ' is-on' : '') + '" data-pub aria-pressed="' + v.publicada + '" title="' + (v.publicada ? 'Pausar' : 'Publicar') + '"><i></i><span>' + (v.publicada ? 'Sí' : 'Pausada') + '</span></button></td>' +
-        '<td>' + fecha(v.created_at) + '</td>' +
-        '<td><div class="row-menu">' +
+        '<td class="v-title"><div class="vac-cell-title"><b>' + esc(v.titulo) + '</b><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' + esc(v.sucursal_label) + '</small></div></td>' +
+        '<td class="v-tags"><div class="vac-tags">' + (v.tipos_labels || []).map(function (t) { return '<span class="vac-tag">' + esc(t) + '</span>'; }).join('') + '</div></td>' +
+        '<td class="vac-pay v-pay">' + esc(v.salario_texto) + '</td>' +
+        '<td class="v-hor">' + esc(v.horario_label) + (v.horario_texto ? '<small class="vac-sub">' + esc(v.horario_texto) + '</small>' : '') + '</td>' +
+        '<td class="v-pub"><button type="button" class="vac-toggle' + (v.publicada ? ' is-on' : '') + '" data-pub aria-pressed="' + v.publicada + '" title="' + (v.publicada ? 'Pausar' : 'Publicar') + '"><i></i><span>' + (v.publicada ? 'Sí' : 'Pausada') + '</span></button></td>' +
+        '<td class="v-fecha">' + fecha(v.created_at) + '</td>' +
+        '<td class="v-act"><div class="row-menu">' +
           '<button type="button" class="row-menu-btn" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
           '<div class="row-menu-dropdown">' +
             '<button type="button" class="row-menu-item" data-act="editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>' +
