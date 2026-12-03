@@ -373,24 +373,56 @@ body.dark .chat-messages{ background:rgba(255,255,255,.02); }
   .chat-app.show-thread{ animation:none; }
 }
 
-/* Celular — Orden de Comunicación
-   · Pestañas a todo el ancho (no a la derecha como los botones del encabezado).
-   · Avisos: título a la izquierda y "Marcar todos" a la derecha;
-     filtros abajo como control segmentado a todo el ancho. */
-@media (max-width:720px){
-  .cuenta-main.com-page .cuenta-header > .com-tabs{ align-self:stretch; }
-  #comViewAvisos .panel-head{
-    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
-    grid-template-areas:"title read" "pills pills"; gap:14px 10px;
-  }
-  #comViewAvisos .panel-head > div:first-child{ grid-area:title; min-width:0; }
-  #comViewAvisos .avisos-head-actions{ display:contents; }
-  #comViewAvisos .avisos-readall{ grid-area:read; padding:8px 12px; }
-  #comViewAvisos #avisosFilters{
-    grid-area:pills; display:grid; grid-template-columns:1fr 1fr; gap:4px;
-    padding:4px; border-radius:100px; background:var(--blue-50);
-  }
-  body.dark #comViewAvisos #avisosFilters{ background:rgba(255,255,255,.05); }
-  #comViewAvisos #avisosFilters .filter-pill{ justify-content:center; text-align:center; }
-  #comViewAvisos #avisosFilters .filter-pill:not(.active){ border-color:transparent; background:transparent; }
+/* El último aviso sigue la curva del panel (fondo de "sin leer") */
+.avisos-list > .aviso-item:last-child{ border-radius:0 0 calc(var(--radius-lg) - 1.5px) calc(var(--radius-lg) - 1.5px); }
+
+/* =========================================================
+   CELULAR — orden y espaciado (misma lógica que Comunicación
+   de optometría)
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+
+  /* Pestañas: tres partes iguales a todo lo ancho */
+  .com-page .cuenta-header{ gap:16px; margin-bottom:24px; }
+  .com-page .cuenta-header > div:first-child{ width:100%; }
+  .com-tabs{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; width:100%; }
+  .com-tab{ justify-content:center; min-height:44px; padding:0 8px; font-size:12.5px; white-space:nowrap; }
+  .com-tab-badge{ flex-shrink:0; }
+
+  /* ---------- Avisos ---------- */
+  #comViewAvisos .panel-head{ flex-direction:column; align-items:stretch; gap:16px; padding:20px 18px 18px; }
+  .avisos-head-actions{ display:flex; flex-direction:column; align-items:stretch; gap:12px; width:100%; }
+  .avisos-head-actions .filter-pills{ display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-wrap:nowrap; }
+  .avisos-head-actions .filter-pill{ min-height:42px; justify-content:center; text-align:center; }
+  .avisos-readall{ justify-content:center; min-height:42px; font-size:12px; }
+  .avisos-empty{ padding:48px 24px 56px; }
+
+  .aviso-item{ padding:18px; gap:14px; }
+  .com-tab{ letter-spacing:-.01em; }
+  .aviso-top{ flex-direction:column; align-items:flex-start; gap:4px; }
+  .aviso-title{ font-size:15px; }
+  .aviso-body{ margin-top:10px; font-size:14px; }
+  .aviso-actions{ margin-top:14px; }
+  .aviso-mark{ width:100%; justify-content:center; min-height:42px; font-size:12px; }
+
+  /* ---------- Chats / Grupos ---------- */
+  .chat-app{ height:calc(100dvh - 230px); min-height:440px; }
+  .chat-side-head{ padding:18px 16px 16px; gap:14px; }
+  .chat-side-head .search-box-inner{ padding:12px 14px; }
+  .chat-side-head .search-box-inner input{ font-size:16px; } /* iOS hace zoom si es menor a 16px */
+  .chat-subtabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .chat-subtabs[hidden]{ display:none; }
+  .chat-subtabs .filter-pill{ min-height:40px; justify-content:center; text-align:center; font-size:12px; }
+  .chat-list{ padding:8px; }
+  .chat-item{ padding:12px 10px; gap:12px; }
+  .chat-avatar{ width:44px; height:44px; }
+  .chat-item-name{ font-size:14.5px; }
+  .chat-item-preview{ font-size:12.5px; }
+  .chat-item-bottom{ margin-top:4px; }
+  .chat-list-empty{ padding:44px 20px; font-size:13px; }
+  .chat-thread-head{ padding:12px 14px; gap:12px; }
+  .chat-back{ width:38px; height:38px; }
+  .chat-composer textarea{ font-size:16px; }
+  .chat-send{ width:44px; height:44px; }
 }
