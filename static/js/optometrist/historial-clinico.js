@@ -442,7 +442,14 @@
     inkEl.style.width = act.offsetWidth + 'px';
     inkEl.style.transform = 'translateX(' + act.offsetLeft + 'px)';
   }
-  window.addEventListener('resize', function(){ if (modal.classList.contains('open')) moveInk(); });
+  window.addEventListener('resize', function(){ if (modal.classList.contains('open')){ moveInk(); tabsEdges(); } });
+  // Avisa si hay más pestañas a los lados (en celular se deslizan)
+  function tabsEdges(){
+    var max = tabsEl.scrollWidth - tabsEl.clientWidth;
+    tabsEl.classList.toggle('has-more-l', max > 2 && tabsEl.scrollLeft > 2);
+    tabsEl.classList.toggle('has-more-r', max > 2 && tabsEl.scrollLeft < max - 2);
+  }
+  tabsEl.addEventListener('scroll', tabsEdges, { passive: true });
 
   function setTab(tab){
     var prev = tabsEl.querySelector('.pf-tab.active');
@@ -458,6 +465,13 @@
     });
     if (!prev) tabsEl.classList.remove('is-ready');
     moveInk();
+    // En celular las pestañas se deslizan: la elegida queda a la vista
+    var actTab = tabsEl.querySelector('.pf-tab.active');
+    if (actTab && tabsEl.scrollWidth > tabsEl.clientWidth){
+      var left = actTab.offsetLeft - (tabsEl.clientWidth - actTab.offsetWidth) / 2;
+      try { tabsEl.scrollTo({ left: Math.max(0, left), behavior: prev ? 'smooth' : 'auto' }); } catch (x){ tabsEl.scrollLeft = left; }
+    }
+    tabsEdges();
     requestAnimationFrame(function(){ tabsEl.classList.add('is-ready'); });
     if (window.AvSelect) AvSelect.closeAll();
     hideTip();
@@ -488,6 +502,7 @@
     paneGrad.innerHTML = paneExams.innerHTML = paneCompare.innerHTML = '';
     if (paneDocs) paneDocs.innerHTML = '';
     anteForm.reset();
+    if (anteNotas) anteNotas.innerHTML = '';
     anteMeta.textContent = '';
     openModal();
     setTab('grad');
@@ -1017,11 +1032,70 @@
       if (el.type === 'checkbox') el.checked = !!a[el.name];
       else el.value = a[el.name] || '';
     });
+    anteNotas.innerHTML = a.notas_html ? cleanRich(a.notas_html) : escapeHTML(a.notas || '').replace(/\n/g, '<br>');
     anteMetaText(file.antecedentes);
     // Si tiene algo capturado, se avisa en la pestaña
     var has = Object.keys(a).some(function(k){ return a[k]; });
     modal.querySelector('.pf-tab[data-tab="ante"]').classList.toggle('has-dot', has);
   }
+  /* Notas con formato (el mismo editor que las notas de Clarito+):
+     solo negritas, cursivas, subrayado, listas y resaltado. */
+  var anteNotas = document.getElementById('anteNotas');
+  var RICH_OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, UL: 1, OL: 1, LI: 1, P: 1, BR: 1, DIV: 1, SPAN: 1, MARK: 1 };
+  var RICH_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, SVG: 1, MATH: 1, TEMPLATE: 1 };
+  function cleanRich(html){
+    var doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    var root = doc.body.firstChild;
+    (function walk(n){
+      Array.prototype.slice.call(n.childNodes).forEach(function(c){
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1 || RICH_DROP[c.tagName]){ c.remove(); return; }
+        walk(c);
+        if (!RICH_OK[c.tagName]){ while (c.firstChild) n.insertBefore(c.firstChild, c); c.remove(); return; }
+        var bg = (c.tagName === 'SPAN' || c.tagName === 'MARK') ? c.style.backgroundColor : '';
+        Array.prototype.slice.call(c.attributes).forEach(function(at){ c.removeAttribute(at.name); });
+        if (bg && /^(rgba?\([\d\s.,%]+\)|#[0-9a-f]{3,8}|transparent)$/i.test(bg)) c.style.backgroundColor = bg;
+      });
+    })(root);
+    return root ? root.innerHTML : '';
+  }
+  var anteBar = anteForm.querySelector('.ante-rich-bar');
+  // Que no se pierda la selección al tocar la barra
+  anteBar.addEventListener('mousedown', function(e){ if (e.target.closest('[data-rcmd]')) e.preventDefault(); });
+  anteBar.addEventListener('click', function(e){
+    var rc = e.target.closest('[data-rcmd]');
+    if (!rc) return;
+    anteNotas.focus();
+    var cmd = rc.getAttribute('data-rcmd');
+    try { document.execCommand('styleWithCSS', false, cmd === 'hiliteColor'); } catch (x){}
+    if (cmd === 'hiliteColor'){
+      var cur = (document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor') || '').replace(/\s/g, '');
+      document.execCommand('hiliteColor', false, /255,241,118|fff176/i.test(cur) ? 'transparent' : rc.getAttribute('data-rval'));
+    } else document.execCommand(cmd, false, null);
+    rc.classList.remove('is-pop'); void rc.offsetWidth; rc.classList.add('is-pop');
+    syncRichState();
+  });
+  // Botones encendidos según dónde está el cursor
+  function syncRichState(){
+    ['bold', 'italic', 'underline', 'insertUnorderedList', 'insertOrderedList'].forEach(function(cmd){
+      var b = anteBar.querySelector('[data-rcmd="' + cmd + '"]');
+      var on = false;
+      try { on = document.activeElement === anteNotas && document.queryCommandState(cmd); } catch (x){}
+      if (b){ b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    });
+  }
+  document.addEventListener('selectionchange', function(){ if (modal.classList.contains('open')) syncRichState(); });
+  // Al pegar: solo texto (sin estilos raros de Word / WhatsApp)
+  anteNotas.addEventListener('paste', function(e){
+    var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    if (t == null) return;
+    e.preventDefault();
+    document.execCommand('insertText', false, t);
+  });
+  anteNotas.addEventListener('input', function(){
+    if (!anteNotas.textContent.trim() && !anteNotas.querySelector('li')) anteNotas.innerHTML = '';
+  });
+
   function anteMetaText(ante){
     if (ante && ante.updatedAt){
       anteMeta.textContent = 'Actualizado ' + fecha(ante.updatedAt) + (ante.updatedBy ? ' por ' + ante.updatedBy : '');
@@ -1038,6 +1112,9 @@
       if (el.type === 'checkbox'){ if (el.checked) data[el.name] = true; }
       else if (el.value.trim()) data[el.name] = el.value.trim();
     });
+    // Notas: texto simple (para buscar / mostrar) + el HTML con formato
+    var notasTxt = (anteNotas.innerText || '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (notasTxt){ data.notas = notasTxt; data.notas_html = cleanRich(anteNotas.innerHTML); }
     anteBtn.disabled = true;
     anteBtn.textContent = 'Guardando…';
     fetch('/api/optometrist/pacientes/antecedentes', {
