@@ -139,8 +139,17 @@
         <label>Correo electrónico
           <input type="email" id="newUserEmail" name="email" required placeholder="correo@ejemplo.com">
         </label>
-        <label>Teléfono <span class="admin-user-form-optional">(opcional)</span>
-          <input type="tel" id="newUserPhone" name="phone" placeholder="(662) 000 0000">
+        <label for="newUserPhone">Teléfono <span class="admin-user-form-optional">(opcional)</span>
+          <div class="bd-phone-row">
+            <div class="admin-role-select bd-lada" data-lada-for="newUserPhone">
+              <button type="button" class="bd-lada-btn" aria-label="Lada del teléfono" aria-haspopup="true" aria-expanded="false"><span class="bd-lada-label">+52</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+              <div class="admin-role-select-menu bd-lada-menu">
+                <button type="button" class="admin-role-option active" data-lada="+52">+52 México</button>
+                <button type="button" class="admin-role-option" data-lada="+1">+1 EE. UU. / Canadá</button>
+              </div>
+            </div>
+            <input type="tel" id="newUserPhone" name="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="6621234567">
+          </div>
         </label>
         <label>Contraseña
           <input type="password" id="newUserPassword" name="password" required minlength="8" placeholder="Mínimo 8 caracteres">
@@ -190,8 +199,17 @@
         <label>Correo electrónico
           <input type="email" id="editUserEmail" name="email" required>
         </label>
-        <label id="editUserPhoneField">Teléfono <span class="admin-user-form-optional">(opcional)</span>
-          <input type="tel" id="editUserPhone" name="phone" placeholder="(662) 000 0000">
+        <label id="editUserPhoneField" for="editUserPhone">Teléfono <span class="admin-user-form-optional">(opcional)</span>
+          <div class="bd-phone-row">
+            <div class="admin-role-select bd-lada" data-lada-for="editUserPhone">
+              <button type="button" class="bd-lada-btn" aria-label="Lada del teléfono" aria-haspopup="true" aria-expanded="false"><span class="bd-lada-label">+52</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+              <div class="admin-role-select-menu bd-lada-menu">
+                <button type="button" class="admin-role-option active" data-lada="+52">+52 México</button>
+                <button type="button" class="admin-role-option" data-lada="+1">+1 EE. UU. / Canadá</button>
+              </div>
+            </div>
+            <input type="tel" id="editUserPhone" name="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="6621234567">
+          </div>
         </label>
         <label>Nueva contraseña <span class="admin-user-form-optional">(déjala en blanco para no cambiarla)</span>
           <input type="password" id="editUserPassword" name="password" minlength="8" placeholder="Mínimo 8 caracteres">

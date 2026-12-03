@@ -398,6 +398,24 @@ body.dark .role-badge.employee{ background:#1f7a3d; color:var(--on-accent); }
 .admin-role-option.active{ color:var(--blue-600); font-weight:700; }
 .admin-role-option[data-disabled="true"]{ color:var(--grey); cursor:default; }
 .admin-role-option[data-disabled="true"]:hover{ background:none; }
+
+/* ---------- Teléfono con lada (+52 / +1) ---------- */
+.bd-phone-row{ display:flex; gap:8px; align-items:stretch; }
+.bd-phone-row input{ flex:1; min-width:0; }
+.bd-lada{ flex-shrink:0; }
+.bd-lada-btn{
+  height:100%; display:flex; align-items:center; gap:6px;
+  padding:0 12px; border-radius:12px; border:1.5px solid var(--line);
+  background:var(--blue-50); color:var(--blue-600);
+  font-family:var(--sans); font-weight:700; font-size:13px; cursor:pointer;
+  transition:border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.bd-lada-btn:hover{ border-color:var(--blue-300); }
+.bd-lada-btn svg{ width:12px; height:12px; flex-shrink:0; transition:transform .3s var(--ease); }
+.bd-lada.is-open .bd-lada-btn{ border-color:var(--blue-600); box-shadow:0 0 0 4px var(--blue-50); }
+.bd-lada.is-open .bd-lada-btn svg{ transform:rotate(180deg); }
+.bd-lada .bd-lada-menu{ width:190px; right:auto; }
+body.dark .bd-lada-btn{ background:rgba(255,255,255,.06); color:#aab2ff; }
 .admin-role-divider{ height:1px; background:var(--line); margin:6px 4px; }
 .admin-role-soon{
   font-size:9.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase;

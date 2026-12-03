@@ -1,3 +1,74 @@
+/* ---------- Teléfono con lada (+52 México / +1 EE. UU. y Canadá) ----------
+   Se guarda junto: "+52" + los 10 dígitos (igual que el registro y Citas). */
+var BdPhone = (function () {
+  function wrapOf(inputId) { return document.querySelector('.bd-lada[data-lada-for="' + inputId + '"]'); }
+  function setLada(wrap, lada) {
+    if (!wrap) return;
+    wrap.dataset.lada = lada;
+    wrap.querySelector('.bd-lada-label').textContent = lada;
+    wrap.querySelectorAll('.admin-role-option').forEach(function (o) { o.classList.toggle('active', o.dataset.lada === lada); });
+  }
+  function close(wrap) { wrap.classList.remove('is-open'); wrap.querySelector('.bd-lada-btn').setAttribute('aria-expanded', 'false'); }
+  document.querySelectorAll('.bd-lada').forEach(function (wrap) {
+    var btn = wrap.querySelector('.bd-lada-btn');
+    var input = document.getElementById(wrap.dataset.ladaFor);
+    setLada(wrap, '+52');
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var open = !wrap.classList.contains('is-open');
+      document.querySelectorAll('.bd-lada.is-open').forEach(close);
+      wrap.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    wrap.querySelector('.bd-lada-menu').addEventListener('click', function (e) {
+      var opt = e.target.closest('.admin-role-option');
+      if (!opt) return;
+      e.preventDefault(); e.stopPropagation();
+      setLada(wrap, opt.dataset.lada);
+      close(wrap);
+      if (input) input.focus();
+    });
+    // Solo números, máximo 10
+    if (input) input.addEventListener('input', function () {
+      var d = input.value.replace(/\D/g, '').slice(0, 10);
+      if (d !== input.value) input.value = d;
+    });
+  });
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('.bd-lada.is-open').forEach(function (w) { if (!w.contains(e.target)) close(w); });
+  });
+  return {
+    // "" si no escribió nada; si no, la lada + los 10 dígitos
+    get: function (inputId) {
+      var input = document.getElementById(inputId);
+      if (!input) return '';
+      var d = input.value.replace(/\D/g, '');
+      if (!d) return '';
+      var w = wrapOf(inputId);
+      return ((w && w.dataset.lada) || '+52') + d;
+    },
+    // true si está vacío o tiene exactamente 10 dígitos
+    valid: function (inputId) {
+      var input = document.getElementById(inputId);
+      if (!input) return true;
+      var d = input.value.replace(/\D/g, '');
+      return !d || d.length === 10;
+    },
+    // Acomoda un teléfono guardado ("+526621234567", "6621234567", "+1…")
+    set: function (inputId, phone) {
+      var input = document.getElementById(inputId);
+      if (!input) return;
+      var raw = String(phone || '').trim();
+      var d = raw.replace(/\D/g, '');
+      var lada = '+52';
+      if (/^\+1(?!\d{11})/.test(raw) || (d.length === 11 && d.charAt(0) === '1')) { lada = '+1'; d = d.slice(1); }
+      else if (d.length === 12 && d.slice(0, 2) === '52') d = d.slice(2);
+      input.value = d.slice(-10);
+      setLada(wrapOf(inputId), lada);
+    }
+  };
+})();
+
 /* =========================================================
    BASE DE DATOS y TRABAJADORES (admin) — buscador + filtro
    (por rol o por sucursal) con paginación de la tabla, menú de
@@ -266,7 +337,7 @@
         document.getElementById('editUserRole').value = d.role;
         document.getElementById('editUserName').value = d.name;
         document.getElementById('editUserEmail').value = d.email;
-        if (document.getElementById('editUserPhone')) document.getElementById('editUserPhone').value = d.phone;
+        BdPhone.set('editUserPhone', d.phone);
         document.getElementById('editUserPassword').value = '';
         if (document.getElementById('editUserRoleLabel')) document.getElementById('editUserRoleLabel').value = roleLabelOf(d.role);
         if (window.setEditUserSucursal) window.setEditUserSucursal(d.sucursal || 'hermosillo');
@@ -284,10 +355,15 @@
       if (editSubmit) editSubmit.disabled = true;
 
       var id = document.getElementById('editUserId').value;
+      if (!BdPhone.valid('editUserPhone')) {
+        if (editError) editError.textContent = 'El teléfono debe tener 10 dígitos.';
+        if (editSubmit) editSubmit.disabled = false;
+        return;
+      }
       var payload = {
         name: document.getElementById('editUserName').value.trim(),
         email: document.getElementById('editUserEmail').value.trim(),
-        phone: document.getElementById('editUserPhone') ? document.getElementById('editUserPhone').value.trim() : '',
+        phone: BdPhone.get('editUserPhone'),
         password: document.getElementById('editUserPassword').value,
         role: document.getElementById('editUserRole').value
       };
@@ -331,6 +407,7 @@
   function openModal() {
     if (errorEl) errorEl.textContent = '';
     form.reset();
+    BdPhone.set('newUserPhone', '');
     var defRole = (document.getElementById('newUserRoleSelect') || {}).dataset;
     window.setNewUserRole && window.setNewUserRole((defRole && defRole.default) || 'cliente');
     window.setNewUserSucursal && window.setNewUserSucursal('hermosillo');
@@ -363,10 +440,15 @@
       return;
     }
 
+    if (!BdPhone.valid('newUserPhone')) {
+      if (errorEl) errorEl.textContent = 'El teléfono debe tener 10 dígitos.';
+      return;
+    }
+
     var payload = {
       name: (firstName + ' ' + lastName).trim(),
       email: document.getElementById('newUserEmail').value.trim(),
-      phone: document.getElementById('newUserPhone') ? document.getElementById('newUserPhone').value.trim() : '',
+      phone: BdPhone.get('newUserPhone'),
       password: document.getElementById('newUserPassword').value,
       role: role
     };
