@@ -1433,3 +1433,12 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   #invAjustes #ajPager{ margin:22px 0 8px; }
   #invAjustes #ajPager .inv-pager-btn{ width:38px; height:38px; }
 }
+/* -- Categorías (móvil): más aire entre buscador, nueva categoría, comisión/agregar y tipos de armazón -- */
+@media (max-width:720px){
+  #invCategorias .admin-header{ margin-bottom:22px; }
+  #invCategorias .inv-cat-solo .inv-panel-head{ row-gap:16px; margin-bottom:20px; }
+  #invCategorias .inv-cat-form{ row-gap:14px; column-gap:10px; margin-bottom:22px; }
+  #invCategorias .inv-cat-form input, #invCategorias .inv-cat-form .inv-add-btn{ min-height:46px; }
+  #invCategorias .inv-tipo-note{ margin:0 2px 18px; line-height:1.55; }
+  #invCategorias .inv-cat-solo + .inv-cat-solo{ margin-top:28px; }
+}
