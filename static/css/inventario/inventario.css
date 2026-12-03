@@ -1377,3 +1377,59 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   #invMovimientos .inv-pager{ margin:22px 0 8px; }
   #invMovimientos .inv-pager-btn{ width:38px; height:38px; }
 }
+/* -- Ajustes: paginación de "Consultar ajustes" y etiqueta de artículos solo en móvil -- */
+#ajPager{ margin-top:18px; }
+.inv-table.is-ajustes .a-lbl{ display:none; }
+@media (max-width:720px){
+  /* Más aire entre bloques en las tres pestañas */
+  #invAjustes .admin-header{ margin-bottom:22px; }
+  #invAjustes .inv-mode-switch{ margin-bottom:26px; }
+  #invAjustes #paneNuevo .inv-count-tools{ gap:16px; margin-bottom:22px; }
+  #invAjustes #paneNuevo .inv-bulk{ row-gap:12px; }
+  #invAjustes #paneNuevo .inv-sel-bar{ margin:6px 2px 14px; }
+  #invAjustes #paneNuevo .inv-sel-bar:has(> .inv-caption:empty):has(> .inv-sel-quick[hidden]){ display:none; }
+  #invAjustes #paneNuevo .inv-count-foot{ margin-top:22px; row-gap:14px; }
+  #invAjustes .scn-hero{ margin-bottom:26px; }
+  #invAjustes .scn-start-form{ gap:22px; }
+  #invAjustes .scn-begin{ margin-top:4px; padding-top:14px; padding-bottom:14px; }
+
+  /* ¿Qué vas a contar?: dos opciones parejas a todo el ancho y la categoría justo abajo */
+  #invAjustes .scn-start-form .inv-hoja-field{ gap:10px; }
+  #invAjustes .scn-start-form .inv-hoja-field > span{ padding-left:4px; }
+  #invAjustes #scnAlcance{
+    align-self:stretch; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); border-radius:16px;
+  }
+  #invAjustes #scnAlcance button{ justify-content:center; text-align:center; padding:12px 8px; border-radius:12px; }
+  #invAjustes #scnAlcance .inv-seg-glow{ border-radius:12px; }
+  #invAjustes #scnDeptoRow:not([hidden]){ margin-top:-10px; }
+  #invAjustes #scnDeptoRow .inv-filter-select{ flex:1 1 100%; }
+
+  /* Consultar ajustes */
+  #invAjustes #paneConsultar .inv-period{ margin-bottom:18px; }
+  #invAjustes #ajCaption{ margin:0 4px 14px; }
+
+  /* La tabla como renglones: folio y sobrantes/faltantes arriba, tipo y artículos, fecha y usuario, comentario */
+  .inv-table.is-ajustes thead{ display:none; }
+  .inv-table.is-ajustes, .inv-table.is-ajustes tbody{ display:block; }
+  .inv-table.is-ajustes tbody tr{
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center;
+    grid-template-areas:"folio sob fal" "tipo arts arts" "fecha user user" "com com com";
+    column-gap:10px; row-gap:8px; padding:16px 14px; border-bottom:1px solid var(--line);
+  }
+  .inv-table.is-ajustes tbody tr:last-child{ border-bottom:none; }
+  .inv-table.is-ajustes tbody td{ padding:0 !important; border:none; background:none !important; text-align:left; white-space:normal; }
+  .inv-table.is-ajustes tbody tr:hover td{ background:none !important; }
+  .inv-table.is-ajustes td.a-folio{ grid-area:folio; font-size:15px; }
+  .inv-table.is-ajustes td.a-sob{ grid-area:sob; text-align:right; font-size:16px; }
+  .inv-table.is-ajustes td.a-fal{ grid-area:fal; text-align:right; font-size:16px; }
+  .inv-table.is-ajustes td.a-sob:has(> .inv-muted), .inv-table.is-ajustes td.a-fal:has(> .inv-muted){ display:none; }
+  .inv-table.is-ajustes td.a-tipo{ grid-area:tipo; }
+  .inv-table.is-ajustes td.a-arts{ grid-area:arts; text-align:right; font-size:12.5px; }
+  .inv-table.is-ajustes .a-lbl{ display:inline; }
+  .inv-table.is-ajustes td.a-fecha{ grid-area:fecha; font-size:11.5px; color:var(--muted); }
+  .inv-table.is-ajustes td.a-user{ grid-area:user; font-size:11.5px; color:var(--muted); text-align:right; }
+  .inv-table.is-ajustes td.a-com{ grid-area:com; font-size:12px; color:var(--muted); min-width:0; }
+  .inv-table.is-ajustes td.a-com:has(> .inv-muted:only-child){ display:none; }
+  #invAjustes #ajPager{ margin:22px 0 8px; }
+  #invAjustes #ajPager .inv-pager-btn{ width:38px; height:38px; }
+}

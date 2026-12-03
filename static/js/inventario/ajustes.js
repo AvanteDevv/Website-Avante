@@ -354,21 +354,41 @@
       $('ajCaption').textContent = (r[0] === r[1] ? I.fecha(r[0]) : I.fecha(r[0]) + ' – ' + I.fecha(r[1])) + ' · ' + rows.length + (rows.length === 1 ? ' ajuste' : ' ajustes');
       $('ajEmpty').hidden = rows.length > 0;
       $('ajEmpty').textContent = 'No hay ajustes en este periodo.';
-      $('ajBody').innerHTML = rows.map(function (a, i) {
-        return '<tr data-folio="' + a.folio + '" style="--i:' + Math.min(i, 20) + '">' +
-          '<td><strong>#' + a.folio + '</strong></td>' +
-          '<td>' + esc(I.fechaHora(a.fecha)) + '</td>' +
-          '<td><span class="inv-chip t-' + esc(a.tipo) + '">' + esc(TIPOS[a.tipo] || a.tipo) + '</span></td>' +
-          '<td class="num">' + I.num(a.articulos) + (a.cambiados !== a.articulos ? ' <span class="inv-muted">(' + a.cambiados + ' cambian)</span>' : '') + '</td>' +
-          '<td class="num">' + (a.sobrantes ? '<span class="inv-qty is-up">+' + I.num(a.sobrantes) + '</span>' : '<span class="inv-muted">0</span>') + '</td>' +
-          '<td class="num">' + (a.faltantes ? '<span class="inv-qty is-down">−' + I.num(a.faltantes) + '</span>' : '<span class="inv-muted">0</span>') + '</td>' +
-          '<td>' + esc(a.usuario || '—') + '</td>' +
-          '<td>' + (a.comentario ? esc(a.comentario) : '<span class="inv-muted">—</span>') + '</td>' +
-        '</tr>';
-      }).join('');
+      ajRows = rows;
+      ajPage = 1;
+      renderAjustes();
     }).catch(function (e) { $('ajCaption').textContent = e.message; })
       .finally(function () { $('ajBody').classList.remove('is-loading'); });
   }
+  /* Paginación de "Consultar ajustes": AJ_PAGE folios a la vez. */
+  var AJ_PAGE = 30, ajPage = 1, ajRows = [];
+  function renderAjustes(scroll) {
+    var pages = Math.max(1, Math.ceil(ajRows.length / AJ_PAGE));
+    if (ajPage > pages) ajPage = pages;
+    var start = (ajPage - 1) * AJ_PAGE;
+    $('ajPager').hidden = pages <= 1;
+    $('ajPgLabel').textContent = 'Página ' + ajPage + ' de ' + pages;
+    $('ajPgPrev').disabled = ajPage <= 1;
+    $('ajPgNext').disabled = ajPage >= pages;
+    $('ajBody').innerHTML = ajRows.slice(start, start + AJ_PAGE).map(function (a, i) {
+      return '<tr data-folio="' + a.folio + '" style="--i:' + Math.min(i, 20) + '">' +
+        '<td class="a-folio"><strong>#' + a.folio + '</strong></td>' +
+        '<td class="a-fecha">' + esc(I.fechaHora(a.fecha)) + '</td>' +
+        '<td class="a-tipo"><span class="inv-chip t-' + esc(a.tipo) + '">' + esc(TIPOS[a.tipo] || a.tipo) + '</span></td>' +
+        '<td class="num a-arts">' + I.num(a.articulos) + '<span class="a-lbl">' + (a.articulos === 1 ? ' artículo' : ' artículos') + '</span>' + (a.cambiados !== a.articulos ? ' <span class="inv-muted">(' + a.cambiados + ' cambian)</span>' : '') + '</td>' +
+        '<td class="num a-sob">' + (a.sobrantes ? '<span class="inv-qty is-up">+' + I.num(a.sobrantes) + '</span>' : '<span class="inv-muted">0</span>') + '</td>' +
+        '<td class="num a-fal">' + (a.faltantes ? '<span class="inv-qty is-down">−' + I.num(a.faltantes) + '</span>' : '<span class="inv-muted">0</span>') + '</td>' +
+        '<td class="a-user">' + esc(a.usuario || '—') + '</td>' +
+        '<td class="a-com">' + (a.comentario ? esc(a.comentario) : '<span class="inv-muted">—</span>') + '</td>' +
+      '</tr>';
+    }).join('');
+    if (scroll) {
+      var top = $('ajCaption').getBoundingClientRect().top + window.pageYOffset - 90;
+      if (window.pageYOffset > top) window.scrollTo({ top: top, behavior: 'smooth' });
+    }
+  }
+  $('ajPgPrev').addEventListener('click', function () { if (ajPage > 1) { ajPage--; renderAjustes(true); } });
+  $('ajPgNext').addEventListener('click', function () { ajPage++; renderAjustes(true); });
   $('ajBody').addEventListener('click', function (e) {
     var tr = e.target.closest('tr[data-folio]');
     if (tr) openDetail(Number(tr.getAttribute('data-folio')));
