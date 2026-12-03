@@ -836,8 +836,7 @@
   }
   function sheetTipo(s){
     if (s.kind !== 'garantia') return 'lab';
-    var t = String(((s.data || {}).fields || {}).tipo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return (/reparacion/.test(t) && !/garantia/.test(t)) ? 'rep' : 'gar';
+    return 'gar'; // ya no hay "reparación": toda hoja de este tipo es garantía
   }
   // Graduación de la orden (SPH / CYL / AXIS de R y L), en una línea
   function sheetRx(s){

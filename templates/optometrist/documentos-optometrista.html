@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{if eq .Doc "garantia"}}Garantía / reparación{{else}}Orden de laboratorio{{end}} — Optometría · Avante Optics</title>
+<title>{{if eq .Doc "garantia"}}Garantía{{else}}Orden de laboratorio{{end}} — Optometría · Avante Optics</title>
 <link rel="icon" type="image/png" href="/static/images/avante-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,13 +25,13 @@
   {{template "optometrist-sidebar" .}}
 
   <main class="cuenta-main">
-    {{/* Orden de laboratorio o Garantía / reparación: la lista de las
+    {{/* Orden de laboratorio o Garantía: la lista de las
          hojas llenadas y el botón para llenar una nueva (solo esa hoja). */}}
     <div class="cuenta-header admin-header-row">
       <div>
         {{if eq .Doc "garantia"}}
-        <h1>Garantía / reparación</h1>
-        <p>Las solicitudes de reparación y las garantías. Marca el tipo en cada hoja: las de GARANTÍA son las que se cuentan.</p>
+        <h1>Garantía</h1>
+        <p>Las hojas de garantía de los lentes. Elige al paciente para traer sus datos.</p>
         {{else}}
         <h1>Orden de laboratorio</h1>
         <p>Las hojas que se mandan al laboratorio. Al elegir al paciente se trae la graduación de su último examen.</p>
@@ -58,11 +58,7 @@
     <div class="ev-stats ev-stats--doc" id="docStats">
       <div class="ev-stat"><span class="ev-stat-label">Hoy</span><strong class="ev-stat-value" id="dsToday">—</strong><span class="ev-stat-sub" id="dsTodaySub"></span></div>
       <div class="ev-stat"><span class="ev-stat-label">Este mes</span><strong class="ev-stat-value" id="dsMonth">—</strong><span class="ev-stat-sub" id="dsMonthSub"></span></div>
-      {{if eq .Doc "garantia"}}
-      <div class="ev-stat ev-stat--gar"><span class="ev-stat-label">Garantías · este mes</span><strong class="ev-stat-value" id="dsGar">—</strong><span class="ev-stat-sub" id="dsGarSub"></span></div>
-      {{else}}
-      <div class="ev-stat"><span class="ev-stat-label">Total</span><strong class="ev-stat-value" id="dsTotal">—</strong><span class="ev-stat-sub">órdenes registradas</span></div>
-      {{end}}
+      <div class="ev-stat"><span class="ev-stat-label">Total</span><strong class="ev-stat-value" id="dsTotal">—</strong><span class="ev-stat-sub">{{if eq .Doc "garantia"}}garantías registradas{{else}}órdenes registradas{{end}}</span></div>
       <div class="ev-stat ev-stat--staff">
         <span class="ev-stat-label">Este mes · por optometrista</span>
         <ul class="ev-staff-list" id="dsStaff"><li class="ev-staff-empty">—</li></ul>
@@ -72,7 +68,7 @@
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>{{if eq .Doc "garantia"}}Garantías y reparaciones{{else}}Órdenes recientes{{end}}</h2>
+          <h2>{{if eq .Doc "garantia"}}Garantías recientes{{else}}Órdenes recientes{{end}}</h2>
           <p id="docCount">Cargando…</p>
         </div>
       </div>
@@ -86,16 +82,6 @@
           </div>
         </div>
         <div class="ev-filters">
-          {{if eq .Doc "garantia"}}
-          <label class="ev-select">
-            <span>Tipo</span>
-            <select id="docType" data-av-select>
-              <option value="">Todas</option>
-              <option value="garantia">Garantía</option>
-              <option value="reparacion">Reparación</option>
-            </select>
-          </label>
-          {{end}}
           <label class="ev-select">
             <span>Periodo</span>
             <select id="docPeriod" data-av-select>
@@ -119,7 +105,7 @@
               <th class="doc-col-folio">Nº</th>
               <th>Paciente</th>
               <th>Fecha</th>
-              {{if eq .Doc "garantia"}}<th>Tipo</th>{{else}}<th>Graduación</th>{{end}}
+              {{if eq .Doc "garantia"}}<th>Servicio</th>{{else}}<th>Graduación</th>{{end}}
               <th>Realizó</th>
               <th></th>
             </tr>

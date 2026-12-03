@@ -1575,7 +1575,7 @@
         selectedPatientId = editDoc.userId || 0;
         appointmentId = editDoc.appointmentId || 0;
         if (DOC){ fromExamId = editDoc.examId || 0; prefilledFor = normTxt(editDoc.patientName || '') + '|' + (editDoc.userId || 0); }
-        var what = DOC === 'garantia' ? 'garantía / reparación' : DOC === 'laboratorio' ? 'orden de laboratorio' + (editDoc.folio ? ' Nº ' + editDoc.folio : '') : 'historia clínica';
+        var what = DOC === 'garantia' ? 'garantía' : DOC === 'laboratorio' ? 'orden de laboratorio' + (editDoc.folio ? ' Nº ' + editDoc.folio : '') : 'historia clínica';
         document.title = 'Editar ' + what + ' — Optometría · Avante Optics';
         if (h1) h1.textContent = 'Editar ' + what;
         if (lead) lead.textContent = (editDoc.patientName || 'Sin nombre') + ' · hecha el ' + fmtFecha(editDoc.createdAt) + (editDoc.createdByName ? ' por ' + editDoc.createdByName : '') +

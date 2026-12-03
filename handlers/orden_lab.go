@@ -217,7 +217,6 @@ func GarantiasResumenHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"mes":             from.Format("2006-01"),
 		"total":           r.Total,
-		"reparaciones":    r.Reparaciones,
 		"porOptometrista": r.PorOptometrista,
 	})
 }

@@ -249,17 +249,16 @@ func ListLabOrderSheets(examID int64, kind string) ([]LabOrderSheet, error) {
 }
 
 // GarantiasResumen: las garantías del periodo [from, to), cuántas lleva
-// cada optometrista (por quien la llenó). Cuentan las hojas de garantía
-// marcadas como GARANTÍA; las marcadas como REPARACIÓN se cuentan aparte.
+// cada optometrista (por quien la llenó). Ya no hay "reparación": toda
+// hoja de garantía cuenta.
 type GarantiasResumen struct {
 	Total           int            `json:"total"`
-	Reparaciones    int            `json:"reparaciones"`
 	PorOptometrista map[string]int `json:"porOptometrista"`
 }
 
 func GetGarantiasResumen(from, to time.Time) (*GarantiasResumen, error) {
 	rows, err := db.DB.Query(
-		"SELECT created_by_name, data FROM lab_order_sheets WHERE kind = ? AND created_at >= ? AND created_at < ?",
+		"SELECT created_by_name FROM lab_order_sheets WHERE kind = ? AND created_at >= ? AND created_at < ?",
 		ExamTemplateKindGarantia, from, to,
 	)
 	if err != nil {
@@ -269,13 +268,8 @@ func GetGarantiasResumen(from, to time.Time) (*GarantiasResumen, error) {
 	out := &GarantiasResumen{PorOptometrista: map[string]int{}}
 	for rows.Next() {
 		var who string
-		var raw []byte
-		if err := rows.Scan(&who, &raw); err != nil {
+		if err := rows.Scan(&who); err != nil {
 			return nil, err
-		}
-		if isReparacion(raw) {
-			out.Reparaciones++
-			continue
 		}
 		out.Total++
 		if who == "" {
@@ -284,19 +278,6 @@ func GetGarantiasResumen(from, to time.Time) (*GarantiasResumen, error) {
 		out.PorOptometrista[who]++
 	}
 	return out, rows.Err()
-}
-
-// isReparacion: el TIPO marcado en la hoja es REPARACIÓN (y no GARANTÍA).
-// Si no se marcó nada, cuenta como garantía (es el documento de garantía).
-func isReparacion(raw []byte) bool {
-	var d struct {
-		Fields map[string]string `json:"fields"`
-	}
-	if json.Unmarshal(raw, &d) != nil {
-		return false
-	}
-	t := strings.ToUpper(d.Fields["tipo"])
-	return strings.Contains(t, "REPARACI") && !strings.Contains(t, "GARANT")
 }
 
 // DeleteLabOrderSheet borra una hoja (orden o garantía).

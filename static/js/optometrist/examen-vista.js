@@ -50,13 +50,13 @@
 
   var allExams = [];   // ligeros (sin resultados): id, patientName, createdAt, createdByName, appointmentId…
   // Garantías del mes (de /api/optometrist/garantias/resumen): total y por optometrista
-  var garantias = { total: 0, reparaciones: 0, porOptometrista: {} };
+  var garantias = { total: 0, porOptometrista: {} };
   function loadGarantias(){
     fetch('/api/optometrist/garantias/resumen')
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
         if (!d) return;
-        garantias = { total: d.total || 0, reparaciones: d.reparaciones || 0, porOptometrista: d.porOptometrista || {} };
+        garantias = { total: d.total || 0, porOptometrista: d.porOptometrista || {} };
         renderStats();
       })
       .catch(function(){});
@@ -100,8 +100,7 @@
     var garEl = document.getElementById('statGar');
     if (garEl){
       garEl.textContent = garantias.total;
-      document.getElementById('statGarSub').textContent = (garantias.total === 1 ? 'garantía' : 'garantías') + ' en ' + MONTHS[now.getMonth()] +
-        (garantias.reparaciones ? ' · ' + plural(garantias.reparaciones, 'reparación', 'reparaciones') : '');
+      document.getElementById('statGarSub').textContent = (garantias.total === 1 ? 'garantía' : 'garantías') + ' en ' + MONTHS[now.getMonth()];
     }
 
     // Por optometrista: exámenes (barra) y garantías del mes

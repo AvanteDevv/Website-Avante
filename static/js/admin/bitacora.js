@@ -31,7 +31,7 @@
     '/optometrist/historial-clinico': 'Historial clínico',
     '/optometrist/ordenes-lab': 'Orden de laboratorio',
     '/optometrist/ordenes-lab/nueva': 'Nueva orden de laboratorio',
-    '/optometrist/garantias': 'Garantía / reparación',
+    '/optometrist/garantias': 'Garantía',
     '/optometrist/garantias/nueva': 'Nueva garantía',
     '/optometrist/configuracion': 'Configuración',
     '/receptionist/configuracion': 'Configuración',

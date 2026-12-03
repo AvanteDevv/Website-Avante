@@ -29,10 +29,10 @@
   var all = [];
   var templates = {}; // id -> plantilla (para dibujar la hoja)
 
-  // GARANTÍA o REPARACIÓN (lo que se marcó en TIPO; sin marcar = garantía)
-  function tipoOf(s){
-    var t = normalize(((s.data || {}).fields || {}).tipo);
-    return (/reparacion/.test(t) && !/garantia/.test(t)) ? 'reparacion' : 'garantia';
+  // Garantía: lo que se pidió (servicio y desperfectos), en una línea
+  function garDetail(s){
+    var f = ((s.data || {}).fields) || {};
+    return [f.servicio, f.desperfectos].filter(function(v){ return v && String(v).trim(); }).join(' · ');
   }
 
   // Graduación de la orden: SPH / CYL / AXIS de R y L
@@ -62,7 +62,7 @@
   /* ---------- contadores ---------- */
   function renderStats(){
     var now = new Date(), t0 = startOfDay(now), m0 = startOfMonth(now);
-    var today = 0, month = 0, gar = 0, rep = 0, staff = {}, garBy = {};
+    var today = 0, month = 0, staff = {};
     all.forEach(function(s){
       var d = new Date(s.createdAt);
       if (d >= t0) today++;
@@ -70,29 +70,20 @@
         month++;
         var who = (s.createdByName || '').trim() || 'Sin nombre';
         staff[who] = (staff[who] || 0) + 1;
-        if (IS_GAR){
-          if (tipoOf(s) === 'garantia'){ gar++; garBy[who] = (garBy[who] || 0) + 1; } else rep++;
-        }
       }
     });
-    var noun = IS_GAR ? ['hoja', 'hojas'] : ['orden', 'órdenes'];
+    var noun = IS_GAR ? ['garantía', 'garantías'] : ['orden', 'órdenes'];
     document.getElementById('dsToday').textContent = today;
     document.getElementById('dsTodaySub').textContent = today === 1 ? noun[0] : noun[1];
     document.getElementById('dsMonth').textContent = month;
     document.getElementById('dsMonthSub').textContent = (month === 1 ? noun[0] : noun[1]) + ' en ' + MONTHS[now.getMonth()];
-    if (IS_GAR){
-      document.getElementById('dsGar').textContent = gar;
-      document.getElementById('dsGarSub').textContent = (gar === 1 ? 'garantía' : 'garantías') + (rep ? ' · ' + rep + (rep === 1 ? ' reparación' : ' reparaciones') : '');
-    } else {
-      document.getElementById('dsTotal').textContent = all.length;
-    }
+    document.getElementById('dsTotal').textContent = all.length;
     var names = Object.keys(staff).sort(function(a, b){ return staff[b] - staff[a] || a.localeCompare(b); });
     var max = names.length ? staff[names[0]] : 0;
     document.getElementById('dsStaff').innerHTML = names.length ? names.map(function(n){
-      return '<li class="' + (IS_GAR ? 'has-gar' : '') + '"><span class="ev-staff-name">' + escapeHTML(n) + '</span>' +
+      return '<li><span class="ev-staff-name">' + escapeHTML(n) + '</span>' +
         '<span class="ev-staff-bar"><span style="width:' + Math.round(staff[n] / max * 100) + '%"></span></span>' +
-        '<strong title="Hojas este mes">' + staff[n] + '</strong>' +
-        (IS_GAR ? '<em class="ev-staff-gar' + (garBy[n] ? '' : ' is-zero') + '" title="Garantías este mes">' + (garBy[n] || 0) + '</em>' : '') +
+        '<strong title="' + (IS_GAR ? 'Garantías' : 'Órdenes') + ' este mes">' + staff[n] + '</strong>' +
         '</li>';
     }).join('') : '<li class="ev-staff-empty">Todavía no hay ' + noun[1] + ' este mes.</li>';
   }
@@ -132,7 +123,6 @@
     var q = normalize(searchInput.value);
     var period = periodSel ? periodSel.value : 'all';
     var who = staffSel ? staffSel.value : '';
-    var tipo = typeSel ? typeSel.value : '';
     var now = new Date();
     var from = period === 'today' ? startOfDay(now) : period === 'week' ? startOfWeek(now) : period === 'month' ? startOfMonth(now) : null;
     return all.filter(function(s){
@@ -140,7 +130,6 @@
           !(s.folio && String(s.folio) === q.replace(/^n[ºo°]?\s*/, ''))) return false;
       if (from && new Date(s.createdAt) < from) return false;
       if (who && (s.createdByName || '') !== who) return false;
-      if (tipo && tipoOf(s) !== tipo) return false;
       return true;
     });
   }
@@ -148,17 +137,17 @@
   function render(){
     var list = filtered();
     countEl.textContent = all.length
-      ? (list.length === all.length ? all.length + (IS_GAR ? (all.length === 1 ? ' hoja registrada' : ' hojas registradas') : (all.length === 1 ? ' orden registrada' : ' órdenes registradas'))
+      ? (list.length === all.length ? all.length + (IS_GAR ? (all.length === 1 ? ' garantía registrada' : ' garantías registradas') : (all.length === 1 ? ' orden registrada' : ' órdenes registradas'))
                                     : list.length + ' de ' + all.length)
       : 'Todavía no hay ninguna.';
     emptyEl.style.display = all.length ? 'none' : 'block';
     emptyEl.innerHTML = IS_GAR
-      ? 'Todavía no hay garantías ni reparaciones. Usa <strong>Nueva garantía</strong> para llenar la primera.'
+      ? 'Todavía no hay garantías. Usa <strong>Nueva garantía</strong> para llenar la primera.'
       : 'Todavía no hay órdenes de laboratorio. Usa <strong>Nueva orden</strong> para llenar la primera.';
     var pageList = pager.slice(list);
     listEl.innerHTML = list.length ? pageList.map(function(s){
       var third = IS_GAR
-        ? (tipoOf(s) === 'garantia' ? '<span class="doc-tag is-gar">Garantía</span>' : '<span class="doc-tag">Reparación</span>')
+        ? '<span class="doc-rx doc-det">' + (escapeHTML(garDetail(s)) || '<span class="doc-muted">—</span>') + '</span>'
         : '<span class="doc-rx">' + (rxSummary(s) || '<span class="doc-muted">—</span>') + '</span>';
       return '<tr>' +
         '<td class="doc-col-folio d-fol">' + (s.folio ? '<span class="doc-folio">' + s.folio + '</span>' : '<span class="doc-muted">—</span>') + '</td>' +
@@ -254,7 +243,7 @@
     var parts = [fecha(s.createdAt) + ', ' + hora(s.createdAt)];
     if (s.createdByName) parts.push('Llenó ' + s.createdByName);
     if (s.updatedAt) parts.push('Editada ' + fecha(s.updatedAt) + (s.updatedByName ? ' por ' + s.updatedByName : ''));
-    if (IS_GAR) parts.push(tipoOf(s) === 'garantia' ? 'Garantía' : 'Reparación');
+    if (IS_GAR) parts.push('Garantía');
     else parts.push('Orden de laboratorio' + (s.folio ? ' Nº ' + s.folio : ''));
     return parts.join(' · ');
   }
