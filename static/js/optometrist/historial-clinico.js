@@ -146,13 +146,13 @@
     var wa = (st.key === 'due' || st.key === 'soon') ? reminderLink(p) : '';
     return (
       '<tr class="patient-row" data-idx="' + idx + '"' + (fromAccount ? ' data-account="1"' : '') + ' tabindex="0">' +
-        '<td><div class="patient-row-name">' + escapeHTML(p.name) +
+        '<td class="h-name"><div class="patient-row-name">' + escapeHTML(p.name) +
           (p.userId ? ' <span class="patient-result-tag">Con cuenta</span>' : '') + '</div>' +
           '<div class="patient-row-phone">' + escapeHTML(p.phone || 'Sin teléfono') + '</div></td>' +
-        '<td class="num">' + (p.exams || 0) + '</td>' +
-        '<td>' + (p.exams ? '<div>' + fecha(p.lastAt) + '</div><div class="patient-row-phone">' + escapeHTML(p.lastBy || '') + '</div>' : '<span class="patient-row-phone">—</span>') + '</td>' +
-        '<td><span class="rev-chip is-' + st.key + '">' + st.short + '</span></td>' +
-        '<td class="hc-row-actions">' +
+        '<td class="num h-num">' + (p.exams || 0) + '<span class="h-lbl">' + ((p.exams || 0) === 1 ? ' examen' : ' exámenes') + '</span></td>' +
+        '<td class="h-last">' + (p.exams ? '<div>' + fecha(p.lastAt) + '</div><div class="patient-row-phone">' + escapeHTML(p.lastBy || '') + '</div>' : '<span class="patient-row-phone">—</span>') + '</td>' +
+        '<td class="h-rev"><span class="rev-chip is-' + st.key + '">' + st.short + '</span></td>' +
+        '<td class="hc-row-actions h-act">' +
           (wa ? '<a class="icon-btn wa-btn" href="' + wa + '" target="_blank" rel="noopener" title="Recordarle su revisión por WhatsApp" aria-label="Recordar por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.4 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3A10 10 0 0 0 12 22c5.5 0 10-4.4 10-10S17.5 2 12 2Zm0 18.1c-1.6 0-3.2-.5-4.5-1.3l-.3-.2-3 .8.8-2.9-.2-.3A8.1 8.1 0 1 1 20.1 12 8.2 8.2 0 0 1 12 20.1Z"/></svg></a>' : '') +
           '<button type="button" class="btn thin patient-open-btn">Ver ficha</button>' +
         '</td>' +
