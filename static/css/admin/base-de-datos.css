@@ -268,7 +268,7 @@ body.dark .role-badge.admin{ background:var(--blue-600); color:var(--on-accent);
 .panel-foot-spacer{ justify-self:end; }
 .pagination{ justify-self:center; display:flex; align-items:center; gap:14px; }
 .page-arrow{
-  width:30px; height:30px; border-radius:9px; border:1px solid var(--line);
+  width:32px; height:32px; border-radius:50%; border:1.5px solid var(--line); /* redondo, como en Inventario */
   display:flex; align-items:center; justify-content:center; color:var(--ink);
   transition:background .18s var(--ease), color .18s var(--ease), opacity .18s var(--ease);
 }

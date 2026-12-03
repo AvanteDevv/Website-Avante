@@ -777,6 +777,8 @@ body.dark .inv-qty.is-down{ color:#ff8b7d; }
 .inv-det-tools .inv-btn-ghost{ padding:8px 12px; }
 .inv-det-tools .is-wa:hover:not(:disabled){ border-color:#25d366; background:color-mix(in srgb, #25d366 12%, var(--white)); color:#128c4b; }
 .inv-det-tools .is-por{ margin-left:auto; }
+/* Más aire entre los botones de exportar (Por ajustar…) y «Cerrar» */
+.inv-det-tools ~ .staff-form-actions{ margin-top:24px; }
 .inv-share, .inv-por{ margin-top:12px; padding:14px; border-radius:14px; border:1.5px solid var(--line); background:color-mix(in srgb, var(--accent) 3%, var(--white)); }
 .inv-share.is-in, .inv-por.is-in{ animation:invSlideIn .3s var(--ease); }
 @keyframes invSlideIn{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
