@@ -1497,3 +1497,9 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:#fdecea; }
   body.dark .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:rgba(226,85,74,.12); }
 }
+
+/* Admin → Inventario en celular: las 4 pestañas en una fila, del mismo ancho */
+@media (max-width:620px){
+  .inv-subnav{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); width:100%; margin:4px 0 6px; gap:2px; }
+  .inv-subnav a{ padding:10px 4px; text-align:center; font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}

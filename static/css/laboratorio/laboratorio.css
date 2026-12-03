@@ -515,3 +515,78 @@ body.dark .lab-eta.is-late{ background:rgba(244,63,94,.14); color:#fda4af; borde
 .lab-eta-date input:focus{ outline:none; border-color:var(--accent); }
 body.dark .lab-eta-date input{ background:rgba(255,255,255,.04); color-scheme:dark; }
 .lab-eta-hint{ font-size:11px; color:var(--muted); }
+
+/* =========================================================
+   CELULAR — Laboratorio: orden y espaciado
+   (misma lógica que optometría / inventario / admin)
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .lab-page > .admin-header{ flex-direction:column; align-items:stretch; gap:16px; margin-bottom:22px; }
+  .lab-page > .admin-header .lab-new-btn{ width:100%; justify-content:center; min-height:46px; }
+
+  /* Acciones del tablero: ya no se salen por la izquierda */
+  .lab-head{ padding:18px 18px 16px; gap:16px; }
+  .lab-panel .lab-head-row{ justify-content:stretch; }
+  .lab-head-row .admin-panel-head-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:100%; }
+  .lab-head > .admin-panel-head-row{ min-width:0; width:100%; }
+  .lab-toolbar > *{ min-width:0; }
+  .lab-head-row .lab-limpios-toggle{ order:1; flex:1 0 100%; margin:0; }
+  .lab-head-row #labRefresh{ order:4; flex-shrink:0; }
+  .lab-head-row .lab-full-btn{ order:2; flex:1 1 0; justify-content:center; min-height:42px; white-space:nowrap; }
+  .lab-head-row .lab-scan-chip{ order:3; flex-shrink:0; }
+
+  /* Tablero / Lista, buscador a lo ancho y el origen deslizable */
+  .lab-toolbar{ flex-direction:column; align-items:stretch; gap:14px; }
+  .lab-toolbar .view-switch{ width:100%; display:grid; grid-template-columns:1fr 1fr; gap:0; }
+  .lab-toolbar .view-switch-btn{ justify-content:center; min-height:40px; }
+  .lab-toolbar .view-switch-glow{ width:calc(50% - 3px); }
+  .lab-toolbar .search-box{ max-width:none; min-width:0; width:100%; }
+  .lab-toolbar .search-box-inner{ padding:12px 14px; }
+  .lab-toolbar .search-box-inner input{ font-size:16px; }
+  .lab-toolbar .cf-seg{
+    width:100%; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg, #000 88%, transparent); mask-image:linear-gradient(90deg, #000 88%, transparent);
+  }
+  .lab-toolbar .cf-seg::-webkit-scrollbar{ display:none; }
+  .lab-toolbar .cf-seg > button{ flex:0 0 auto; white-space:nowrap; }
+
+  /* Lista de trabajos → una tarjeta por trabajo:
+     código / fecha ................................ Ver
+     cliente + etiquetas
+     producto / graduación
+     [estado] ................................ último cambio */
+  .lab-table-wrap{ overflow:visible; }
+  .lab-table{ min-width:0; }
+  .lab-table thead{ display:none; }
+  .lab-table, .lab-table tbody{ display:block; }
+  .lab-table tbody tr{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:8px; align-items:center;
+    padding:16px 18px; border-bottom:1px solid var(--line);
+  }
+  .lab-table tbody tr:last-child{ border-bottom:none; }
+  .lab-table td{ display:block; padding:0; border:none !important; min-width:0; }
+  #labList tbody td:nth-child(1){ grid-column:1; grid-row:1; }
+  #labList tbody td:nth-child(6){ grid-column:2; grid-row:1; align-self:start; }
+  #labList tbody td:nth-child(2){ grid-column:1 / -1; font-weight:600; }
+  #labList tbody td:nth-child(2) > div{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-weight:400; }
+  #labList tbody td:nth-child(3){ grid-column:1 / -1; font-size:12.5px; }
+  #labList tbody td:nth-child(4){ grid-column:1; }
+  #labList tbody td:nth-child(5){ grid-column:2; justify-self:end; text-align:right; font-size:12px; }
+  .lab-row-act .btn{ min-height:38px; }
+
+  /* Inventario del laboratorio → tarjeta por producto:
+     clave ........................................ precio
+     descripción
+     departamento ............................... existencia
+     [ Crear trabajo ] */
+  #invTable tbody td:nth-child(1){ grid-column:1; font-size:12px; }
+  #invTable tbody td:nth-child(5){ grid-column:2; grid-row:1; font-weight:800; }
+  #invTable tbody td:nth-child(2){ grid-column:1 / -1; }
+  #invTable tbody td:nth-child(3){ grid-column:1; font-size:12.5px; color:var(--muted); }
+  #invTable tbody td:nth-child(4){ grid-column:2; }
+  #invTable tbody td:nth-child(6){ grid-column:1 / -1; }
+  #invTable tbody td:nth-child(6) .btn{ width:100%; justify-content:center; min-height:42px; }
+  .lab-page .lab-deptos{ width:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .lab-page .lab-deptos > button{ flex:0 0 auto; white-space:nowrap; }
+}

@@ -340,3 +340,16 @@ body.dark .db-page .av-date .cb-datepicker-day.is-selected{ color:#fff; }
   .db-pane .db-donut-seg{ stroke-dasharray:var(--len) 1000 !important; transition:none !important; }
   .db-pane.is-enter-r, .db-pane.is-enter-l{ animation:none; }
 }
+
+/* =========================================================
+   CELULAR — Dashboard: orden y espaciado
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .db-page .admin-header-row{ gap:18px; }
+  .db-refresh{ width:100%; justify-content:center; min-height:46px; }
+  .db-period{ margin-bottom:22px; }
+  .db-tabs{ margin-bottom:22px; }
+  .db-tabs button{ min-height:42px; }
+  .db-kpis{ gap:12px; margin-bottom:22px; }
+}

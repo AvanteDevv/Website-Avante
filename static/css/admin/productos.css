@@ -615,3 +615,20 @@ body.dark .prod-invfoto{ background:#fff; }
 }
 .prod-invfoto.is-moving{ animation:prodInvFotoMove .28s ease forwards; pointer-events:none; }
 @keyframes prodInvFotoMove{ to{ opacity:0; transform:translateY(24px) scale(.8); } }
+
+/* =========================================================
+   CELULAR — Productos: orden y espaciado
+   En el celular se ve siempre la cuadrícula (dos por fila); la
+   tabla de 11 columnas no cabe, así que su botón se oculta.
+   ========================================================= */
+@media (max-width:620px){
+  #newProductBtn{ width:100%; justify-content:center; min-height:46px; padding:12px 16px !important; }
+  .view-toggle{ display:none; }
+  #productsTableView{ display:none !important; }
+  #productsGrid{ display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; padding:16px; }
+  .product-card-body{ padding:12px 12px 14px; }
+  .product-card-title{ font-size:13px; }
+  .product-brand-badge{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .product-card-price{ flex-wrap:wrap; }
+  .product-card-menu .row-menu-btn{ width:36px; height:36px; }
+}

@@ -299,3 +299,20 @@ body.dark .vt-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
   .vt-range .cb-datepicker-trigger{ padding:10px 12px; font-size:13.5px; }
   .vt-range label:last-child .cb-datepicker-menu{ left:auto; right:0; transform-origin:top right; }
 }
+
+/* =========================================================
+   CELULAR — Ventas: orden y espaciado
+   (misma lógica que optometría / inventario / admin)
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .vt-page > .admin-header{ flex-direction:column; align-items:stretch; gap:18px; margin-bottom:22px; }
+  .vt-page > .admin-header .vt-export-btn{ width:100%; justify-content:center; min-height:46px; }
+  .vt-stats{ gap:10px; margin-bottom:22px; }
+  .vt-panel{ padding:18px 16px; }
+  .vt-panel .search-box{ max-width:none; min-width:0; width:100%; }
+  .vt-panel .search-box-inner{ padding:12px 14px; }
+  .vt-panel .search-box-inner input{ font-size:16px; } /* iOS hace zoom si es menor a 16px */
+  #vtTable tbody{ gap:10px; }
+  #vtTable tbody tr{ padding:14px 16px; row-gap:7px; }
+}
