@@ -426,12 +426,12 @@
       var n = splitName(e.patientName);
       return (
         '<tr>' +
-          '<td><a class="exam-table-link" href="' + base + '">' + escapeHTML(n.nombre) + '</a></td>' +
-          '<td>' + escapeHTML(n.apellido) + '</td>' +
-          '<td class="exam-table-date">' + fecha(e.createdAt) + '</td>' +
-          '<td class="exam-table-by">' + escapeHTML(e.createdByName || '—') + '</td>' +
-          '<td>' + (e.appointmentId ? '<span class="origin-tag is-cita">Cita</span>' : '<span class="origin-tag">Sin cita</span>') + '</td>' +
-          '<td class="exam-table-actions">' + rowMenuHTML(e, base) + '</td>' +
+          '<td class="e-nom"><a class="exam-table-link" href="' + base + '">' + escapeHTML(n.nombre) + (n.apellido ? '<span class="e-ape-m"> ' + escapeHTML(n.apellido) + '</span>' : '') + '</a></td>' +
+          '<td class="e-ape">' + escapeHTML(n.apellido) + '</td>' +
+          '<td class="exam-table-date e-date">' + fecha(e.createdAt) + '</td>' +
+          '<td class="exam-table-by e-by">' + escapeHTML(e.createdByName || '—') + '</td>' +
+          '<td class="e-orig">' + (e.appointmentId ? '<span class="origin-tag is-cita">Cita</span>' : '<span class="origin-tag">Sin cita</span>') + '</td>' +
+          '<td class="exam-table-actions e-act">' + rowMenuHTML(e, base) + '</td>' +
         '</tr>'
       );
     }).join('');

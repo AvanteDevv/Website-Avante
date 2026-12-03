@@ -636,3 +636,76 @@ body.dark .att-confirm-ico.is-no{ background:rgba(231,76,60,.18); color:#ff8b7d;
 body.dark .att-confirm-list{ background:rgba(4,28,255,.14); }
 @keyframes attIcoPop{ 0%{ transform:scale(.6); opacity:0; } 60%{ transform:scale(1.1); opacity:1; } 100%{ transform:scale(1); } }
 @media (prefers-reduced-motion:reduce){ .att-confirm-ico{ animation:none; } }
+
+/* Nombre + apellido juntos en celular (en escritorio el apellido va en su columna) */
+.e-ape-m{ display:none; }
+/* "Próximamente" del menú (⋯) no empuja el ancho de la página */
+.row-menu-item{ min-width:0; }
+
+/* =========================================================
+   CELULAR — Examen de la vista: orden y espaciado
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+
+  /* Encabezado: botón a todo lo ancho */
+  .cuenta-main > .admin-header-row{ gap:18px; margin-bottom:24px; }
+  #newExamBtn{ width:100%; min-height:46px; }
+
+  .ev-stats{ gap:12px; margin-bottom:26px; }
+  .ev-stat{ padding:15px 14px; gap:6px; }
+
+  /* ---------- Citas de hoy: una tarjeta por cita ---------- */
+  .ev-today{ margin-bottom:26px; }
+  .ev-today .panel-head{ padding:20px 18px 16px; }
+  .today-appt{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"time chip" "body body" "att btn";
+    row-gap:12px; column-gap:10px; padding:18px 18px 20px;
+  }
+  .today-appt:hover{ transform:none; }
+  .today-appt-time{ grid-area:time; align-self:center; font-size:14px; }
+  .today-appt .appt-chip{ grid-area:chip; grid-column:auto; justify-self:end; align-self:center; }
+  .today-appt-body{ grid-area:body; min-width:0; }
+  .today-appt-name{ font-size:15px; white-space:normal; overflow:visible; line-height:1.3; }
+  .today-appt-meta{ font-size:12.5px; margin-top:4px; }
+  .today-appt .appt-att{ grid-area:att; grid-column:auto; justify-self:stretch; display:flex; }
+  .today-appt .appt-att button{ flex:1; min-height:38px; padding:0 6px; font-size:12px; }
+  .today-appt-btn{ grid-area:btn; grid-column:auto; min-height:46px; padding-left:10px; padding-right:10px; }
+  .today-appt > span:empty{ display:none; }
+  .today-appt.is-done .today-appt-btn{ grid-column:1 / -1; grid-row:3; }
+
+  /* ---------- Exámenes recientes ---------- */
+  .ev-today + .panel .panel-head{ padding:20px 18px 16px; row-gap:16px; }
+  .ev-today + .panel .view-switch{ width:100%; }
+  .ev-today + .panel .view-switch-btn{ flex:1; justify-content:center; padding:10px 16px; }
+  .exam-search-row{ flex-direction:column; align-items:stretch; gap:16px; padding:18px; }
+  .exam-search-row .search-box{ max-width:none; min-width:0; width:100%; }
+  .exam-search-row .search-box-inner{ padding:12px 14px; }
+  .exam-search-row .search-box-inner input{ font-size:14px; }
+  .ev-filters{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* Tabla → filas tipo tarjeta */
+  .exam-table.is-exams thead{ display:none; }
+  .exam-table.is-exams, .exam-table.is-exams tbody{ display:block; }
+  .exam-table.is-exams tbody tr{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"nom nom act" "date date act" "orig by act";
+    column-gap:10px; row-gap:6px; align-items:center;
+    padding:16px 18px; border-bottom:1px solid var(--line);
+  }
+  .exam-table.is-exams tbody tr:last-child{ border-bottom:none; }
+  .exam-table.is-exams td{ display:block; padding:0 !important; border:none; white-space:normal; min-width:0; }
+  .exam-table.is-exams td.e-nom{ grid-area:nom; font-size:14.5px; line-height:1.3; }
+  .exam-table.is-exams .e-ape-m{ display:inline; }
+  .exam-table.is-exams td.e-ape{ display:none; }
+  .exam-table.is-exams td.e-date{ grid-area:date; font-size:12.5px; color:var(--grey); }
+  .exam-table.is-exams td.e-orig{ grid-area:orig; display:block !important; }
+  .exam-table.is-exams td.e-by{ grid-area:by; display:block !important; font-size:12px; color:var(--grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .exam-table.is-exams td.e-act{ grid-area:act; width:auto; align-self:center; }
+  .exam-table.is-exams td.e-act .row-menu-btn{ width:38px; height:38px; }
+  .exam-table.is-exams td.exam-table-none{ grid-column:1 / -1; padding:28px 18px !important; }
+  .exam-table.is-exams tbody tr:has(> .exam-table-none){ display:block; }
+
+  .exam-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; padding:18px; }
+}
