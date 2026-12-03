@@ -278,7 +278,7 @@
      cambiar desde otro lado (p. ej. al cargar con un filtro).
    ========================================================= */
 (function () {
-  var SEL = '.cf-seg, .vt-seg, .vt-chips, .cc-tabs, .vt-tabs';
+  var SEL = '.cf-seg, .vt-seg, .vt-chips, .cc-tabs, .vt-tabs, .inv-chips, .inv-period .inv-seg, .inv-toolbar';
   var mq = window.matchMedia('(max-width:720px)');
   function fades(el) {
     var max = el.scrollWidth - el.clientWidth;
@@ -341,7 +341,8 @@
 (function () {
   var SHEETS = [
     { card: '.admin-modal-overlay.open .admin-modal-card', head: '.admin-modal-head', close: '.admin-modal-close' },
-    { card: '.cp-drawer.is-open', head: '.cp-drawer-head', close: '#cpDrawerClose' }
+    { card: '.cp-drawer.is-open', head: '.cp-drawer-head', close: '#cpDrawerClose' },
+    { card: '.inv-detail.is-sheet-open', head: '.inv-d-kicker', close: '.inv-sheet-close' }
   ];
   var drag = null;
   function isBottomSheet(card) {
@@ -363,6 +364,7 @@
       if (t.closest('button, a, input, select, textarea') && !inHead) return;
       if (t.closest('input, select, textarea')) return;
       if (!isBottomSheet(card)) return;
+      if (card.scrollTop > 0) return; // con contenido desplazado, el dedo hace scroll
       drag = { card: card, cfg: cfg, y0: y, dy: 0 };
       card.style.transition = 'none';
       return;

@@ -146,14 +146,14 @@
       var ref = refHTML(m);
       return '<tr style="--i:' + Math.min(i, 20) + '" data-mv="' + m.id + '">' +
         (canDel ? '<td class="inv-mv-sel"><input type="checkbox" data-sel="' + m.id + '" aria-label="Seleccionar movimiento"></td>' : '') +
-        '<td class="inv-nowrap">' + esc(I.fechaHora(m.fecha)) + '</td>' +
-        '<td class="inv-cell-art">' + (f.item ? '' : '<button type="button" class="inv-link-art" data-item="' + m.item_id + '">') +
+        '<td class="inv-nowrap k-fecha">' + esc(I.fechaHora(m.fecha)) + '</td>' +
+        '<td class="inv-cell-art k-art">' + (f.item ? '' : '<button type="button" class="inv-link-art" data-item="' + m.item_id + '">') +
           '<span class="inv-clave">' + esc(m.clave) + '</span><strong>' + esc(m.descripcion) + '</strong>' + (f.item ? '' : '</button>') + '</td>' +
-        '<td><span class="inv-chip t-' + esc(m.tipo) + '">' + esc(TIPOS[m.tipo] || m.tipo) + '</span>' + (ref ? '<small class="inv-ref">' + ref + '</small>' : '') + '</td>' +
-        '<td class="num"><span class="inv-qty ' + (up ? 'is-up' : 'is-down') + '">' + (up ? '+' : '−') + I.num(Math.abs(m.cantidad)) + '</span></td>' +
-        '<td class="num inv-nowrap"><span class="inv-muted">' + I.num(m.antes) + ' →</span> <strong>' + I.num(m.despues) + '</strong></td>' +
-        '<td>' + esc(m.usuario || '—') + '</td>' +
-        '<td>' + (m.comentario && m.comentario !== 'Ticket ' + m.venta_id ? esc(m.comentario) : '<span class="inv-muted">—</span>') + '</td>' +
+        '<td class="k-tipo"><span class="inv-chip t-' + esc(m.tipo) + '">' + esc(TIPOS[m.tipo] || m.tipo) + '</span>' + (ref ? '<small class="inv-ref">' + ref + '</small>' : '') + '</td>' +
+        '<td class="num k-qty"><span class="inv-qty ' + (up ? 'is-up' : 'is-down') + '">' + (up ? '+' : '−') + I.num(Math.abs(m.cantidad)) + '</span></td>' +
+        '<td class="num inv-nowrap k-exist"><span class="inv-muted">' + I.num(m.antes) + ' →</span> <strong>' + I.num(m.despues) + '</strong></td>' +
+        '<td class="k-user">' + esc(m.usuario || '—') + '</td>' +
+        '<td class="k-com">' + (m.comentario && m.comentario !== 'Ticket ' + m.venta_id ? esc(m.comentario) : '<span class="inv-muted">—</span>') + '</td>' +
         (canDel ? '<td class="inv-mv-act"><button type="button" class="inv-mv-trash" data-del="' + m.id + '" title="Eliminar movimiento" aria-label="Eliminar movimiento">' + TRASH + '</button></td>' : '') +
       '</tr>';
     }).join('');

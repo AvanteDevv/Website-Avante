@@ -1243,3 +1243,122 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
 }
 /* Artículos: «197 artículos» separado de los filtros (Todos, Bajo mínimo…) */
 .inv-chips + .inv-sel-bar{ margin:16px 2px 10px; }
+
+/* =========================================================
+   CELULAR (≤720px): Inventario más ordenado
+   · Artículos: resumen en fila deslizable, barra de acciones y
+     filtros en una sola línea que se desliza, lista sin tarjeta
+     dentro de tarjeta. La hoja del artículo se cierra deslizando.
+   · Categorías: cada categoría es un renglón (nombre arriba,
+     comisión y artículos abajo, botones a la derecha).
+   · Ajustes: pestañas con el icono arriba, todas del mismo ancho.
+   · Movimientos: el kárdex pasa de tabla a renglones legibles.
+   ========================================================= */
+@media (max-width:720px){
+  /* -- Filas que se deslizan con el dedo (orillas: sidebar-receptionist.js) -- */
+  .inv-chips, .inv-period .inv-seg{
+    flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  }
+  .inv-chips::-webkit-scrollbar, .inv-period .inv-seg::-webkit-scrollbar{ display:none; }
+  .inv-chips > button, .inv-period .inv-seg > button{ flex:0 0 auto; white-space:nowrap; }
+  .inv-period{ display:block; }
+  .inv-period .inv-seg{ width:100%; }
+  .inv-period .inv-range:not([hidden]){ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-top:14px; }
+  .inv-period .inv-range-field{ min-width:0; flex-direction:column; align-items:stretch; gap:6px; }
+  .inv-toolbar{ margin-bottom:22px; }
+
+  /* -- Sin tarjeta dentro de tarjeta -- */
+  #invArticulos .inv-list-panel, #invMovimientos .inv-count-panel{
+    background:transparent; border:none; box-shadow:none; border-radius:0; padding:0; overflow:visible;
+  }
+
+  /* -- Artículos: resumen deslizable (se ven dos y media) -- */
+  #invArticulos .inv-stats{
+    display:flex; gap:8px; overflow-x:auto; overflow-y:hidden;
+    margin:0 -16px 20px; padding:2px 16px 4px;
+    scroll-snap-type:x mandatory; scroll-padding-inline:16px; scrollbar-width:none;
+  }
+  #invArticulos .inv-stats::-webkit-scrollbar{ display:none; }
+  #invArticulos .inv-stats > *{ flex:0 0 42%; min-width:0; scroll-snap-align:start; }
+  #invArticulos .inv-stat > span{ opacity:1; transform:none; right:12px; bottom:12px; }
+
+  /* -- Movimientos: tres resúmenes sin cortar la palabra -- */
+  .inv-stats.is-3{ gap:8px; margin-bottom:20px; }
+  .inv-stats.is-3 .inv-stat{ padding:12px; }
+  .inv-stats.is-3 .inv-stat small{ font-size:9.5px; letter-spacing:.02em; }
+
+  /* -- Hoja del artículo: agarradera para deslizar hacia abajo -- */
+  .inv-detail{ padding-top:30px; }
+  .inv-detail::before{
+    content:""; position:absolute; top:10px; left:50%; width:40px; height:4px; margin-left:-20px;
+    border-radius:4px; background:var(--line);
+  }
+
+  /* -- Categorías y tipos de armazón: renglones en lugar de tabla -- */
+  .inv-cat-form{ grid-template-columns:minmax(0,1fr) 112px; gap:8px; }
+  .inv-cat-form > input[type="text"]{ grid-column:1 / -1; }
+  .inv-cat-form .inv-add-btn{ grid-column:auto; }
+  .inv-cat-form.is-tipo{ grid-template-columns:1fr; }
+  .inv-cat-form.is-tipo .inv-add-btn{ grid-column:1 / -1; }
+  .inv-cat-solo .inv-mini-table thead{ display:none; }
+  .inv-cat-solo .inv-mini-table, .inv-cat-solo .inv-mini-table tbody{ display:block; }
+  .inv-cat-solo .inv-mini-table tr:not(:has(td[colspan])){
+    display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center;
+    column-gap:12px; row-gap:4px; padding:12px 14px; border-bottom:1px solid var(--line);
+  }
+  .inv-cat-solo .inv-mini-table tr:has(td[colspan]){ display:block; border-bottom:1px solid var(--line); }
+  .inv-cat-solo .inv-mini-table tr:has(td[colspan]) td{ display:block; }
+  .inv-cat-solo .inv-mini-table tbody tr:last-child{ border-bottom:none; }
+  .inv-cat-solo .inv-mini-table tr:not(:has(td[colspan])) td{ padding:0; border:none; text-align:left; }
+  .inv-cat-solo .inv-mini-table td:nth-child(1){ grid-column:1 / 4; grid-row:1; min-width:0; overflow-wrap:anywhere; }
+  .inv-cat-solo .inv-mini-table td:nth-child(2){ grid-column:1; grid-row:2; font-size:12px; color:var(--muted); }
+  .inv-cat-solo .inv-mini-table td:nth-child(3){ grid-column:2; grid-row:2; font-size:12px; color:var(--muted); }
+  .inv-cat-solo .inv-mini-table td.act{ grid-column:4; grid-row:1 / 3; width:auto; }
+  #catBody td:nth-child(2)::before{ content:"Comisión "; }
+  #catBody td:nth-child(3)::after, #tipoBody td:nth-child(3)::after{ content:" artículos"; }
+
+  /* -- Ajustes: pestañas parejas con el icono arriba -- */
+  .inv-mode-switch{ max-width:none; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border-radius:18px; margin-bottom:20px; }
+  .inv-mode-switch button{
+    flex-direction:column; gap:4px; padding:10px 4px; border-radius:14px;
+    font-size:11.5px; line-height:1.2; text-align:center; white-space:normal;
+  }
+  .inv-mode-switch .inv-seg-glow{ border-radius:14px; }
+  .scn-begin{ width:100%; justify-content:center; }
+
+  /* -- Movimientos: el kárdex como renglones -- */
+  .inv-table.is-kardex thead{ display:none; }
+  .inv-table.is-kardex, .inv-table.is-kardex tbody{ display:block; }
+  .inv-table.is-kardex tbody tr{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    grid-template-areas:"art qty" "tipo exist" "fecha user" "com act";
+    column-gap:10px; row-gap:6px; padding:14px; border-bottom:1px solid var(--line);
+  }
+  .inv-table.is-kardex tbody tr:has(.inv-mv-sel){
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"sel art qty" "sel tipo exist" "sel fecha user" "sel com act";
+  }
+  .inv-table.is-kardex tbody tr:last-child{ border-bottom:none; }
+  .inv-table.is-kardex tbody td{ padding:0 !important; border:none; background:none !important; width:auto; text-align:left; }
+  .inv-table.is-kardex td.inv-mv-sel{ grid-area:sel; align-self:start; padding-top:2px !important; }
+  .inv-table.is-kardex td.k-art{ grid-area:art; min-width:0; }
+  .inv-table.is-kardex td.k-qty{ grid-area:qty; text-align:right; font-size:16px; }
+  .inv-table.is-kardex td.k-tipo{ grid-area:tipo; min-width:0; }
+  .inv-table.is-kardex td.k-tipo .inv-ref{ display:inline; margin:0 0 0 6px; }
+  .inv-table.is-kardex td.k-exist{ grid-area:exist; text-align:right; font-size:12.5px; }
+  .inv-table.is-kardex td.k-fecha{ grid-area:fecha; font-size:11.5px; color:var(--muted); white-space:normal; }
+  .inv-table.is-kardex td.k-user{ grid-area:user; font-size:11.5px; color:var(--muted); text-align:right; }
+  .inv-table.is-kardex td.inv-mv-act{ grid-area:act; justify-self:end; }
+  .inv-table.is-kardex .inv-mv-trash{ border-color:var(--line); }
+  .inv-table.is-kardex td.k-com{ grid-area:com; font-size:12px; color:var(--muted); min-width:0; }
+  .inv-table.is-kardex td.k-com:has(> .inv-muted:only-child){ display:none; }
+  .inv-table.is-kardex tbody tr:hover td{ background:none !important; }
+  #invMovimientos .inv-sel-bar{ margin-top:16px; }
+
+  /* -- Ajustes (captura manual): categoría a todo el ancho, botones lado a lado -- */
+  .inv-bulk .inv-filter-select{ grid-column:1 / -1; }
+  .inv-bulk .inv-btn-ghost{ grid-column:auto; }
+  .inv-count-sum:empty{ display:none; }
+  .inv-count-note{ flex-basis:100%; }
+}
