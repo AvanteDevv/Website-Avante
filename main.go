@@ -704,6 +704,8 @@ func main() {
 	}
 	apiLaboratorio := router.Group("/api/laboratorio", handlers.RequireAdminAuth(), laboratorioStaff)
 	{
+		// Tablero en tiempo real (handlers/dashboard_realtime.go → Laboratorio)
+		apiLaboratorio.GET("/eventos", handlers.LabEventos)
 		apiLaboratorio.GET("/pedidos", handlers.LabListOrders)
 		apiLaboratorio.POST("/pedidos", handlers.LabCreateOrder)
 		apiLaboratorio.PATCH("/pedidos/:id/estado", handlers.LabSetStatus)

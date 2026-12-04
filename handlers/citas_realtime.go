@@ -41,4 +41,5 @@ func BroadcastLabPendiente() {
 		Type: "lab.pendiente",
 		Data: gin.H{"at": time.Now().Unix()},
 	})
+	BroadcastLabChanged() // el tablero de Laboratorio también se recarga
 }

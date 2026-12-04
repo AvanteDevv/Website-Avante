@@ -19,15 +19,18 @@ import (
 // Los avisos se juntan: si en 1.5 s llegan varios (hora pico), sale uno
 // solo, así la consulta del Dashboard no se repite de más.
 
-type dashBroker struct {
+// pushBroker: pantallas abiertas escuchando por SSE; los avisos se agrupan.
+// Lo usan el Dashboard del admin y el tablero de Laboratorio.
+type pushBroker struct {
 	mu      sync.Mutex
 	subs    map[chan struct{}]bool
 	pending bool
+	event   string
 }
 
-var dashEvents = &dashBroker{subs: map[chan struct{}]bool{}}
+var dashEvents = &pushBroker{subs: map[chan struct{}]bool{}, event: "dashboard"}
 
-func (b *dashBroker) subscribe() chan struct{} {
+func (b *pushBroker) subscribe() chan struct{} {
 	ch := make(chan struct{}, 1)
 	b.mu.Lock()
 	b.subs[ch] = true
@@ -35,26 +38,26 @@ func (b *dashBroker) subscribe() chan struct{} {
 	return ch
 }
 
-func (b *dashBroker) unsubscribe(ch chan struct{}) {
+func (b *pushBroker) unsubscribe(ch chan struct{}) {
 	b.mu.Lock()
 	delete(b.subs, ch)
 	b.mu.Unlock()
 }
 
-// BroadcastDashboardChanged avisa (agrupado) a los Dashboards abiertos.
-func BroadcastDashboardChanged() {
-	dashEvents.mu.Lock()
-	if dashEvents.pending || len(dashEvents.subs) == 0 {
-		dashEvents.mu.Unlock()
+// broadcast avisa (agrupado en `wait`) a todas las pantallas abiertas.
+func (b *pushBroker) broadcast(wait time.Duration) {
+	b.mu.Lock()
+	if b.pending || len(b.subs) == 0 {
+		b.mu.Unlock()
 		return
 	}
-	dashEvents.pending = true
-	dashEvents.mu.Unlock()
-	time.AfterFunc(1500*time.Millisecond, func() {
-		dashEvents.mu.Lock()
-		defer dashEvents.mu.Unlock()
-		dashEvents.pending = false
-		for ch := range dashEvents.subs {
+	b.pending = true
+	b.mu.Unlock()
+	time.AfterFunc(wait, func() {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		b.pending = false
+		for ch := range b.subs {
 			select {
 			case ch <- struct{}{}:
 			default:
@@ -63,12 +66,51 @@ func BroadcastDashboardChanged() {
 	})
 }
 
+// serve mantiene abierta la conexión SSE y manda un evento por aviso.
+func (b *pushBroker) serve(c *gin.Context) {
+	w := c.Writer
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Connection", "keep-alive")
+	h.Set("X-Accel-Buffering", "no") // que el proxy no lo retenga
+	w.WriteHeader(http.StatusOK)
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		return
+	}
+	ch := b.subscribe()
+	defer b.unsubscribe(ch)
+	fmt.Fprint(w, "retry: 3000\nevent: hola\ndata: 1\n\n")
+	flusher.Flush()
+
+	ping := time.NewTicker(25 * time.Second)
+	defer ping.Stop()
+	ctx := c.Request.Context()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ch:
+			fmt.Fprintf(w, "event: %s\ndata: %d\n\n", b.event, time.Now().Unix())
+			flusher.Flush()
+		case <-ping.C:
+			fmt.Fprint(w, ": ping\n\n")
+			flusher.Flush()
+		}
+	}
+}
+
+// BroadcastDashboardChanged avisa (agrupado) a los Dashboards abiertos.
+func BroadcastDashboardChanged() { dashEvents.broadcast(1500 * time.Millisecond) }
+
 // Rutas que cambian números del Dashboard y no pasan por los avisos de
 // citas ni de inventario (caja, abonos y créditos del punto de venta).
 var dashPaths = []string{"/caja/", "/abonos", "/creditos/", "/pos/"}
 
 // NotifyDashboardChanged — middleware global: si una petición que cambia
-// algo (no GET) en esas rutas salió bien, avisa al Dashboard.
+// algo (no GET) en esas rutas salió bien, avisa al Dashboard y/o al
+// tablero de Laboratorio.
 func NotifyDashboardChanged() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
@@ -82,43 +124,34 @@ func NotifyDashboardChanged() gin.HandlerFunc {
 		for _, k := range dashPaths {
 			if strings.Contains(p, k) {
 				BroadcastDashboardChanged()
-				return
+				break
+			}
+		}
+		for _, k := range labPaths {
+			if strings.Contains(p, k) {
+				BroadcastLabChanged()
+				break
 			}
 		}
 	}
 }
 
 // DashboardEventos — GET /api/admin/dashboard/eventos (text/event-stream)
-func DashboardEventos(c *gin.Context) {
-	w := c.Writer
-	h := w.Header()
-	h.Set("Content-Type", "text/event-stream")
-	h.Set("Cache-Control", "no-store")
-	h.Set("Connection", "keep-alive")
-	h.Set("X-Accel-Buffering", "no") // que el proxy no lo retenga
-	w.WriteHeader(http.StatusOK)
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		return
-	}
-	ch := dashEvents.subscribe()
-	defer dashEvents.unsubscribe(ch)
-	fmt.Fprint(w, "retry: 3000\nevent: hola\ndata: 1\n\n")
-	flusher.Flush()
+func DashboardEventos(c *gin.Context) { dashEvents.serve(c) }
 
-	ping := time.NewTicker(25 * time.Second)
-	defer ping.Stop()
-	ctx := c.Request.Context()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ch:
-			fmt.Fprintf(w, "event: dashboard\ndata: %d\n\n", time.Now().Unix())
-			flusher.Flush()
-		case <-ping.C:
-			fmt.Fprint(w, ": ping\n\n")
-			flusher.Flush()
-		}
-	}
-}
+/* ---------- Laboratorio ---------- */
+
+// LABORATORIO EN TIEMPO REAL: el tablero (rol laboratorio y admin) escucha
+// GET /api/laboratorio/eventos y vuelve a pedir los trabajos en cuanto
+// alguien mueve uno, el optometrista hace una orden o se vende algo que
+// va a laboratorio.
+var labEvents = &pushBroker{subs: map[chan struct{}]bool{}, event: "laboratorio"}
+
+// Rutas que cambian trabajos de laboratorio.
+var labPaths = []string{"/laboratorio/", "/pedidos", "/orden", "/pos/ventas"}
+
+// BroadcastLabChanged avisa (agrupado) a los tableros abiertos.
+func BroadcastLabChanged() { labEvents.broadcast(600 * time.Millisecond) }
+
+// LabEventos — GET /api/laboratorio/eventos (text/event-stream)
+func LabEventos(c *gin.Context) { labEvents.serve(c) }

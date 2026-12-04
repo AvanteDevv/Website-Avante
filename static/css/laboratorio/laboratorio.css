@@ -531,8 +531,7 @@ body.dark .lab-eta-date input{ background:rgba(255,255,255,.04); color-scheme:da
   .lab-head-row .admin-panel-head-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:100%; }
   .lab-head > .admin-panel-head-row{ min-width:0; width:100%; }
   .lab-toolbar > *{ min-width:0; }
-  .lab-head-row .lab-limpios-toggle{ order:1; flex:1 0 100%; margin:0; }
-  .lab-head-row #labRefresh{ order:4; flex-shrink:0; }
+  .lab-head-row .lab-limpios-toggle{ order:1; flex:1 0 100%; margin:0; justify-content:flex-end; } /* toggle a la derecha */
   .lab-head-row .lab-full-btn{ order:2; flex:1 1 0; justify-content:center; min-height:42px; white-space:nowrap; }
   .lab-head-row .lab-scan-chip{ order:3; flex-shrink:0; }
 
@@ -544,12 +543,19 @@ body.dark .lab-eta-date input{ background:rgba(255,255,255,.04); color-scheme:da
   .lab-toolbar .search-box{ max-width:none; min-width:0; width:100%; }
   .lab-toolbar .search-box-inner{ padding:12px 14px; }
   .lab-toolbar .search-box-inner input{ font-size:16px; }
-  .lab-toolbar .cf-seg{
-    width:100%; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg, #000 88%, transparent); mask-image:linear-gradient(90deg, #000 88%, transparent);
+  /* Origen: todas las opciones a la vista (3 arriba y 2 abajo), sin
+     deslizar ni pastillas cortadas, como los filtros de Citas y Ventas */
+  .lab-toolbar #labOrigen{
+    display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px;
+    width:100%; overflow:visible; border-radius:20px;
   }
-  .lab-toolbar .cf-seg::-webkit-scrollbar{ display:none; }
-  .lab-toolbar .cf-seg > button{ flex:0 0 auto; white-space:nowrap; }
+  .lab-toolbar #labOrigen > button{
+    grid-column:span 2; min-width:0; min-height:38px; padding:8px 4px; justify-content:center; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .lab-toolbar #labOrigen > button:nth-of-type(n+4){ grid-column:span 3; }
+  .lab-toolbar #labOrigen .lab-emp-btn{ display:inline-flex; align-items:center; gap:4px; }
+  .lab-toolbar #labOrigen .lab-emp-btn svg{ flex-shrink:0; }
 
   /* Lista de trabajos → una tarjeta por trabajo:
      código / fecha ................................ Ver
@@ -590,3 +596,13 @@ body.dark .lab-eta-date input{ background:rgba(255,255,255,.04); color-scheme:da
   .lab-page .lab-deptos{ width:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .lab-page .lab-deptos > button{ flex:0 0 auto; white-space:nowrap; }
 }
+
+/* Sin internet (el tablero se actualiza solo; este aviso sale mientras no hay conexión) */
+.lab-offline{
+  display:flex; align-items:center; gap:12px; margin:0 0 18px; padding:12px 16px; border-radius:14px;
+  background:#FFF3DC; border:1px solid #F5DCA8; color:#8A5A00; font-size:13px; line-height:1.45;
+}
+.lab-offline[hidden]{ display:none; }
+.lab-offline svg{ width:20px; height:20px; flex-shrink:0; }
+.lab-offline b{ font-weight:700; }
+body.dark .lab-offline{ background:rgba(255,170,40,.12); border-color:rgba(255,170,40,.25); color:#FFC970; }

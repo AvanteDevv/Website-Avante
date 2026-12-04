@@ -993,17 +993,41 @@
   });
   if ($('labLimpios')) $('labLimpios').addEventListener('change', function () { verLimpios = this.checked; loadOrders(); });
 
-  $('labRefresh').addEventListener('click', function () {
-    this.classList.remove('is-spinning'); void this.offsetWidth; this.classList.add('is-spinning');
-    loadOrders();
-  });
 
   setView(view);
   loadOrders();
   loadInv().catch(function () {});
-  // Cada minuto: si alguien cambió algo desde Admin → Pedidos, se ve aquí.
-  // Cada 20 s: así llegan solas las órdenes que hace el optometrista.
-  setInterval(function () { if (!document.hidden && !dragId && !menuEl) loadOrders(); }, 20000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && !dragId && !menuEl) loadOrders(); });
+  /* ---------- Tiempo real ----------
+     El servidor avisa (GET /api/laboratorio/eventos) en cuanto alguien mueve
+     un trabajo, el optometrista hace una orden o recepción vende algo que va
+     a laboratorio, y aquí se vuelven a pedir los trabajos. Si se está
+     arrastrando una tarjeta o hay un menú abierto, espera a que termine.
+     Respaldo: si el aviso no llega, revisa cada minuto. Sin internet sale
+     el aviso y al volver se actualiza solo. */
+  var labES = null, liveT = null, lastLive = Date.now();
+  function liveLoad() {
+    clearTimeout(liveT);
+    if (document.hidden || !navigator.onLine) return;
+    if (dragId || menuEl) { liveT = setTimeout(liveLoad, 1500); return; }
+    liveT = setTimeout(function () { lastLive = Date.now(); loadOrders(); }, 200);
+  }
+  function labConnect() {
+    if (!window.EventSource || labES) return;
+    labES = new EventSource('/api/laboratorio/eventos');
+    labES.addEventListener('laboratorio', liveLoad);
+    labES.onerror = function () { if (labES && labES.readyState === 2) { labES = null; setTimeout(labConnect, 5000); } };
+  }
+  function labOnline() {
+    var off = !navigator.onLine, b = $('labOffline');
+    if (b && b.hidden !== !off) b.hidden = !off;
+  }
+  window.addEventListener('offline', labOnline);
+  window.addEventListener('online', function () { labOnline(); if (!labES) labConnect(); liveLoad(); });
+  setInterval(function () {
+    if (!document.hidden && navigator.onLine && !dragId && !menuEl && Date.now() - lastLive > 60000 && (!labES || labES.readyState !== 1)) { lastLive = Date.now(); loadOrders(); }
+  }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !dragId && !menuEl) { lastLive = Date.now(); loadOrders(); } });
+  labOnline();
+  labConnect();
   if (window.feather) feather.replace();
 })();
