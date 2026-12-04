@@ -169,7 +169,13 @@ body.dark .com-aud-glow{ background:rgba(4,28,255,.18); }
 .com-picker-empty{ padding:20px; text-align:center; font-size:12.5px; color:var(--grey); }
 
 /* ---------- Tablas ---------- */
-.com-table-wrap{ overflow-x:auto; }
+.com-table-wrap{
+  overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:thin; scrollbar-color:var(--line) transparent;
+}
+.com-table-wrap::-webkit-scrollbar{ height:6px; }
+.com-table-wrap::-webkit-scrollbar-track{ background:transparent; }
+.com-table-wrap::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
 .com-table-wrap.is-menu{ overflow:visible; }
 table.com-table{ min-width:720px; }
 .com-aviso-title{ font-weight:700; color:var(--ink); }
@@ -252,20 +258,31 @@ body.dark .com-audience-badge{ background:var(--blue-600); color:var(--on-accent
 
   /* Aviso:  título ........................ ⋯
              mensaje (2 renglones)
-             PARA (etiqueta)
-             fecha ................ leído ▬▬ 2/5 */
+             PARA (etiqueta) ........ 29 sep 2026, 15:22
+             ─────────────────────────────────
+             LEÍDO  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬  2 / 3        */
   #avisosSentBody tr{
     grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"title act" "para para" "fecha leido";
-    align-items:center; column-gap:12px; row-gap:12px;
+    grid-template-areas:"title act" "para fecha" "leido leido";
+    align-items:center; column-gap:12px; row-gap:12px; padding:18px 18px 16px;
   }
-  #avisosSentBody td:nth-child(1){ grid-area:title; align-self:start; padding-top:6px !important; }
-  #avisosSentBody td:nth-child(2){ grid-area:para; }
-  #avisosSentBody td:nth-child(3){ grid-area:fecha; font-size:12px; color:var(--grey); }
-  #avisosSentBody td:nth-child(4){ grid-area:leido; justify-self:end; }
-  #avisosSentBody td:nth-child(5){ grid-area:act; align-self:start; justify-self:end; }
-  #avisosSentBody .com-aviso-body{ max-width:none; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin-top:4px; }
-  #avisosSentBody .com-progress{ min-width:120px; }
+  #avisosSentBody td:nth-child(1){ grid-area:title; grid-column:1 / -1; align-self:start; padding-top:4px !important; }
+  #avisosSentBody .com-aviso-title{ padding-right:48px; }
+  #avisosSentBody td:nth-child(2){ grid-area:para; min-width:0; }
+  #avisosSentBody td:nth-child(3){ grid-area:fecha; justify-self:end; font-size:11.5px; font-weight:600; color:var(--grey); white-space:nowrap; }
+  #avisosSentBody td:nth-child(4){
+    grid-area:leido; display:flex !important; align-items:center; gap:12px;
+    padding-top:12px !important; border-top:1px dashed var(--line) !important;
+  }
+  #avisosSentBody td:nth-child(4)::before{
+    content:"Leído"; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--grey);
+  }
+  #avisosSentBody td:nth-child(5){ grid-area:act; align-self:start; justify-self:end; margin:-4px -4px 0 0; position:relative; z-index:2; }
+  #avisosSentBody .com-aviso-title{ font-size:15px; line-height:1.35; }
+  #avisosSentBody .com-aviso-body{ max-width:none; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin-top:5px; font-size:12.5px; line-height:1.5; }
+  #avisosSentBody .com-progress{ flex:1; min-width:0; }
+  #avisosSentBody .com-progress-bar{ height:7px; }
+  #avisosSentBody .com-audience-badge{ max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 
   /* Grupo:  nombre ........................ ⋯
              integrantes
