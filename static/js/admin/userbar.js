@@ -17,6 +17,26 @@
   document.addEventListener('click', function (e) {
     if (!bar.contains(e.target)) bar.classList.remove('is-open');
   });
+
+  // Grupos con flechita (acordeón): uno abierto a la vez. Al cargar se
+  // abre el de la página actual.
+  var groups = Array.prototype.slice.call(bar.querySelectorAll('.userbar-menu-group'));
+  function setOpen(g, on) {
+    g.classList.toggle('is-open', on);
+    var b = g.querySelector('.userbar-menu-group-btn');
+    if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+  groups.forEach(function (g) {
+    if (g.querySelector('.userbar-menu-link.active')) { g.classList.add('has-active'); setOpen(g, true); }
+    var b = g.querySelector('.userbar-menu-group-btn');
+    if (!b) return;
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var on = !g.classList.contains('is-open');
+      groups.forEach(function (x) { if (x !== g) setOpen(x, false); });
+      setOpen(g, on);
+    });
+  });
 })();
 
 

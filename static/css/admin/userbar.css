@@ -136,3 +136,62 @@ body .row-menu-item svg, body .doc-menu-list button svg, body .clr-menu-item svg
   .row-menu-item, .doc-menu-list button, .clr-menu-item{ animation:none !important; transition:background .2s, color .2s; }
   .row-menu-item:hover svg, .doc-menu-list button:hover svg, .clr-menu-item:hover svg{ transform:none; }
 }
+
+/* =========================================================
+   Menú de cuenta del admin: las mismas secciones del sidebar.
+   Cada área es un grupo con flechita que se abre (acordeón: uno a
+   la vez; al abrir el menú ya viene abierto el de la página actual).
+   Si aun así no cabe en la pantalla, el menú se desplaza por dentro.
+   ========================================================= */
+.userbar-menu:has(.userbar-menu-group){
+  max-height:calc(100vh - 96px); max-height:calc(100dvh - 96px); overflow-y:auto; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:var(--line) transparent;
+}
+.userbar-menu:has(.userbar-menu-group)::-webkit-scrollbar{ width:6px; }
+.userbar-menu:has(.userbar-menu-group)::-webkit-scrollbar-track{ background:transparent; }
+.userbar-menu:has(.userbar-menu-group)::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
+
+.userbar-menu-group-btn{
+  width:100%; display:flex; align-items:center; gap:11px; padding:10px 10px; border-radius:12px;
+  background:transparent; border:0; cursor:pointer; text-align:left;
+  font:inherit; font-size:13px; font-weight:600; color:var(--ink);
+  transition:background .18s var(--ease), color .18s var(--ease);
+}
+.userbar-menu-group-btn > svg:first-child{ width:16px; height:16px; color:var(--grey); flex-shrink:0; transition:color .18s var(--ease), transform .3s cubic-bezier(.22,1.4,.36,1); }
+.userbar-menu-group-btn > span{ flex:1; min-width:0; }
+.userbar-menu-group-btn:hover{ background:var(--blue-50); color:var(--blue-700); }
+.userbar-menu-group-btn:hover > svg:first-child{ color:var(--blue-600); transform:scale(1.12); }
+.userbar-group-caret{ width:15px; height:15px; color:var(--grey); flex-shrink:0; transition:transform .3s cubic-bezier(.22,1.4,.36,1); }
+.userbar-menu-group.is-open > .userbar-menu-group-btn{ color:var(--blue-700); }
+.userbar-menu-group.is-open > .userbar-menu-group-btn > svg:first-child{ color:var(--blue-600); }
+.userbar-menu-group.is-open .userbar-group-caret{ transform:rotate(180deg); color:var(--blue-600); }
+/* El grupo de la página actual se marca aunque esté cerrado */
+.userbar-menu-group.has-active > .userbar-menu-group-btn::after{
+  content:''; width:6px; height:6px; border-radius:50%; background:var(--blue-600); flex-shrink:0; order:2;
+}
+.userbar-menu-group.has-active > .userbar-menu-group-btn .userbar-group-caret{ order:3; }
+.userbar-menu-group.has-active.is-open > .userbar-menu-group-btn::after{ display:none; }
+
+/* Abrir / cerrar con altura animada */
+.userbar-menu-sub{
+  display:grid; grid-template-rows:0fr; opacity:0;
+  transition:grid-template-rows .32s cubic-bezier(.22,1,.36,1), opacity .22s var(--ease);
+}
+.userbar-menu-group.is-open > .userbar-menu-sub{ grid-template-rows:1fr; opacity:1; }
+.userbar-menu-sub-inner{
+  min-height:0; overflow:hidden;
+  margin-left:18px; padding-left:8px; border-left:1.5px solid var(--line);
+}
+.userbar-menu-sub .userbar-menu-link{ padding:8px 10px; font-size:12.5px; }
+.userbar-menu-sub .userbar-menu-link:first-child{ margin-top:2px; }
+.userbar-menu-sub .userbar-menu-link:last-child{ margin-bottom:4px; }
+.userbar-menu-group.is-open .userbar-menu-sub .userbar-menu-link{ animation:userbarSubIn .3s var(--ease) both; }
+.userbar-menu-group.is-open .userbar-menu-sub .userbar-menu-link:nth-child(2){ animation-delay:.03s; }
+.userbar-menu-group.is-open .userbar-menu-sub .userbar-menu-link:nth-child(3){ animation-delay:.06s; }
+.userbar-menu-group.is-open .userbar-menu-sub .userbar-menu-link:nth-child(4){ animation-delay:.09s; }
+.userbar-menu-group.is-open .userbar-menu-sub .userbar-menu-link:nth-child(5){ animation-delay:.12s; }
+@keyframes userbarSubIn{ from{ opacity:0; transform:translateX(-6px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){
+  .userbar-menu-sub, .userbar-group-caret{ transition:none; }
+  .userbar-menu-group.is-open .userbar-menu-sub .userbar-menu-link{ animation:none; }
+}
