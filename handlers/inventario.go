@@ -75,13 +75,13 @@ func invHideCost(c *gin.Context, items ...*models.InvArticulo) {
 // plantilla:
 //   - /inventario/…        cuenta de Inventario (su propio sidebar)
 //   - /admin/inventario/…  el admin, dentro de su panel (sidebar de admin
-//     y pestañas arriba para moverse entre las 4 secciones)
+//     con las 4 secciones como elementos del sidebar)
 func invPage(file, tab string, admin bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		data := gin.H{"InvTab": tab, "CanCost": invCanCost(c), "CanDeleteMov": invCanCost(c)}
 		if admin {
 			data["Panel"] = "admin"
-			data["ActivePage"] = "admin-inventario"
+			data["ActivePage"] = "admin-inv-" + tab // cada sección es su propio elemento del sidebar
 			data["InvBase"] = "/admin/inventario"
 		} else {
 			data["Panel"] = "inventario"

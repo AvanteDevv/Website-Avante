@@ -369,3 +369,20 @@ body .cuenta-shell{
   .cuenta-nav-link.cuenta-nav-child{ padding:11px 14px 11px 18px; font-size:14px; }
   .cuenta-nav-sub.has-active > .cuenta-nav-parent{ color:var(--ink); }
 }
+
+/* =========================================================
+   Sidebar agrupado: mini encabezado por área / rol
+   (Recepción, Inventario, Laboratorio, Tienda en línea, Equipo,
+   Sitio web, Administración). Encogido, el encabezado es una
+   rayita para que los grupos se sigan distinguiendo.
+   ========================================================= */
+.cuenta-nav-section{
+  display:block; padding:14px 14px 4px; font-size:10.5px; font-weight:800; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--grey); opacity:.6; white-space:nowrap; pointer-events:none; user-select:none;
+}
+.cuenta-nav-section:first-of-type{ padding-top:10px; }
+.cuenta-sidebar.shrink .cuenta-nav-section{ padding:10px 0 6px; }
+.cuenta-sidebar.shrink .cuenta-nav-section span{ display:block; width:22px; height:2px; margin:0 auto; border-radius:2px; background:currentColor; font-size:0; color:transparent; background:var(--line); }
+@media (max-width:900px){
+  .cuenta-nav-section{ padding:16px 14px 4px; }
+}

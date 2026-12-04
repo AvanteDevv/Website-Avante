@@ -76,24 +76,35 @@
     <a href="/admin/blogs" class="cuenta-nav-link{{if eq .ActivePage "admin-blogs"}} active{{end}}"><i data-feather="edit-3"></i><span>Blog</span><span class="cuenta-nav-tooltip">Blog</span></a>
     <a href="/blog" class="cuenta-nav-link" target="_blank" rel="noopener"><i data-feather="external-link"></i><span>Ver el blog</span><span class="cuenta-nav-tooltip">Ver el blog</span></a>
     {{else}}
+    {{/* Agrupado por área / rol: cada grupo con su mini encabezado. */}}
     <a href="/admin/dashboard" class="cuenta-nav-link{{if eq .ActivePage "admin-dashboard"}} active{{end}}"><i data-feather="grid"></i><span>Dashboard</span><span class="cuenta-nav-tooltip">Dashboard</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Recepción</span></span>
     <a href="/admin/citas" class="cuenta-nav-link{{if eq .ActivePage "admin-citas"}} active{{end}}"><i data-feather="calendar"></i><span>Citas</span><span class="cuenta-nav-tooltip">Citas</span></a>
-    <a href="/admin/pedidos" class="cuenta-nav-link{{if eq .ActivePage "admin-pedidos"}} active{{end}}"><i data-feather="shopping-bag"></i><span>Pedidos</span><span class="cuenta-nav-tooltip">Pedidos</span></a>
     <a href="/admin/ventas" class="cuenta-nav-link{{if eq .ActivePage "admin-ventas"}} active{{end}}"><i data-feather="bar-chart-2"></i><span>Ventas</span><span class="cuenta-nav-tooltip">Ventas del punto de venta</span></a>
-    <a href="/admin/contabilidad" class="cuenta-nav-link{{if eq .ActivePage "admin-contabilidad"}} active{{end}}"><i data-feather="dollar-sign"></i><span>Contabilidad</span><span class="cuenta-nav-tooltip">Contabilidad</span></a>
+    <a href="/admin/base-de-datos" class="cuenta-nav-link{{if eq .ActivePage "admin-base-de-datos"}} active{{end}}"><i data-feather="database"></i><span>Base de datos</span><span class="cuenta-nav-tooltip">Clientes</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Inventario</span></span>
+    <a href="/admin/inventario" class="cuenta-nav-link{{if or (eq .ActivePage "admin-inv-articulos") (eq .ActivePage "admin-inventario")}} active{{end}}"><i data-feather="package"></i><span>Artículos</span><span class="cuenta-nav-tooltip">Inventario · Artículos</span></a>
+    <a href="/admin/inventario/categorias" class="cuenta-nav-link{{if eq .ActivePage "admin-inv-categorias"}} active{{end}}"><i data-feather="folder"></i><span>Categorías</span><span class="cuenta-nav-tooltip">Inventario · Categorías</span></a>
+    <a href="/admin/inventario/ajustes" class="cuenta-nav-link{{if eq .ActivePage "admin-inv-ajustes"}} active{{end}}"><i data-feather="sliders"></i><span>Ajustes</span><span class="cuenta-nav-tooltip">Inventario · Ajustes</span></a>
+    <a href="/admin/inventario/movimientos" class="cuenta-nav-link{{if eq .ActivePage "admin-inv-movimientos"}} active{{end}}"><i data-feather="repeat"></i><span>Movimientos</span><span class="cuenta-nav-tooltip">Inventario · Movimientos</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Laboratorio</span></span>
+    <a href="/admin/laboratorio" class="cuenta-nav-link{{if eq .ActivePage "admin-laboratorio"}} active{{end}}"><i data-feather="tool"></i><span>Trabajos</span><span class="cuenta-nav-tooltip">Laboratorio · Trabajos</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Tienda en línea</span></span>
+    <a href="/admin/pedidos" class="cuenta-nav-link{{if eq .ActivePage "admin-pedidos"}} active{{end}}"><i data-feather="shopping-bag"></i><span>Pedidos</span><span class="cuenta-nav-tooltip">Pedidos</span></a>
     <a href="/admin/productos" class="cuenta-nav-link{{if eq .ActivePage "admin-productos"}} active{{end}}"><i data-feather="box"></i><span>Productos</span><span class="cuenta-nav-tooltip">Productos</span></a>
-    <a href="/admin/inventario" class="cuenta-nav-link{{if eq .ActivePage "admin-inventario"}} active{{end}}"><i data-feather="package"></i><span>Inventario</span><span class="cuenta-nav-tooltip">Inventario</span></a>
-    <a href="/admin/laboratorio" class="cuenta-nav-link{{if eq .ActivePage "admin-laboratorio"}} active{{end}}"><i data-feather="tool"></i><span>Laboratorio</span><span class="cuenta-nav-tooltip">Laboratorio</span></a>
-    <a href="/admin/base-de-datos" class="cuenta-nav-link{{if eq .ActivePage "admin-base-de-datos"}} active{{end}}"><i data-feather="database"></i><span>Base de datos</span><span class="cuenta-nav-tooltip">Base de datos</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Equipo</span></span>
     <a href="/admin/trabajadores" class="cuenta-nav-link{{if eq .ActivePage "admin-trabajadores"}} active{{end}}"><i data-feather="briefcase"></i><span>Trabajadores</span><span class="cuenta-nav-tooltip">Trabajadores</span></a>
     <a href="/admin/comunicacion" class="cuenta-nav-link{{if eq .ActivePage "admin-comunicacion"}} active{{end}}"><i data-feather="send"></i><span>Comunicación</span><span class="cuenta-nav-tooltip">Comunicación</span></a>
     <a href="/admin/bitacora" class="cuenta-nav-link{{if eq .ActivePage "admin-bitacora"}} active{{end}}"><i data-feather="activity"></i><span>Bitácora</span><span class="cuenta-nav-tooltip">Bitácora</span></a>
     <a href="/admin/guias" class="cuenta-nav-link{{if eq .ActivePage "admin-guias"}} active{{end}}"><i data-feather="book-open"></i><span>Guías</span><span class="cuenta-nav-tooltip">Guías de cada rol</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Sitio web</span></span>
     <a href="/admin/elementor" class="cuenta-nav-link{{if eq .ActivePage "admin-elementor"}} active{{end}}"><i data-feather="layout"></i><span>Elementor</span><span class="cuenta-nav-tooltip">Elementor</span></a>
     <a href="/admin/anuncios" class="cuenta-nav-link{{if eq .ActivePage "admin-anuncios"}} active{{end}}"><i data-feather="image"></i><span>Anuncios</span><span class="cuenta-nav-tooltip">Anuncios</span></a>
-    <a href="/admin/automatizaciones" class="cuenta-nav-link{{if eq .ActivePage "admin-automatizaciones"}} active{{end}}"><i data-feather="zap"></i><span>Automatizaciones</span><span class="cuenta-nav-tooltip">Automatizaciones</span></a>
     <a href="/admin/blogs" class="cuenta-nav-link{{if eq .ActivePage "admin-blogs"}} active{{end}}"><i data-feather="edit-3"></i><span>Blog</span><span class="cuenta-nav-tooltip">Blog</span></a>
     <a href="/admin/vacantes" class="cuenta-nav-link{{if eq .ActivePage "admin-vacantes"}} active{{end}}"><i data-feather="user-plus"></i><span>Vacantes</span><span class="cuenta-nav-tooltip">Vacantes</span></a>
+    <a href="/admin/automatizaciones" class="cuenta-nav-link{{if eq .ActivePage "admin-automatizaciones"}} active{{end}}"><i data-feather="zap"></i><span>Automatizaciones</span><span class="cuenta-nav-tooltip">Automatizaciones</span></a>
+    <span class="cuenta-nav-section" role="presentation"><span>Administración</span></span>
+    <a href="/admin/contabilidad" class="cuenta-nav-link{{if eq .ActivePage "admin-contabilidad"}} active{{end}}"><i data-feather="dollar-sign"></i><span>Contabilidad</span><span class="cuenta-nav-tooltip">Contabilidad</span></a>
     <a href="/admin/configuracion" class="cuenta-nav-link{{if eq .ActivePage "admin-configuracion"}} active{{end}}"><i data-feather="settings"></i><span>Configuración</span><span class="cuenta-nav-tooltip">Configuración</span></a>
     {{end}}
   </nav>
