@@ -57,7 +57,7 @@
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>{{$v.HorarioLabel}}</span>
               <span class="bt-job-when" data-when></span>
             </span>
-            <span class="bt-job-tags">{{range $v.TiposLabels}}<span class="bt-tag">{{.}}</span>{{end}}</span>
+            <span class="bt-job-tags">{{range $v.TiposItems}}<span class="bt-tag t-{{.Key}}">{{.Label}}</span>{{end}}</span>
           </span>
           <span class="bt-job-side">
             <span class="bt-job-pay">{{$v.SalarioTexto}}</span>

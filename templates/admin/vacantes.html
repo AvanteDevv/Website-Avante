@@ -172,45 +172,82 @@
         <div class="vac-field">
           <span class="vac-label">Tipo de empleo <small>(puedes elegir varios)</small></span>
           <div class="vac-tipos" id="vacTipos">
-            {{range .Tipos}}<button type="button" class="vac-tipo" data-tipo="{{.Key}}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>{{.Label}}</button>
+            {{range .Tipos}}<button type="button" class="vac-tipo t-{{.Key}}" data-tipo="{{.Key}}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>{{.Label}}</button>
             {{end}}
           </div>
         </div>
 
-        <div class="vac-field">
+        <!-- Salario: monto (rango o fijo) + periodo; "a convenir" oculta la cantidad -->
+        <div class="vac-field vac-salary">
           <span class="vac-label">Salario</span>
-          <div class="vac-seg" id="vacPeriodo" role="tablist" aria-label="Periodo del salario">
-            <span class="vac-seg-glow" aria-hidden="true"></span>
-            {{range .Periodos}}<button type="button" data-v="{{.Key}}"{{if eq .Key "mensual"}} class="is-on"{{end}}>{{.Label}}</button>
-            {{end}}
+          <div class="vac-salary-box" id="vacSalaryBox">
+            <div class="vac-salary-top">
+              <div class="vac-seg vac-seg--2 vac-monto" id="vacMonto" role="tablist" aria-label="Tipo de monto">
+                <span class="vac-seg-glow" aria-hidden="true"></span>
+                <button type="button" data-v="rango" class="is-on">Rango</button>
+                <button type="button" data-v="fijo">Monto fijo</button>
+              </div>
+              <div class="admin-role-select vac-dd" id="vacPeriodoSelect">
+                <button type="button" class="admin-role-select-btn" aria-haspopup="true" aria-expanded="false" aria-label="Periodo del salario">
+                  <span>Mensual</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="admin-role-select-menu">
+                  {{range .Periodos}}<button type="button" class="admin-role-option{{if eq .Key "mensual"}} active{{end}}" data-value="{{.Key}}">{{.Label}}</button>
+                  {{end}}
+                </div>
+              </div>
+            </div>
+            <div class="admin-user-form-row vac-money-row" id="vacMoneyRow">
+              <label><span id="vacMinLabel">Desde</span>
+                <span class="vac-money"><i>$</i><input type="text" inputmode="decimal" id="vacMin" placeholder="0"></span>
+              </label>
+              <label class="vac-max-wrap">Hasta
+                <span class="vac-money"><i>$</i><input type="text" inputmode="decimal" id="vacMax" placeholder="0"></span>
+              </label>
+            </div>
+            <p class="vac-salary-preview" id="vacSalaryPreview" aria-live="polite"></p>
           </div>
-          <div class="admin-user-form-row vac-money-row" id="vacMoneyRow">
-            <label>Desde
-              <span class="vac-money"><i>$</i><input type="text" inputmode="decimal" id="vacMin" placeholder="0"></span>
-            </label>
-            <label>Hasta <span class="admin-user-form-optional">(opcional)</span>
-              <span class="vac-money"><i>$</i><input type="text" inputmode="decimal" id="vacMax" placeholder="0"></span>
-            </label>
-          </div>
-          <label class="vac-check"><input type="checkbox" id="vacOculto"><span>Sueldo a convenir (no mostrar cantidad)</span></label>
+          <label class="vac-convenir">
+            <input type="checkbox" id="vacOculto">
+            <span class="vac-convenir-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <span class="vac-convenir-text"><b>Sueldo a convenir</b><small>No se muestra la cantidad en la Bolsa de trabajo</small></span>
+          </label>
         </div>
 
         <div class="vac-field">
           <span class="vac-label">Horario</span>
-          <div class="vac-seg vac-seg--2" id="vacHorario" role="tablist" aria-label="Tipo de horario">
-            <span class="vac-seg-glow" aria-hidden="true"></span>
-            <button type="button" data-v="fijo" class="is-on">Horario fijo</button>
-            <button type="button" data-v="rotativo">Rotativo</button>
+          <div class="admin-user-form-row vac-horario-row">
+            <div class="admin-role-select vac-dd" id="vacHorarioSelect">
+              <button type="button" class="admin-role-select-btn" aria-haspopup="true" aria-expanded="false" aria-label="Tipo de horario">
+                <span>Horario fijo</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="admin-role-select-menu">
+                <button type="button" class="admin-role-option active" data-value="fijo">Horario fijo</button>
+                <button type="button" class="admin-role-option" data-value="rotativo">Horario rotativo</button>
+              </div>
+            </div>
+            <input type="text" id="vacHorarioTexto" maxlength="160" placeholder="Detalle (opcional) · ej. Lun a sáb 10:00–19:00" aria-label="Detalle del horario">
           </div>
-          <label>Detalle del horario <span class="admin-user-form-optional">(opcional)</span>
-            <input type="text" id="vacHorarioTexto" maxlength="160" placeholder="Ej. Lunes a sábado de 10:00 a 19:00">
-          </label>
         </div>
 
-        <label>Descripción
-          <textarea id="vacDesc" rows="8" maxlength="8000" placeholder="Qué hará la persona, requisitos y prestaciones.&#10;Para hacer una lista, empieza cada línea con un guion:&#10;- Experiencia en ventas&#10;- Buena actitud"></textarea>
-          <small class="vac-hint">Cada renglón que empiece con «-» se muestra como viñeta en la página.</small>
-        </label>
+        <div class="vac-field">
+          <span class="vac-label" id="vacDescLabel">Descripción</span>
+          <div class="vac-rich" id="vacRich">
+            <div class="vac-rich-bar" role="toolbar" aria-label="Formato de la descripción">
+              <button type="button" data-rcmd="bold" title="Negrita" aria-label="Negrita"><b>B</b></button>
+              <button type="button" data-rcmd="italic" title="Cursiva" aria-label="Cursiva"><i>I</i></button>
+              <button type="button" data-rcmd="underline" title="Subrayado" aria-label="Subrayado"><u>U</u></button>
+              <span class="vac-rich-sep" aria-hidden="true"></span>
+              <button type="button" data-rcmd="insertUnorderedList" title="Lista con viñetas" aria-label="Lista con viñetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg></button>
+              <button type="button" data-rcmd="insertOrderedList" title="Lista numerada" aria-label="Lista numerada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 4.5h1.2V9M3.6 9h2.2M3.6 14.2a1.2 1.2 0 1 1 2 .9L3.6 18h2.4"/></svg></button>
+              <span class="vac-rich-sep" aria-hidden="true"></span>
+              <button type="button" data-rcmd="removeFormat" title="Quitar formato" aria-label="Quitar formato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h12v2M10 5l-3 14M5 19h6M15 15l6 6M21 15l-6 6"/></svg></button>
+            </div>
+            <div class="vac-rich-area" id="vacDesc" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="vacDescLabel" data-placeholder="Qué hará la persona, requisitos y prestaciones."></div>
+          </div>
+        </div>
 
         <label class="vac-switch">
           <input type="checkbox" id="vacPublicada" checked>

@@ -28,6 +28,11 @@ func EnsureVacantesTable() {
 		log.Printf("vacantes: no se pudo crear la tabla: %v", err)
 		return
 	}
+	// Descripción con formato (editor de texto del admin). La columna
+	// "descripcion" sigue guardando el texto plano (búsqueda y respaldo).
+	if err := addColumnIfMissing("vacantes", "descripcion_html", "MEDIUMTEXT NULL AFTER descripcion"); err != nil {
+		log.Printf("vacantes: columna descripcion_html: %v", err)
+	}
 	log.Println("vacantes: tabla lista")
 	EnsurePostulacionesTable()
 }

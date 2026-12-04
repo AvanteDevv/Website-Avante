@@ -62,7 +62,7 @@
     body.innerHTML = list.map(function (v, i) {
       return '<tr data-id="' + v.id + '" style="--i:' + i + '">' +
         '<td class="v-title"><div class="vac-cell-title"><b>' + esc(v.titulo) + '</b><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' + esc(v.sucursal_label) + '</small></div></td>' +
-        '<td class="v-tags"><div class="vac-tags">' + (v.tipos_labels || []).map(function (t) { return '<span class="vac-tag">' + esc(t) + '</span>'; }).join('') + '</div></td>' +
+        '<td class="v-tags"><div class="vac-tags">' + (v.tipos_labels || []).map(function (t, i) { return '<span class="vac-tag t-' + esc((v.tipos || [])[i] || '') + '">' + esc(t) + '</span>'; }).join('') + '</div></td>' +
         '<td class="vac-pay v-pay">' + esc(v.salario_texto) + '</td>' +
         '<td class="v-hor">' + esc(v.horario_label) + (v.horario_texto ? '<small class="vac-sub">' + esc(v.horario_texto) + '</small>' : '') + '</td>' +
         '<td class="v-pub"><button type="button" class="vac-toggle' + (v.publicada ? ' is-on' : '') + '" data-pub aria-pressed="' + v.publicada + '" title="' + (v.publicada ? 'Pausar' : 'Publicar') + '"><i></i><span>' + (v.publicada ? 'Sí' : 'Pausada') + '</span></button></td>' +
@@ -143,7 +143,7 @@
   });
 
   // Segmentos con pastilla deslizante (periodo del salario y horario)
-  function seg(el) {
+  function seg(el, onChange) {
     var g = el.querySelector('.vac-seg-glow');
     function move(instant) {
       var on = el.querySelector('button.is-on');
@@ -159,6 +159,7 @@
       if (!b) return;
       set(b.getAttribute('data-v'));
       pop(b);
+      if (onChange) onChange(b.getAttribute('data-v'));
     });
     function set(v, instant) {
       el.querySelectorAll('button[data-v]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-v') === v); });
@@ -167,7 +168,36 @@
     window.addEventListener('resize', function () { move(true); });
     return { set: set, get: function () { var b = el.querySelector('button.is-on'); return b ? b.getAttribute('data-v') : ''; }, move: move };
   }
-  var periodo = seg($('vacPeriodo')), horario = seg($('vacHorario'));
+  var monto = seg($('vacMonto'), function () { syncMonto(); });
+
+  // Dropdowns del formulario (periodo del salario y tipo de horario)
+  function dd(wrap, onChange) {
+    var btn = wrap.querySelector('.admin-role-select-btn'), val = '';
+    function set(v) {
+      var opt = wrap.querySelector('.admin-role-option[data-value="' + v + '"]') || wrap.querySelector('.admin-role-option');
+      wrap.querySelectorAll('.admin-role-option').forEach(function (o) { o.classList.toggle('active', o === opt); });
+      val = opt.getAttribute('data-value');
+      btn.querySelector('span').textContent = opt.textContent.trim();
+    }
+    function close() { wrap.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = !wrap.classList.contains('is-open');
+      document.querySelectorAll('.vac-form .admin-role-select.is-open').forEach(function (w) { if (w !== wrap) w.classList.remove('is-open'); });
+      wrap.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    wrap.addEventListener('click', function (e) {
+      var o = e.target.closest('.admin-role-option');
+      if (!o) return;
+      e.stopPropagation(); set(o.getAttribute('data-value')); close(); pop(btn);
+      if (onChange) onChange(val);
+    });
+    document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+    set(wrap.querySelector('.admin-role-option.active').getAttribute('data-value'));
+    return { set: set, get: function () { return val; } };
+  }
+  var periodo = dd($('vacPeriodoSelect'), function () { syncMonto(); });
+  var horario = dd($('vacHorarioSelect'));
 
   // Tipos (varios a la vez)
   $('vacTipos').addEventListener('click', function (e) {
@@ -212,9 +242,101 @@
     var el = $(id);
     el.addEventListener('input', function () { var v = el.value.replace(/[^\d.,]/g, ''); if (v !== el.value) el.value = v; });
     el.addEventListener('blur', function () { el.value = fmtMoney(parseMoney(el.value)); });
+    el.addEventListener('input', function () { syncMonto(); });
   });
-  function syncOculto() { $('vacMoneyRow').classList.toggle('is-off', $('vacOculto').checked); }
-  $('vacOculto').addEventListener('change', syncOculto);
+  function syncOculto() { $('vacSalaryBox').classList.toggle('is-off', $('vacOculto').checked); syncMonto(); }
+  $('vacOculto').addEventListener('change', function () { syncOculto(); pop($('vacOculto').nextElementSibling); });
+
+  // Rango ("Desde / Hasta") o monto fijo ("Cantidad") + vista previa
+  var SUF = { hora: 'por hora', semanal: 'a la semana', mensual: 'al mes', anual: 'al año' };
+  function money(n) { return '$' + n.toLocaleString('es-MX', { maximumFractionDigits: 2 }); }
+  function syncMonto() {
+    var fijo = monto.get() === 'fijo';
+    $('vacMoneyRow').classList.toggle('is-fijo', fijo);
+    $('vacMinLabel').textContent = fijo ? 'Cantidad' : 'Desde';
+    var a = parseMoney($('vacMin').value), b = fijo ? 0 : parseMoney($('vacMax').value), suf = SUF[periodo.get()] || '';
+    var txt = $('vacOculto').checked ? 'Sueldo a convenir'
+      : (b > a && a > 0) ? money(a) + ' – ' + money(b) + ' ' + suf
+      : a > 0 ? money(a) + ' ' + suf
+      : b > 0 ? 'Hasta ' + money(b) + ' ' + suf : '';
+    var pv = $('vacSalaryPreview');
+    pv.innerHTML = txt ? 'Se verá así: <b>' + esc(txt) + '</b>' : '';
+  }
+
+  /* ---------- Descripción con formato ---------- */
+  var rich = $('vacDesc');
+  // Vacantes viejas (texto plano con "- " para viñetas) → HTML
+  function textToHtml(t) {
+    var out = '', list = false;
+    String(t || '').replace(/\r/g, '').split('\n').forEach(function (ln) {
+      var l = ln.trim(), m = /^[-•*]\s*(.*)$/.exec(l);
+      if (m) { if (!list) { out += '<ul>'; list = true; } out += '<li>' + esc(m[1]) + '</li>'; return; }
+      if (list) { out += '</ul>'; list = false; }
+      if (l) out += '<p>' + esc(l) + '</p>';
+    });
+    return out + (list ? '</ul>' : '');
+  }
+  // Limpieza rápida (el servidor vuelve a limpiar)
+  var OK_TAGS = { P: 'p', DIV: 'p', BR: 'br', B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', UL: 'ul', OL: 'ol', LI: 'li' };
+  function cleanRich(root) {
+    var out = '';
+    root.childNodes.forEach(function (n) {
+      if (n.nodeType === 3) { out += esc(n.nodeValue); return; }
+      if (n.nodeType !== 1) return;
+      var t = OK_TAGS[n.tagName];
+      if (n.tagName === 'SPAN' && /font-weight:\s*(bold|[6-9]00)/i.test(n.getAttribute('style') || '')) t = 'b';
+      if (t === 'br') { out += '<br>'; return; }
+      out += t ? '<' + t + '>' + cleanRich(n) + '</' + t + '>' : cleanRich(n);
+    });
+    return out;
+  }
+  function richEmpty() { return !rich.textContent.replace(/\u00a0/g, ' ').trim() && !rich.querySelector('li'); }
+  // Que cada renglón sea un párrafo (<p>) y no texto suelto
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (x) {}
+  rich.addEventListener('focus', function () {
+    if (!rich.firstElementChild && !rich.textContent.trim()) {
+      rich.innerHTML = '<p><br></p>';
+      var r = document.createRange(); r.setStart(rich.firstChild, 0); r.collapse(true);
+      var sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+  });
+  function syncRich() {
+    rich.classList.toggle('is-empty', richEmpty());
+    $('vacRich').querySelectorAll('[data-rcmd]').forEach(function (b) {
+      var c = b.getAttribute('data-rcmd'), on = false;
+      if (c !== 'removeFormat') { try { on = document.queryCommandState(c); } catch (x) {} }
+      b.classList.toggle('is-on', on && rich.contains(document.getSelection().anchorNode));
+    });
+  }
+  $('vacRich').querySelector('.vac-rich-bar').addEventListener('mousedown', function (e) { if (e.target.closest('[data-rcmd]')) e.preventDefault(); });
+  $('vacRich').querySelector('.vac-rich-bar').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rcmd]');
+    if (!b) return;
+    if (!rich.contains(document.getSelection().anchorNode)) rich.focus();
+    try { document.execCommand('styleWithCSS', false, false); } catch (x) {}
+    document.execCommand(b.getAttribute('data-rcmd'), false, null);
+    pop(b); syncRich();
+  });
+  rich.addEventListener('paste', function (e) {
+    e.preventDefault();
+    var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
+  });
+  ['input', 'keyup', 'mouseup', 'focus'].forEach(function (ev) { rich.addEventListener(ev, syncRich); });
+  document.addEventListener('selectionchange', function () { if (document.activeElement === rich) syncRich(); });
+  // Atajos: "- " al inicio del renglón empieza una lista
+  rich.addEventListener('keydown', function (e) {
+    if (e.key !== ' ') return;
+    var sel = document.getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed || sel.anchorOffset !== 1) return;
+    var node = sel.anchorNode, block = node.nodeType === 3 ? node.parentNode : node;
+    if (!block || !rich.contains(block) || (block.closest && block.closest('li'))) return;
+    if (!/^[-*•]$/.test((block === rich ? node.nodeValue : block.textContent) || '')) return;
+    e.preventDefault();
+    document.execCommand('delete', false, null);
+    document.execCommand('insertUnorderedList', false, null);
+    syncRich();
+  });
 
   function openForm(v) {
     v = v || null;
@@ -225,17 +347,20 @@
     $('vacTitulo').value = v ? v.titulo : '';
     setSuc(v ? v.sucursal : 'hermosillo');
     setTipos(v ? v.tipos : ['tiempo_completo']);
-    $('vacMin').value = v ? fmtMoney(v.salario_min) : '';
-    $('vacMax').value = v ? fmtMoney(v.salario_max) : '';
+    // Monto fijo = solo "Desde" (sin "Hasta"); así se guarda y así se reconoce al editar.
+    var fijo = !!(v && v.salario_min > 0 && !(v.salario_max > 0));
+    $('vacMin').value = v ? fmtMoney(v.salario_min || v.salario_max) : '';
+    $('vacMax').value = v && !fijo ? fmtMoney(v.salario_max) : '';
     $('vacOculto').checked = v ? !!v.salario_oculto : false;
+    periodo.set(v ? v.salario_periodo : 'mensual');
+    horario.set(v ? v.horario_tipo : 'fijo');
     $('vacHorarioTexto').value = v ? v.horario_texto : '';
-    $('vacDesc').value = v ? v.descripcion : '';
+    rich.innerHTML = v ? (v.descripcion_html || textToHtml(v.descripcion)) : '';
     $('vacPublicada').checked = v ? !!v.publicada : true;
-    syncOculto();
     openModal($('vacModal'));
     requestAnimationFrame(function () {
-      periodo.set(v ? v.salario_periodo : 'mensual', true);
-      horario.set(v ? v.horario_tipo : 'fijo', true);
+      monto.set(fijo ? 'fijo' : 'rango', true);
+      syncOculto(); syncRich();
       if (!v) $('vacTitulo').focus();
     });
   }
@@ -250,16 +375,17 @@
       tipos: tipos,
       salario_periodo: periodo.get(),
       salario_min: parseMoney($('vacMin').value),
-      salario_max: parseMoney($('vacMax').value),
+      salario_max: monto.get() === 'fijo' ? 0 : parseMoney($('vacMax').value),
       salario_oculto: $('vacOculto').checked,
       horario_tipo: horario.get(),
       horario_texto: $('vacHorarioTexto').value.trim(),
-      descripcion: $('vacDesc').value.trim(),
+      descripcion: richEmpty() ? '' : rich.innerText.trim(),
+      descripcion_html: richEmpty() ? '' : cleanRich(rich),
       publicada: $('vacPublicada').checked
     };
     var err = !data.titulo ? 'Escribe el título de la vacante.'
       : !tipos.length ? 'Elige al menos un tipo de empleo.'
-      : (!data.salario_oculto && !data.salario_min && !data.salario_max) ? 'Escribe el salario o marca «Sueldo a convenir».'
+      : (!data.salario_oculto && !data.salario_min && !data.salario_max) ? (monto.get() === 'fijo' ? 'Escribe la cantidad o marca «Sueldo a convenir».' : 'Escribe el salario o marca «Sueldo a convenir».')
       : !data.descripcion ? 'Escribe la descripción de la vacante.' : '';
     if (err) { $('vacError').textContent = err; pop($('vacError')); return; }
     var id = $('vacId').value, btn = $('vacSave');

@@ -24,7 +24,7 @@
   </a>
 
   <header class="bv-hero">
-    <span class="bt-job-tags">{{range .V.TiposLabels}}<span class="bt-tag">{{.}}</span>{{end}}</span>
+    <span class="bt-job-tags">{{range .V.TiposItems}}<span class="bt-tag t-{{.Key}}">{{.Label}}</span>{{end}}</span>
     <h1>{{.V.Titulo}}</h1>
     <span class="bt-job-meta bv-meta">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.V.SucursalLabel}}</span>
@@ -42,8 +42,8 @@
   <div class="bv-grid">
     <article class="bv-card bv-info">
       <h2>Sobre el puesto</h2>
-      <div class="bt-job-desc">
-        {{range .V.Parrafos}}{{if .Lista}}<ul>{{range .Lineas}}<li>{{.}}</li>{{end}}</ul>{{else}}{{range .Lineas}}<p>{{.}}</p>{{end}}{{end}}{{end}}
+      <div class="bt-job-desc{{if .V.DescHTML}} bt-rich{{end}}">
+        {{if .V.DescHTML}}{{.V.DescripcionRica}}{{else}}{{range .V.Parrafos}}{{if .Lista}}<ul>{{range .Lineas}}<li>{{.}}</li>{{end}}</ul>{{else}}{{range .Lineas}}<p>{{.}}</p>{{end}}{{end}}{{end}}{{end}}
       </div>
       <dl class="bt-job-facts bv-facts">
         <div><dt>Sueldo</dt><dd>{{.V.SalarioTexto}}</dd></div>

@@ -45,6 +45,7 @@ type Vacante struct {
 	ID             int64    `json:"id"`
 	Titulo         string   `json:"titulo"`
 	Descripcion    string   `json:"descripcion"`
+	DescHTML       string   `json:"descripcion_html"` // con formato (editor); vacío en vacantes viejas
 	Sucursal       string   `json:"sucursal"`
 	Tipos          []string `json:"tipos"`
 	SalarioMin     float64  `json:"salario_min"`
@@ -61,6 +62,7 @@ type Vacante struct {
 	// Textos ya armados para mostrar (no se guardan).
 	SucursalLabel string          `json:"sucursal_label"`
 	TiposLabels   []string        `json:"tipos_labels"`
+	TiposItems    []Sucursal      `json:"-"` // clave + nombre (etiquetas de color en la página)
 	SalarioTexto  string          `json:"salario_texto"`
 	HorarioLabel  string          `json:"horario_label"`
 	Enlace        string          `json:"url"` // /bolsa-de-trabajo/12-optometrista
@@ -103,9 +105,11 @@ func (v *Vacante) completar() {
 	v.SucursalLabel = SucursalLabel(v.Sucursal)
 	v.Enlace = v.URL()
 	v.TiposLabels = []string{}
+	v.TiposItems = []Sucursal{}
 	for _, t := range v.Tipos {
 		if l := labelOf(VacanteTipos, t); l != "" {
 			v.TiposLabels = append(v.TiposLabels, l)
+			v.TiposItems = append(v.TiposItems, Sucursal{t, l})
 		}
 	}
 	suf := vacantePeriodoSufijo[v.SalarioPeriodo]
@@ -154,6 +158,7 @@ func (v *Vacante) completar() {
 type VacanteInput struct {
 	Titulo         string   `json:"titulo"`
 	Descripcion    string   `json:"descripcion"`
+	DescHTML       string   `json:"descripcion_html"`
 	Sucursal       string   `json:"sucursal"`
 	Tipos          []string `json:"tipos"`
 	SalarioMin     float64  `json:"salario_min"`
@@ -176,6 +181,12 @@ func vacCut(s string, n int) string {
 // Limpiar valida y normaliza. Regresa un mensaje para el usuario si algo falta.
 func (in *VacanteInput) Limpiar() string {
 	in.Titulo = vacCut(in.Titulo, 160)
+	// Con formato: se limpia aquí (solo negritas, cursivas, subrayado,
+	// listas y párrafos) y el texto plano sale de ahí mismo.
+	in.DescHTML = LimpiarDescHTML(in.DescHTML)
+	if in.DescHTML != "" {
+		in.Descripcion = DescTextoPlano(in.DescHTML)
+	}
 	in.Descripcion = vacCut(in.Descripcion, 8000)
 	in.HorarioTexto = vacCut(in.HorarioTexto, 160)
 	if in.Titulo == "" {
@@ -217,14 +228,14 @@ func (in *VacanteInput) Limpiar() string {
 	return ""
 }
 
-const vacanteCols = `id, titulo, descripcion, sucursal, tipos, salario_min, salario_max, salario_periodo, salario_oculto,
+const vacanteCols = `id, titulo, descripcion, COALESCE(descripcion_html, ''), sucursal, tipos, salario_min, salario_max, salario_periodo, salario_oculto,
 	horario_tipo, horario_texto, publicada, created_by,
 	DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s'), DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%s')`
 
 func scanVacante(sc interface{ Scan(...interface{}) error }) (*Vacante, error) {
 	var v Vacante
 	var tipos string
-	if err := sc.Scan(&v.ID, &v.Titulo, &v.Descripcion, &v.Sucursal, &tipos, &v.SalarioMin, &v.SalarioMax,
+	if err := sc.Scan(&v.ID, &v.Titulo, &v.Descripcion, &v.DescHTML, &v.Sucursal, &tipos, &v.SalarioMin, &v.SalarioMax,
 		&v.SalarioPeriodo, &v.SalarioOculto, &v.HorarioTipo, &v.HorarioTexto, &v.Publicada, &v.CreatedBy,
 		&v.CreatedAt, &v.UpdatedAt); err != nil {
 		return nil, err
@@ -275,10 +286,10 @@ func vacNow() string { return time.Now().In(posLoc).Format("2006-01-02 15:04:05"
 
 func CreateVacante(in VacanteInput, usuario string) (*Vacante, error) {
 	now := vacNow()
-	res, err := db.DB.Exec(`INSERT INTO vacantes (titulo, descripcion, sucursal, tipos, salario_min, salario_max, salario_periodo,
+	res, err := db.DB.Exec(`INSERT INTO vacantes (titulo, descripcion, descripcion_html, sucursal, tipos, salario_min, salario_max, salario_periodo,
 		salario_oculto, horario_tipo, horario_texto, publicada, created_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		in.Titulo, in.Descripcion, in.Sucursal, strings.Join(in.Tipos, ","), round2(in.SalarioMin), round2(in.SalarioMax),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		in.Titulo, in.Descripcion, in.DescHTML, in.Sucursal, strings.Join(in.Tipos, ","), round2(in.SalarioMin), round2(in.SalarioMax),
 		in.SalarioPeriodo, in.SalarioOculto, in.HorarioTipo, in.HorarioTexto, in.Publicada, vacCut(usuario, 120), now, now)
 	if err != nil {
 		return nil, err
@@ -288,9 +299,9 @@ func CreateVacante(in VacanteInput, usuario string) (*Vacante, error) {
 }
 
 func UpdateVacante(id int64, in VacanteInput) (*Vacante, error) {
-	res, err := db.DB.Exec(`UPDATE vacantes SET titulo = ?, descripcion = ?, sucursal = ?, tipos = ?, salario_min = ?, salario_max = ?,
+	res, err := db.DB.Exec(`UPDATE vacantes SET titulo = ?, descripcion = ?, descripcion_html = ?, sucursal = ?, tipos = ?, salario_min = ?, salario_max = ?,
 		salario_periodo = ?, salario_oculto = ?, horario_tipo = ?, horario_texto = ?, publicada = ?, updated_at = ? WHERE id = ?`,
-		in.Titulo, in.Descripcion, in.Sucursal, strings.Join(in.Tipos, ","), round2(in.SalarioMin), round2(in.SalarioMax),
+		in.Titulo, in.Descripcion, in.DescHTML, in.Sucursal, strings.Join(in.Tipos, ","), round2(in.SalarioMin), round2(in.SalarioMax),
 		in.SalarioPeriodo, in.SalarioOculto, in.HorarioTipo, in.HorarioTexto, in.Publicada, vacNow(), id)
 	if err != nil {
 		return nil, err
