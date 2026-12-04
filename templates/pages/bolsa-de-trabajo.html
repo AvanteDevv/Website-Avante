@@ -42,15 +42,16 @@
   </section>
 
   <section class="bt-list-wrap">
+    {{if .Cerrada}}<p class="bt-closed" role="status">Esa vacante ya no está disponible. Revisa las demás vacantes abiertas.</p>{{end}}
     <p class="bt-count" id="btCount">{{len .Vacantes}} {{if eq (len .Vacantes) 1}}vacante abierta{{else}}vacantes abiertas{{end}}</p>
 
     <div class="bt-list" id="btList">
       {{range $v := .Vacantes}}
       <article class="bt-job" data-tipos="{{range $v.Tipos}}{{.}} {{end}}" data-search="{{$v.Titulo}} {{$v.SucursalLabel}} {{range $v.TiposLabels}}{{.}} {{end}}{{$v.HorarioLabel}} {{$v.HorarioTexto}} {{$v.Descripcion}}" data-fecha="{{$v.CreatedAt}}">
-        <button type="button" class="bt-job-head" aria-expanded="false">
+        <div class="bt-job-head">
           <span class="bt-job-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
           <span class="bt-job-main">
-            <span class="bt-job-title">{{$v.Titulo}}</span>
+            <a class="bt-job-title" href="{{$v.URL}}">{{$v.Titulo}}</a>
             <span class="bt-job-meta">
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{$v.SucursalLabel}}</span>
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>{{$v.HorarioLabel}}</span>
@@ -60,25 +61,8 @@
           </span>
           <span class="bt-job-side">
             <span class="bt-job-pay">{{$v.SalarioTexto}}</span>
-            <span class="bt-job-caret" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+            <a class="bt-job-cta" href="{{$v.URL}}">Ver detalles<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </span>
-        </button>
-        <div class="bt-job-body">
-          <div class="bt-job-body-inner">
-            <div class="bt-job-desc">
-              {{range $v.Parrafos}}{{if .Lista}}<ul>{{range .Lineas}}<li>{{.}}</li>{{end}}</ul>{{else}}{{range .Lineas}}<p>{{.}}</p>{{end}}{{end}}{{end}}
-            </div>
-            <dl class="bt-job-facts">
-              <div><dt>Sueldo</dt><dd>{{$v.SalarioTexto}}</dd></div>
-              <div><dt>Horario</dt><dd>{{$v.HorarioLabel}}{{if $v.HorarioTexto}} · {{$v.HorarioTexto}}{{end}}</dd></div>
-              <div><dt>Tipo</dt><dd>{{range $j, $t := $v.TiposLabels}}{{if $j}}, {{end}}{{$t}}{{end}}</dd></div>
-              <div><dt>Sucursal</dt><dd>{{$v.SucursalLabel}}</dd></div>
-            </dl>
-            <a class="bt-apply" href="{{$v.WhatsAppURL}}" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.4 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3A10 10 0 0 0 12 22c5.5 0 10-4.4 10-10S17.5 2 12 2Zm0 18.1c-1.6 0-3.2-.5-4.5-1.3l-.3-.2-3 .8.8-2.9-.2-.3A8.1 8.1 0 1 1 20.1 12 8.2 8.2 0 0 1 12 20.1Z"/><path d="M17.4 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.1.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.4.1-.2 0-.3 0-.5 0-.1-.6-1.5-.8-2-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z"/></svg>
-              Postularme por WhatsApp
-            </a>
-          </div>
         </div>
       </article>
       {{end}}

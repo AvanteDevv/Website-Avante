@@ -143,3 +143,127 @@ body.dark .vac-toast{ background:#262626; border:1px solid #3a3a3a; }
   .vac-table tbody tr[data-id], .is-pop{ animation:none; }
   .vac-seg-glow, .vac-toggle i::after, .vac-switch-track i{ transition:none; }
 }
+
+/* =========================================================
+   PESTAÑAS Vacantes / Postulaciones + POSTULACIONES
+   (postulaciones.js). Las postulaciones llegan desde
+   /bolsa-de-trabajo/:id con el CV.
+   ========================================================= */
+.vac-tabs{ max-width:380px; margin:0 0 18px; }
+.vac-tabs button{ display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:11px 10px; font-size:13px; }
+.vac-tab-badge{
+  min-width:20px; height:20px; padding:0 6px; border-radius:100px; background:#e5484d; color:#fff;
+  font-size:11px; font-weight:800; line-height:20px; text-align:center;
+}
+
+.post-toolbar{ flex-wrap:wrap; }
+.post-vac-select{ min-width:220px; max-width:320px; }
+.post-vac-select .admin-role-select-btn span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.post-vac-select.has-value .admin-role-select-btn{ border-color:var(--blue-600); color:var(--blue-700); }
+.post-vac-select .admin-role-option small{ color:var(--grey); font-weight:500; }
+
+.post-table tbody tr[data-id]{ cursor:pointer; animation:vacRow .35s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 30ms); }
+.post-table tbody tr.is-new td:first-child{ box-shadow:inset 3px 0 0 var(--blue-600); }
+.post-cand{ display:flex; align-items:center; gap:11px; min-width:200px; }
+.post-cand > div{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.post-cand b{ font-size:13.5px; font-weight:700; color:var(--ink); }
+.post-cand small{ font-size:12px; color:var(--grey); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.post-avatar{
+  width:36px; height:36px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  background:var(--blue-50); color:var(--blue-700); font-size:12.5px; font-weight:800; letter-spacing:.02em;
+}
+tr.is-new .post-avatar{ background:var(--blue-600); color:#fff; }
+.post-table td.p-tel{ white-space:nowrap; font-weight:600; }
+.post-cv-btn{
+  display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:100px;
+  border:1.5px solid var(--line); font-size:12px; font-weight:700; color:var(--blue-700); white-space:nowrap;
+  transition:border-color .2s var(--ease), background .2s var(--ease);
+}
+.post-cv-btn svg{ width:14px; height:14px; }
+.post-cv-btn:hover{ border-color:var(--blue-600); background:var(--blue-50); }
+.post-cv-none{ font-size:12px; color:var(--grey); white-space:nowrap; }
+.post-table td.p-fecha{ white-space:nowrap; font-size:12.5px; color:var(--grey); }
+
+.post-badge{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+.post-badge::before{ content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.post-badge.is-nueva{ background:var(--blue-50); color:var(--blue-700); }
+.post-badge.is-revisada{ background:#f1f2f7; color:#55607f; }
+.post-badge.is-contactada{ background:#effaf3; color:#1f7a3d; }
+.post-badge.is-descartada{ background:#fff1f1; color:#b4373b; }
+body.dark .post-badge.is-nueva{ background:rgba(137,146,255,.16); color:#c7ccff; }
+body.dark .post-badge.is-revisada{ background:rgba(255,255,255,.08); color:#c9cbd6; }
+body.dark .post-badge.is-contactada{ background:rgba(46,204,113,.14); color:#6fe0a0; }
+body.dark .post-badge.is-descartada{ background:rgba(229,72,77,.16); color:#ff9b9e; }
+body.dark .post-avatar{ background:rgba(137,146,255,.16); color:#c7ccff; }
+
+/* Detalle */
+.post-modal-card{ max-width:520px; }
+.post-detail{ display:flex; flex-direction:column; gap:18px; }
+.post-d-head{ display:flex; align-items:center; gap:14px; }
+.post-d-head .post-avatar{ width:52px; height:52px; font-size:17px; background:var(--blue-600); color:#fff; }
+.post-d-head > div{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.post-d-head b{ font-size:18px; color:var(--ink); line-height:1.2; }
+.post-d-head small{ font-size:13px; color:var(--grey); font-weight:600; }
+.post-d-contact{ display:flex; flex-wrap:wrap; gap:8px; }
+.post-chip{
+  display:inline-flex; align-items:center; gap:7px; min-width:0; max-width:100%; padding:8px 13px; border-radius:100px;
+  border:1.5px solid var(--line); font-size:12.5px; font-weight:700; color:var(--ink);
+  transition:border-color .2s var(--ease), background .2s var(--ease);
+}
+.post-chip span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.post-chip svg{ width:14px; height:14px; flex-shrink:0; color:var(--blue-600); }
+.post-chip:hover{ border-color:var(--blue-600); background:var(--blue-50); }
+.post-chip.is-wa svg{ color:#25D366; }
+.post-d-block{ display:flex; flex-direction:column; gap:8px; }
+.post-d-msg{ padding:12px 14px; border-radius:14px; background:var(--blue-50); font-size:13.5px; line-height:1.55; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
+.post-cv{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 14px; border:1.5px solid var(--line); border-radius:14px; }
+.post-cv-file{ display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+.post-cv-file > svg{ width:22px; height:22px; color:var(--blue-600); flex-shrink:0; }
+.post-cv-file > span{ display:flex; flex-direction:column; min-width:0; }
+.post-cv-file b{ font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.post-cv-file small{ font-size:11.5px; color:var(--grey); }
+.post-cv-actions{ display:flex; gap:8px; }
+.post-cv-missing{ font-size:12.5px; color:var(--grey); }
+.post-estado-seg{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+.post-estado-seg[data-estado="contactada"] .vac-seg-glow{ background:#1f9d55; box-shadow:0 6px 16px -4px rgba(31,157,85,.45); }
+.post-estado-seg[data-estado="descartada"] .vac-seg-glow{ background:#e5484d; box-shadow:0 6px 16px -4px rgba(229,72,77,.45); }
+.post-estado-seg[data-estado="revisada"] .vac-seg-glow{ background:#55607f; box-shadow:0 6px 16px -4px rgba(85,96,127,.45); }
+.post-d-foot{ font-size:12px; color:var(--grey); }
+.post-d-actions{ justify-content:flex-start; }
+body.dark .post-d-msg{ background:rgba(255,255,255,.05); }
+
+@media (max-width:620px){
+  .vac-tabs{ max-width:none; margin-bottom:16px; grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .vac-tabs button{ min-height:42px; }
+
+  .post-vac-select{ min-width:0; max-width:none; width:100%; }
+  .post-vac-select .admin-role-select-btn{ width:100%; min-height:46px; }
+  .post-filters{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; }
+  .post-filters .filter-pill{ grid-column:span 2; min-width:0; text-align:center; justify-content:center; padding:9px 6px; }
+  .post-filters .filter-pill:nth-child(n+4){ grid-column:span 3; }
+
+  /* Postulación: [AB] nombre / correo .............. ⋯
+     Vacante · sucursal
+     teléfono ............................... [Ver CV]
+     Recibida: fecha ....................... estado */
+  .post-table tbody tr[data-id]{
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"cand act" "vac vac" "tel cv" "fecha est";
+  }
+  .post-table td.p-cand{ grid-area:cand; }
+  .post-table td.p-vac{ grid-area:vac; }
+  .post-table td.p-vac .vac-cell-title{ min-width:0; flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:4px 8px; }
+  .post-table td.p-tel{ grid-area:tel; font-size:13px; }
+  .post-table td.p-cv{ grid-area:cv; justify-self:end; }
+  .post-table td.p-fecha{ grid-area:fecha; font-size:12px; }
+  .post-table td.p-est{ grid-area:est; justify-self:end; }
+  .post-table td.p-act{ grid-area:act; justify-self:end; align-self:start; }
+  .post-cand{ min-width:0; }
+  .post-table tbody tr.is-new td:first-child{ box-shadow:none; }
+  .post-table tbody tr.is-new{ box-shadow:inset 3px 0 0 var(--blue-600); }
+
+  .post-estado-seg{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .post-cv-actions{ width:100%; }
+  .post-cv-actions .btn{ flex:1; justify-content:center; }
+}
+@media (prefers-reduced-motion:reduce){ .post-table tbody tr[data-id]{ animation:none; } }

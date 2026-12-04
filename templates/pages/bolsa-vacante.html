@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.V.Titulo}} en {{.V.SucursalLabel}} — Bolsa de trabajo · Avante Optics</title>
+<meta name="description" content="Vacante de {{.V.Titulo}} en Avante Optics {{.V.SucursalLabel}}. {{.V.SalarioTexto}} · {{.V.HorarioLabel}}. Postúlate en línea con tu CV.">
+<link rel="icon" type="image/png" href="/static/images/avante-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/partials/navbar.css">
+<link rel="stylesheet" href="/static/css/partials/footer.css">
+<link rel="stylesheet" href="/static/css/pages/bolsa-de-trabajo.css">
+</head>
+<body>
+
+{{template "navbar" .}}
+
+<main class="bt-page bv-page">
+  <a href="/bolsa-de-trabajo" class="bv-back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Todas las vacantes
+  </a>
+
+  <header class="bv-hero">
+    <span class="bt-job-tags">{{range .V.TiposLabels}}<span class="bt-tag">{{.}}</span>{{end}}</span>
+    <h1>{{.V.Titulo}}</h1>
+    <span class="bt-job-meta bv-meta">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.V.SucursalLabel}}</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>{{.V.HorarioLabel}}</span>
+      <span class="bt-job-when" id="bvWhen" data-fecha="{{.V.CreatedAt}}"></span>
+    </span>
+    <div class="bv-hero-foot">
+      <span class="bv-pay">{{.V.SalarioTexto}}</span>
+      <a href="#postular" class="bv-jump">Postularme
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <div class="bv-grid">
+    <article class="bv-card bv-info">
+      <h2>Sobre el puesto</h2>
+      <div class="bt-job-desc">
+        {{range .V.Parrafos}}{{if .Lista}}<ul>{{range .Lineas}}<li>{{.}}</li>{{end}}</ul>{{else}}{{range .Lineas}}<p>{{.}}</p>{{end}}{{end}}{{end}}
+      </div>
+      <dl class="bt-job-facts bv-facts">
+        <div><dt>Sueldo</dt><dd>{{.V.SalarioTexto}}</dd></div>
+        <div><dt>Horario</dt><dd>{{.V.HorarioLabel}}{{if .V.HorarioTexto}} · {{.V.HorarioTexto}}{{end}}</dd></div>
+        <div><dt>Tipo</dt><dd>{{range $j, $t := .V.TiposLabels}}{{if $j}}, {{end}}{{$t}}{{end}}</dd></div>
+        <div><dt>Sucursal</dt><dd>{{.V.SucursalLabel}}</dd></div>
+      </dl>
+    </article>
+
+    <aside class="bv-card bv-apply" id="postular">
+      <div class="bv-apply-inner" id="bvApplyBox">
+        <h2>Postúlate</h2>
+        <p class="bv-apply-sub">Déjanos tus datos y tu CV. Te llegará una confirmación a tu correo.</p>
+
+        <form class="bv-form" id="bvForm" action="/api/bolsa-de-trabajo/{{.V.ID}}/postular" method="post" enctype="multipart/form-data" novalidate>
+          <label class="bv-field">
+            <span>Nombre completo</span>
+            <input type="text" name="nombre" id="bvNombre" maxlength="120" autocomplete="name" placeholder="Tu nombre y apellidos" required>
+          </label>
+          <label class="bv-field">
+            <span>Correo electrónico</span>
+            <input type="email" name="correo" id="bvCorreo" maxlength="160" autocomplete="email" inputmode="email" placeholder="tucorreo@ejemplo.com" required>
+          </label>
+          <div class="bv-field">
+            <label for="bvTel">Teléfono</label>
+            <div class="bv-phone">
+              <select id="bvLada" aria-label="Lada">
+                <option value="+52">🇲🇽 +52</option>
+                <option value="+1">🇺🇸 +1</option>
+              </select>
+              <input type="tel" id="bvTel" inputmode="numeric" autocomplete="tel-national" placeholder="6621234567" required>
+            </div>
+          </div>
+          <label class="bv-field">
+            <span>Mensaje <small>(opcional)</small></span>
+            <textarea name="mensaje" id="bvMensaje" rows="3" maxlength="2000" placeholder="Cuéntanos por qué te interesa el puesto."></textarea>
+          </label>
+
+          <div class="bv-field">
+            <span class="bv-label">Tu CV</span>
+            <label class="bv-drop" id="bvDrop">
+              <input type="file" name="cv" id="bvCV" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+              <span class="bv-drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg></span>
+              <span class="bv-drop-text" id="bvDropText"><b>Sube tu CV</b><small>PDF o Word · máximo 5 MB</small></span>
+              <button type="button" class="bv-drop-clear" id="bvDropClear" aria-label="Quitar archivo" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </label>
+          </div>
+
+          <!-- Trampa para bots: una persona no ve este campo -->
+          <div class="bv-hp" aria-hidden="true"><label>Sitio web <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+          <p class="bv-error" id="bvError" role="alert"></p>
+          <button type="submit" class="bv-submit" id="bvSubmit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg>
+            <span>Postularme por correo</span>
+          </button>
+          <p class="bv-legal">Al enviar aceptas nuestro <a href="/aviso-privacidad" target="_blank" rel="noopener">aviso de privacidad</a>. Usamos tus datos solo para este proceso.</p>
+        </form>
+
+        <div class="bv-or"><span>o</span></div>
+        <a class="bt-apply bv-wa" href="{{.V.WhatsAppURL}}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.4 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3A10 10 0 0 0 12 22c5.5 0 10-4.4 10-10S17.5 2 12 2Zm0 18.1c-1.6 0-3.2-.5-4.5-1.3l-.3-.2-3 .8.8-2.9-.2-.3A8.1 8.1 0 1 1 20.1 12 8.2 8.2 0 0 1 12 20.1Z"/><path d="M17.4 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.1.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.4.1-.2 0-.3 0-.5 0-.1-.6-1.5-.8-2-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z"/></svg>
+          Postularme por WhatsApp
+        </a>
+      </div>
+
+      <div class="bv-done" id="bvDone" hidden>
+        <span class="bv-done-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <h2>¡Postulación enviada!</h2>
+        <p>Recibimos tu CV para <b>{{.V.Titulo}}</b>. Te mandamos una confirmación a <b id="bvDoneMail"></b>. Si tu perfil coincide, te contactaremos pronto.</p>
+        <a href="/bolsa-de-trabajo" class="bv-done-link">Ver otras vacantes</a>
+      </div>
+    </aside>
+  </div>
+</main>
+
+{{template "footer" .}}
+<script src="/static/js/pages/bolsa-vacante.js"></script>
+<script src="/static/js/partials/footer.js"></script>
+<a href="https://wa.me/526622561704?text=Hola%2C%20me%20gustar%C3%ADa%20m%C3%A1s%20informaci%C3%B3n" class="whatsapp-float" target="_blank" rel="noopener" aria-label="Contáctanos por WhatsApp">
+  <span class="whatsapp-float-ring"></span>
+  <span class="whatsapp-float-ring delay"></span>
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.4 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3A10 10 0 0 0 12 22c5.5 0 10-4.4 10-10S17.5 2 12 2Zm0 18.1c-1.6 0-3.2-.5-4.5-1.3l-.3-.2-3 .8.8-2.9-.2-.3A8.1 8.1 0 1 1 20.1 12 8.2 8.2 0 0 1 12 20.1Z"/><path d="M17.4 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.1.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.4.1-.2 0-.3 0-.5 0-.1-.6-1.5-.8-2-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z"/></svg>
+  <span class="whatsapp-float-tip">Escríbenos por WhatsApp</span>
+</a>
+<script src="/static/js/partials/navbar.js"></script>
+</body>
+</html>

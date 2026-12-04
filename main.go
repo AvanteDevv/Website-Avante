@@ -551,6 +551,7 @@ func main() {
 		adminGroup.GET("/blogs/nuevo", blogStaff, adminHandlers.NewBlogForm)
 		adminGroup.GET("/blogs/:id/editar", blogStaff, adminHandlers.EditBlogForm)
 		adminGroup.GET("/vacantes", onlyAdmin, handlers.AdminVacantesPage)
+		adminGroup.GET("/postulaciones/:id/cv", onlyAdmin, handlers.AdminPostulacionCV)
 		adminGroup.GET("/citas", citasStaff, adminHandlers.Appointments)
 		adminGroup.POST("/citas", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.CreateAppointmentByStaff)
 		adminGroup.PATCH("/citas/:id/estado", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentStatus)
@@ -1037,6 +1038,9 @@ func main() {
 		apiAdmin.PUT("/vacantes/:id", onlyAdmin, handlers.AdminUpdateVacante)
 		apiAdmin.PATCH("/vacantes/:id/publicada", onlyAdmin, handlers.AdminPublicarVacante)
 		apiAdmin.DELETE("/vacantes/:id", onlyAdmin, handlers.AdminDeleteVacante)
+		apiAdmin.GET("/postulaciones", onlyAdmin, handlers.AdminListPostulaciones)
+		apiAdmin.PATCH("/postulaciones/:id/estado", onlyAdmin, handlers.AdminPostulacionEstado)
+		apiAdmin.DELETE("/postulaciones/:id", onlyAdmin, handlers.AdminDeletePostulacion)
 
 		// Comunicación interna (avisos + grupos de chat)
 		apiAdmin.GET("/comunicacion/directorio", onlyAdmin, adminHandlers.CommsDirectory)
@@ -1167,6 +1171,8 @@ func main() {
 	router.GET("/blog", handlers.BlogList)
 	router.GET("/blog/:id", handlers.BlogDetail)
 	router.GET("/bolsa-de-trabajo", handlers.BolsaDeTrabajo)
+	router.GET("/bolsa-de-trabajo/:slug", handlers.VacanteDetalle)
+	router.POST("/api/bolsa-de-trabajo/:id/postular", handlers.PostularVacante)
 	router.GET("/agendar", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "agendar.html", handlers.WithUser(c, gin.H{
 			"ActivePage": "agendar",

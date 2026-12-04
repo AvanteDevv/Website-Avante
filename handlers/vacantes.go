@@ -151,5 +151,6 @@ func BolsaDeTrabajo(c *gin.Context) {
 		"Vacantes":   list,
 		"Tipos":      models.VacanteTipos,
 		"Sucursales": models.Sucursales,
+		"Cerrada":    c.Query("cerrada") == "1",
 	}))
 }

@@ -129,6 +129,12 @@ func From() string {
 // SendWithAttachments manda un correo HTML a varios destinatarios (Para y
 // CCO) con archivos adjuntos (multipart/mixed, base64).
 func SendWithAttachments(to, bcc []string, subject, htmlBody string, atts []Attachment) error {
+	return SendWithAttachmentsReplyTo(to, bcc, "", subject, htmlBody, atts)
+}
+
+// SendWithAttachmentsReplyTo igual que SendWithAttachments, pero al darle
+// "Responder" el correo va a replyTo (p. ej. la persona que se postuló).
+func SendWithAttachmentsReplyTo(to, bcc []string, replyTo, subject, htmlBody string, atts []Attachment) error {
 	c, err := load()
 	if err != nil {
 		return err
@@ -152,6 +158,9 @@ func SendWithAttachments(to, bcc []string, subject, htmlBody string, atts []Atta
 	var b strings.Builder
 	b.WriteString("From: " + from + "\r\n")
 	b.WriteString("To: " + strings.Join(to, ", ") + "\r\n")
+	if rt := strings.TrimSpace(replyTo); rt != "" && !strings.ContainsAny(rt, "\r\n,;<>") && strings.Contains(rt, "@") {
+		b.WriteString("Reply-To: " + rt + "\r\n")
+	}
 	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", subject) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
 	b.WriteString("Content-Type: multipart/mixed; boundary=\"" + boundary + "\"\r\n\r\n")

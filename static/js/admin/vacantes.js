@@ -5,6 +5,7 @@
      PUT    /api/admin/vacantes/:id
      PATCH  /api/admin/vacantes/:id/publicada  {publicada}
      DELETE /api/admin/vacantes/:id
+   La pestaña Postulaciones vive en postulaciones.js.
    ========================================================= */
 (function () {
   'use strict';
@@ -70,7 +71,8 @@
           '<button type="button" class="row-menu-btn" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
           '<div class="row-menu-dropdown">' +
             '<button type="button" class="row-menu-item" data-act="editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>' +
-            '<a class="row-menu-item" href="/bolsa-de-trabajo?q=' + encodeURIComponent(v.titulo) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg> Ver en la página</a>' +
+            '<a class="row-menu-item" href="' + esc(v.url || '/bolsa-de-trabajo') + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg> Ver en la página</a>' +
+            '<button type="button" class="row-menu-item" data-act="postulaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg> Ver postulaciones</button>' +
             '<button type="button" class="row-menu-item delete" data-act="eliminar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg> Eliminar</button>' +
           '</div></div></td>' +
       '</tr>';
@@ -124,6 +126,8 @@
     closeMenus();
     if (act.getAttribute('data-act') === 'editar') openForm(v);
     if (act.getAttribute('data-act') === 'eliminar') openDel(v);
+    // postulaciones.js abre la pestaña filtrada por esta vacante
+    if (act.getAttribute('data-act') === 'postulaciones') document.dispatchEvent(new CustomEvent('vac:postulaciones', { detail: { id: v.id } }));
   });
 
   /* ---------------- modales ---------------- */

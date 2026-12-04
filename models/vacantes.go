@@ -63,6 +63,7 @@ type Vacante struct {
 	TiposLabels   []string        `json:"tipos_labels"`
 	SalarioTexto  string          `json:"salario_texto"`
 	HorarioLabel  string          `json:"horario_label"`
+	Enlace        string          `json:"url"` // /bolsa-de-trabajo/12-optometrista
 	Parrafos      []VacanteBloque `json:"-"`
 }
 
@@ -100,6 +101,7 @@ func dinero(v float64) string {
 // completar llena los textos para mostrar.
 func (v *Vacante) completar() {
 	v.SucursalLabel = SucursalLabel(v.Sucursal)
+	v.Enlace = v.URL()
 	v.TiposLabels = []string{}
 	for _, t := range v.Tipos {
 		if l := labelOf(VacanteTipos, t); l != "" {
