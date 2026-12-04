@@ -20,6 +20,7 @@ func BroadcastCitasChanged() {
 		Type: "citas.changed",
 		Data: gin.H{"at": time.Now().Unix()},
 	})
+	BroadcastDashboardChanged() // el Dashboard del admin también se recalcula
 }
 
 // NotifyCitasChanged — middleware para las rutas que modifican citas:

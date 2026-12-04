@@ -491,24 +491,29 @@
     pane.innerHTML = '<div class="db-kpis">' + k + '</div><div class="db-card is-wide db-skel db-skel-chart"></div>';
   }
 
-  function load() {
+  var lastLoad = 0;
+  // silent = actualización en vivo: sin esqueleto, se cambian los números ahí mismo.
+  function load(silent) {
     var r = rangeFor(state.period);
     state.desde = r.desde; state.hasta = r.hasta;
     var seq = ++state.seq;
-    $('dbError').hidden = true;
-    skeleton();
-    $('dbRefresh').classList.add('is-spin');
+    lastLoad = Date.now();
+    if (!silent || !state.data) { $('dbError').hidden = true; skeleton(); silent = false; }
     fetch('/api/admin/dashboard?desde=' + r.desde + '&hasta=' + r.hasta, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' })
       .then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.error || 'No se pudo cargar.'); return j; }); })
       .then(function (d) {
         if (seq !== state.seq) return;
         state.data = d;
+        $('dbError').hidden = true;
+        var y = window.pageYOffset;
         $('dbCaption').innerHTML = '<b>' + esc(cap(rangoTxt(d.desde, d.hasta))) + '</b> · comparado con ' + esc(rangoTxt(d.prev_desde, d.prev_hasta));
         document.querySelectorAll('.db-pane').forEach(function (p) { if (p.getAttribute('data-pane') !== state.tab) p.innerHTML = ''; });
         renderPane(state.tab);
+        if (silent) window.scrollTo(0, y);
       })
       .catch(function (err) {
         if (seq !== state.seq) return;
+        if (silent || !navigator.onLine) { syncOnline(); return; } // en vivo: se quedan los números que ya había
         $('dbError').textContent = err.message || 'No se pudo cargar el dashboard.';
         $('dbError').hidden = false;
         $('dbCaption').textContent = '';
@@ -516,7 +521,6 @@
       .finally(function () {
         if (seq !== state.seq) return;
         $('dbStage').classList.remove('is-loading');
-        $('dbRefresh').classList.remove('is-spin');
       });
   }
 
@@ -538,7 +542,6 @@
   ['dbDesde', 'dbHasta'].forEach(function (id) {
     $(id).addEventListener('change', function () { if (state.period === 'rango') load(); });
   });
-  $('dbRefresh').addEventListener('click', function () { pop(this); load(); });
 
   if (window.AvDate) {
     window.AvDate.enhance($('dbDesde'));
@@ -546,11 +549,42 @@
     if (window.AvDate.pair) window.AvDate.pair($('dbDesde'), $('dbHasta'));
   }
 
-  // Al volver a la pestaña del navegador después de un rato, se recalcula.
-  var lastLoad = Date.now();
+  /* ---------- Tiempo real ----------
+     El servidor avisa (GET /api/admin/dashboard/eventos) cuando cambia una
+     cita, una venta, un abono, la caja o el inventario, y aquí se vuelven
+     a pedir los datos sin parpadeo. Respaldo: si el aviso no llega (la
+     conexión se cayó), se revisa cada minuto mientras la pestaña se ve.
+     Sin internet se muestra el aviso y al volver se actualiza solo. */
+  var es = null, liveTimer = null;
+  function liveLoad() {
+    if (!navigator.onLine || document.visibilityState !== 'visible') return;
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () { load(true); }, 250);
+  }
+  function connect() {
+    if (!window.EventSource || es) return;
+    es = new EventSource('/api/admin/dashboard/eventos');
+    es.addEventListener('dashboard', liveLoad);
+    es.onerror = function () {
+      // El navegador reintenta solo; si el servidor la cerró, se abre otra.
+      if (es && es.readyState === 2) { es = null; setTimeout(connect, 5000); }
+    };
+  }
+  function syncOnline() {
+    var off = !navigator.onLine;
+    var b = $('dbOffline');
+    if (b.hidden !== !off) { b.hidden = !off; if (off) pop(b); }
+  }
+  window.addEventListener('offline', syncOnline);
+  window.addEventListener('online', function () { syncOnline(); if (!es) connect(); load(true); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && Date.now() - lastLoad > 5 * 60 * 1000) { lastLoad = Date.now(); load(); }
+    if (document.visibilityState === 'visible' && Date.now() - lastLoad > 20 * 1000) load(true);
   });
+  setInterval(function () {
+    if (document.visibilityState === 'visible' && navigator.onLine && Date.now() - lastLoad > 60 * 1000 && (!es || es.readyState !== 1)) load(true);
+  }, 15 * 1000);
+  syncOnline();
+  connect();
 
   syncPeriod();
   showTab(state.tab);

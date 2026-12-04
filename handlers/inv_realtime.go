@@ -44,6 +44,7 @@ func (b *invBroker) unsubscribe(ch chan struct{}) {
 // BroadcastInventarioChanged avisa a todas las pantallas de Inventario
 // abiertas. No bloquea: si una ya tiene un aviso pendiente, no se apila.
 func BroadcastInventarioChanged() {
+	BroadcastDashboardChanged() // el Dashboard del admin también se recalcula
 	invEvents.mu.Lock()
 	defer invEvents.mu.Unlock()
 	for ch := range invEvents.subs {

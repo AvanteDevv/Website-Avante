@@ -352,6 +352,8 @@ func main() {
 	// roles vigilados (ver handlers/activity_log.go). Va antes de las
 	// rutas para que aplique a todas.
 	router.Use(handlers.ActivityTracker())
+	// Dashboard del admin en tiempo real: caja, abonos y ventas avisan al guardarse.
+	router.Use(handlers.NotifyDashboardChanged())
 	handlers.StartActivityJanitor()
 
 	router.SetHTMLTemplate(loadTemplates())
@@ -1057,6 +1059,7 @@ func main() {
 
 		// Bitácora del staff
 		apiAdmin.GET("/dashboard", onlyAdmin, adminHandlers.DashboardData)
+		apiAdmin.GET("/dashboard/eventos", onlyAdmin, handlers.DashboardEventos)
 		apiAdmin.GET("/bitacora", onlyAdmin, adminHandlers.ListBitacora)
 		apiAdmin.GET("/bitacora/personas", onlyAdmin, adminHandlers.BitacoraPeople)
 
