@@ -30,6 +30,11 @@
     return d.getDate() + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear();
   }
   function stripPdf(n) { return String(n || '').replace(/\.pdf$/i, ''); }
+  // "Guia_Inventario_Usuario_Avante.pdf" → "Guia Inventario Usuario Avante"
+  function niceName(n) { return stripPdf(n).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pop(el) { if (reduce || !el) return; el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop'); }
+  var DOTS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
   function fileURL(g, download) {
     return '/api/admin/guias/archivo?key=' + encodeURIComponent(g.key) + '&v=' + encodeURIComponent(g.modified) + (download ? '&download=1' : '');
   }
@@ -113,24 +118,32 @@
       total += list.length;
       var cards = list.map(function (g, i) {
         var id = g.key + '|' + g.modified, cov = covers[id];
+        // Una sola acción a la vista ("Ver guía"); lo demás en el menú de 3 puntos.
         return '<article class="gd-card" style="--i:' + i + '" data-key="' + esc(g.key) + '" data-role="' + esc(r.key) + '">' +
-          '<a class="gd-thumb' + (cov ? '' : ' is-loading') + '" href="' + esc(fileURL(g)) + '" target="_blank" rel="noopener" aria-label="Abrir ' + esc(stripPdf(g.name)) + '">' +
+          '<a class="gd-thumb' + (cov ? '' : ' is-loading') + '" href="' + esc(fileURL(g)) + '" target="_blank" rel="noopener" aria-label="Abrir ' + esc(niceName(g.name)) + '">' +
             (cov ? '<img src="' + cov + '" alt="">' : '<span class="gd-thumb-ph">' + ico('file-text') + '</span>') +
-            '<span class="gd-chip">PDF</span>' +
           '</a>' +
           '<div class="gd-card-body">' +
-            '<h3 title="' + esc(g.name) + '">' + esc(stripPdf(g.name)) + '</h3>' +
-            '<span class="gd-meta">' + esc(sizeText(g.size)) + ' · ' + esc(dateText(g.modified)) + '</span>' +
+            '<div class="gd-card-top">' +
+              '<h3 title="' + esc(g.name) + '">' + esc(niceName(g.name)) + '</h3>' +
+              '<div class="row-menu gd-menu">' +
+                '<button type="button" class="row-menu-btn" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false">' + DOTS + '</button>' +
+                '<div class="row-menu-dropdown">' +
+                  '<a class="row-menu-item" href="' + esc(fileURL(g, true)) + '">' + ico('download') + ' Descargar</a>' +
+                  '<button type="button" class="row-menu-item" data-act="replace">' + ico('refresh-cw') + ' Reemplazar PDF</button>' +
+                  '<span class="gd-menu-sep" aria-hidden="true"></span>' +
+                  '<button type="button" class="row-menu-item delete" data-act="delete">' + ico('trash-2') + ' Eliminar</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="gd-meta"><b>PDF</b> · ' + esc(sizeText(g.size)) + ' · ' + esc(dateText(g.modified)) + '</span>' +
           '</div>' +
           '<div class="gd-card-actions">' +
-            '<button type="button" class="gd-icon-btn" data-act="replace" title="Reemplazar con otro PDF" aria-label="Reemplazar">' + ico('refresh-cw') + '</button>' +
-            '<button type="button" class="gd-icon-btn danger" data-act="delete" title="Eliminar guía" aria-label="Eliminar">' + ico('trash-2') + '</button>' +
-            '<a class="gd-icon-btn" href="' + esc(fileURL(g, true)) + '" title="Descargar" aria-label="Descargar">' + ico('download') + '</a>' +
-            '<a class="btn solid small" href="' + esc(fileURL(g)) + '" target="_blank" rel="noopener">' + ico('eye') + ' Ver</a>' +
+            '<a class="btn solid small gd-view" href="' + esc(fileURL(g)) + '" target="_blank" rel="noopener">' + ico('eye') + ' Ver guía</a>' +
           '</div>' +
         '</article>';
       }).join('');
-      cards += '<button type="button" class="gd-card gd-add" data-act="add" style="--i:' + list.length + '"' + (ready ? '' : ' disabled') + '>' +
+      cards += '<button type="button" class="gd-card gd-add' + (list.length ? ' gd-add--more' : '') + '" data-act="add" style="--i:' + list.length + '"' + (ready ? '' : ' disabled') + '>' +
         '<span class="gd-add-ico">' + ico('upload') + '</span>' +
         '<strong>' + (list.length ? 'Subir otra guía' : 'Subir guía') + '</strong>' +
         '<small>PDF de ' + esc(r.label) + '. Se guarda con el nombre del archivo.</small>' +
@@ -139,7 +152,7 @@
         '<div class="panel-head">' +
           '<div class="gd-role-head">' +
             '<span class="gd-role-ico">' + ico(r.icon || 'user') + '</span>' +
-            '<div><h2>' + esc(r.label) + '</h2><p>' + esc(r.desc) + '</p></div>' +
+            '<div><h2>' + esc(r.label) + '<span class="gd-count gd-count--in' + (list.length ? ' has' : '') + '">' + (list.length ? list.length + (list.length === 1 ? ' guía' : ' guías') : 'Sin guía') + '</span></h2><p>' + esc(r.desc) + '</p></div>' +
           '</div>' +
           '<span class="gd-count' + (list.length ? ' has' : '') + '">' + (list.length ? list.length + (list.length === 1 ? ' guía' : ' guías') : 'Sin guía') + '</span>' +
         '</div>' +
@@ -181,7 +194,7 @@
           var a = document.querySelector('.gd-card[data-key="' + cssEsc(g.key) + '"] .gd-thumb');
           if (a) {
             a.classList.remove('is-loading');
-            a.innerHTML = '<img src="' + covers[id] + '" alt=""><span class="gd-chip">PDF</span>';
+            a.innerHTML = '<img class="is-new" src="' + covers[id] + '" alt="">';
           }
         });
       });
@@ -191,9 +204,30 @@
 
   /* ---------- acciones ---------- */
   var target = null; // { role, replaceName }
+  function closeMenus(except) {
+    document.querySelectorAll('.gd-menu.is-open').forEach(function (m) {
+      if (m === except) return;
+      m.classList.remove('is-open');
+      m.closest('.gd-card').classList.remove('is-menu');
+      m.querySelector('.row-menu-btn').setAttribute('aria-expanded', 'false');
+    });
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest('.gd-menu')) closeMenus(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
   $('gdRoles').addEventListener('click', function (e) {
+    var mb = e.target.closest('.row-menu-btn');
+    if (mb) {
+      var m = mb.parentNode, open = !m.classList.contains('is-open');
+      closeMenus(m);
+      m.classList.toggle('is-open', open);
+      m.closest('.gd-card').classList.toggle('is-menu', open);
+      mb.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
+    if (e.target.closest('.row-menu-item')) closeMenus();
     var b = e.target.closest('[data-act]');
     if (!b) return;
+    if (b.classList.contains('gd-add')) pop(b);
     var act = b.getAttribute('data-act');
     var sec = b.closest('.gd-role');
     var role = sec && sec.getAttribute('data-role');

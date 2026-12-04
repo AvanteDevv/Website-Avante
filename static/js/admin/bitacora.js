@@ -566,6 +566,12 @@
   });
   rangeApply.addEventListener('click', reloadAll);
   toInput.max = fromInput.max = isoDate(new Date());
+  // Calendario del panel (el mismo de Citas y del Dashboard) en lugar del nativo
+  if (window.AvDate) {
+    window.AvDate.enhance(fromInput);
+    window.AvDate.enhance(toInput, { align: 'end' });
+    if (window.AvDate.pair) window.AvDate.pair(fromInput, toInput);
+  }
 
   var kindSeg = seg(document.getElementById('bitKinds'), 'kind', function (v) {
     state.kind = v;
