@@ -39,6 +39,8 @@ type Postulacion struct {
 	CVNombre      string `json:"cv_nombre"`
 	CVTipo        string `json:"cv_tipo"`
 	CVSize        int64  `json:"cv_size"`
+	CVToken       string `json:"-"`
+	Canal         string `json:"canal"` // correo | whatsapp
 	Estado        string `json:"estado"`
 	EstadoLabel   string `json:"estado_label"`
 	CorreoEnviado bool   `json:"correo_enviado"`
@@ -83,15 +85,18 @@ func (in *PostulacionInput) Limpiar() string {
 }
 
 const postCols = `id, vacante_id, vacante_titulo, sucursal, nombre, correo, telefono, mensaje, cv_key, cv_nombre, cv_tipo,
-	cv_size, estado, correo_enviado, DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s')`
+	cv_size, cv_token, canal, estado, correo_enviado, DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s')`
 
 func scanPostulacion(sc interface{ Scan(...interface{}) error }) (*Postulacion, error) {
 	var p Postulacion
 	if err := sc.Scan(&p.ID, &p.VacanteID, &p.VacanteTitulo, &p.Sucursal, &p.Nombre, &p.Correo, &p.Telefono, &p.Mensaje,
-		&p.CVKey, &p.CVNombre, &p.CVTipo, &p.CVSize, &p.Estado, &p.CorreoEnviado, &p.CreatedAt); err != nil {
+		&p.CVKey, &p.CVNombre, &p.CVTipo, &p.CVSize, &p.CVToken, &p.Canal, &p.Estado, &p.CorreoEnviado, &p.CreatedAt); err != nil {
 		return nil, err
 	}
 	p.TieneCV = p.CVKey != ""
+	if p.Canal != "whatsapp" {
+		p.Canal = "correo"
+	}
 	p.SucursalLabel = SucursalLabel(p.Sucursal)
 	p.EstadoLabel = labelOf(PostulacionEstados, p.Estado)
 	if p.EstadoLabel == "" {
@@ -101,18 +106,33 @@ func scanPostulacion(sc interface{ Scan(...interface{}) error }) (*Postulacion, 
 }
 
 // CreatePostulacion guarda la postulación (el CV ya se subió al bucket).
-func CreatePostulacion(v *Vacante, in PostulacionInput, cvKey, cvNombre, cvTipo string, cvSize int64) (*Postulacion, error) {
+func CreatePostulacion(v *Vacante, in PostulacionInput, canal, cvKey, cvNombre, cvTipo, cvToken string, cvSize int64) (*Postulacion, error) {
+	if canal != "whatsapp" {
+		canal = "correo"
+	}
 	now := vacNow()
 	res, err := db.DB.Exec(`INSERT INTO postulaciones (vacante_id, vacante_titulo, sucursal, nombre, correo, telefono, mensaje,
-		cv_key, cv_nombre, cv_tipo, cv_size, estado, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nueva', ?, ?)`,
+		cv_key, cv_nombre, cv_tipo, cv_size, cv_token, canal, estado, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nueva', ?, ?)`,
 		v.ID, vacCut(v.Titulo, 160), v.Sucursal, in.Nombre, in.Correo, in.Telefono, in.Mensaje,
-		cvKey, vacCut(cvNombre, 160), vacCut(cvTipo, 120), cvSize, now, now)
+		cvKey, vacCut(cvNombre, 160), vacCut(cvTipo, 120), cvSize, cvToken, canal, now, now)
 	if err != nil {
 		return nil, err
 	}
 	id, _ := res.LastInsertId()
 	return GetPostulacion(id)
+}
+
+// GetPostulacionPorToken: para el enlace del CV que va en WhatsApp (/cv/:token).
+func GetPostulacionPorToken(tok string) (*Postulacion, error) {
+	if len(tok) < 24 {
+		return nil, ErrPostulacionNotFound
+	}
+	p, err := scanPostulacion(db.DB.QueryRow("SELECT "+postCols+" FROM postulaciones WHERE cv_token = ?", tok))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrPostulacionNotFound
+	}
+	return p, err
 }
 
 func GetPostulacion(id int64) (*Postulacion, error) {

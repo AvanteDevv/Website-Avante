@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -214,6 +215,19 @@ func PostularVacante(c *gin.Context) {
 		}
 		cancel()
 	}
+	canal := "correo"
+	if c.PostForm("canal") == "whatsapp" {
+		canal = "whatsapp"
+	}
+	// Por WhatsApp el CV va como enlace: sin bucket no hay enlace.
+	if canal == "whatsapp" && cvKey == "" {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Por ahora no pudimos subir tu CV. Intenta enviarlo por correo."})
+		return
+	}
+	cvToken := ""
+	if cvKey != "" {
+		cvToken = randHex(16)
+	}
 	// Sin bucket ni correo no hay forma de que les llegue: mejor avisar.
 	if cvKey == "" && !mailer.Enabled() {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Por ahora no pudimos recibir tu postulación. Intenta por WhatsApp."})
@@ -221,7 +235,7 @@ func PostularVacante(c *gin.Context) {
 	}
 
 	// 2) Base de datos (panel del admin).
-	p, err := models.CreatePostulacion(v, in, cvKey, cvNombre, ctype, int64(len(data)))
+	p, err := models.CreatePostulacion(v, in, canal, cvKey, cvNombre, ctype, cvToken, int64(len(data)))
 	if err != nil {
 		log.Printf("postulaciones: guardar: %v", err)
 		if cvKey != "" {
@@ -231,12 +245,38 @@ func PostularVacante(c *gin.Context) {
 		return
 	}
 
-	// 3) Correos (en segundo plano para no hacer esperar a la persona).
+	// 3a) Por WhatsApp: el mensaje ya trae sus datos y el enlace a su CV.
+	if canal == "whatsapp" {
+		msg := "Hola, soy " + p.Nombre + ". Me quiero postular a la vacante de " + v.Titulo + " (" + v.SucursalLabel + ").\n\n" +
+			"Correo: " + p.Correo + "\nTeléfono: " + p.Telefono + "\n"
+		if strings.TrimSpace(p.Mensaje) != "" {
+			msg += "\n" + p.Mensaje + "\n"
+		}
+		msg += "\nMi CV: " + baseURL(c) + "/cv/" + cvToken
+		c.JSON(http.StatusCreated, gin.H{"ok": true, "wa_url": waURL(v.WhatsAppNumero(), msg)})
+		return
+	}
+
+	// 3b) Por correo (en segundo plano para no hacer esperar a la persona).
 	panelURL := baseURL(c) + "/admin/vacantes#postulaciones"
 	vacURL := baseURL(c) + v.URL()
 	go enviarPostulacion(*v, *p, cvNombre, ctype, data, panelURL, vacURL)
 
 	c.JSON(http.StatusCreated, gin.H{"ok": true})
+}
+
+func waURL(num, msg string) string {
+	return "https://wa.me/" + num + "?text=" + strings.ReplaceAll(url.QueryEscape(msg), "+", "%20")
+}
+
+// CVPublico — GET /cv/:token  (el enlace del CV que va en el WhatsApp)
+func CVPublico(c *gin.Context) {
+	p, err := models.GetPostulacionPorToken(c.Param("token"))
+	if err != nil || p.CVKey == "" {
+		c.String(http.StatusNotFound, "Este CV ya no está disponible.")
+		return
+	}
+	servirCV(c, p)
 }
 
 func baseURL(c *gin.Context) string {
@@ -247,8 +287,13 @@ func baseURL(c *gin.Context) string {
 	return scheme + "://" + c.Request.Host
 }
 
-// bolsaDestinos: a qué correos llega cada postulación.
+// bolsaDestinos: a qué correos llega cada postulación: los de
+// Configurar postulaciones (admin); si no hay, BOLSA_EMAIL; si no, la
+// cuenta que envía (SMTP_USER).
 func bolsaDestinos() []string {
+	if c := models.GetBolsaConfig(); len(c.Correos) > 0 {
+		return c.Correos
+	}
 	out := []string{}
 	for _, a := range strings.Split(os.Getenv("BOLSA_EMAIL"), ",") {
 		if a = strings.TrimSpace(a); a != "" {
@@ -392,7 +437,15 @@ func AdminDeletePostulacion(c *gin.Context) {
 func AdminPostulacionCV(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
 	p, err := models.GetPostulacion(id)
-	if err != nil || p.CVKey == "" || !storage.Ready() {
+	if err != nil || p.CVKey == "" {
+		c.String(http.StatusNotFound, "CV no disponible.")
+		return
+	}
+	servirCV(c, p)
+}
+
+func servirCV(c *gin.Context, p *models.Postulacion) {
+	if !storage.Ready() {
 		c.String(http.StatusNotFound, "CV no disponible.")
 		return
 	}
@@ -414,6 +467,7 @@ func AdminPostulacionCV(c *gin.Context) {
 	c.Header("Content-Type", ctype)
 	c.Header("Content-Disposition", disp+`; filename="`+asciiName(name)+`"; filename*=UTF-8''`+urlPathEscape(name))
 	c.Header("Cache-Control", "private, no-store")
+	c.Header("X-Robots-Tag", "noindex, nofollow")
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Status(http.StatusOK)
 	io.Copy(c.Writer, rc)
@@ -444,4 +498,39 @@ func urlPathEscape(s string) string {
 		}
 	}
 	return b.String()
+}
+
+/* ---------------- configuración (admin) ---------------- */
+
+// AdminGetBolsaConfig — GET /api/admin/bolsa-config
+func AdminGetBolsaConfig(c *gin.Context) {
+	cfg := models.GetBolsaConfig()
+	defCorreo := strings.TrimSpace(os.Getenv("BOLSA_EMAIL"))
+	if defCorreo == "" {
+		defCorreo = mailer.From()
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"config":            cfg,
+		"correo_default":    defCorreo,
+		"whatsapp_sucursal": models.VacanteWhatsApp,
+	})
+}
+
+// AdminSaveBolsaConfig — PUT /api/admin/bolsa-config {correos[], whatsapp}
+func AdminSaveBolsaConfig(c *gin.Context) {
+	var cfg models.BolsaConfig
+	if err := c.ShouldBindJSON(&cfg); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Datos no válidos."})
+		return
+	}
+	if msg := cfg.Limpiar(); msg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg})
+		return
+	}
+	if err := models.SaveBolsaConfig(cfg); err != nil {
+		log.Printf("bolsa config: guardar: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo guardar."})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "config": cfg})
 }

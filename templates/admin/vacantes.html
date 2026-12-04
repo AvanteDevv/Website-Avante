@@ -28,6 +28,7 @@
       </div>
       <div class="vac-head-actions">
         <a href="/bolsa-de-trabajo" target="_blank" rel="noopener" class="btn thin vac-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg> Ver bolsa de trabajo</a>
+        <button type="button" class="btn thin" id="bolsaCfgBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg> Configurar postulaciones</button>
         <button type="button" class="btn thin" id="vacNewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Crear vacante</button>
       </div>
     </div>
@@ -228,7 +229,18 @@
                 <button type="button" class="admin-role-option" data-value="rotativo">Horario rotativo</button>
               </div>
             </div>
-            <input type="text" id="vacHorarioTexto" maxlength="160" placeholder="Detalle (opcional) · ej. Lun a sáb 10:00–19:00" aria-label="Detalle del horario">
+            <p class="vac-hor-help" id="vacHorHelp">Elige los días y la hora de entrada y salida.</p>
+          </div>
+          <input type="hidden" id="vacHorarioTexto">
+          <!-- Selector de días y turnos (vacantes.js → Horario) -->
+          <div class="vac-hor" id="vacHor" data-mode="fijo">
+            <div class="vac-hor-fijo">
+              <div class="vac-hor-days" id="vacHorDays" role="group" aria-label="Días de trabajo"></div>
+              <div class="vac-hor-shifts" id="vacHorFijoShifts"></div>
+            </div>
+            <div class="vac-hor-rot" id="vacHorRot"></div>
+            <p class="vac-hor-old" id="vacHorOld" hidden></p>
+            <p class="vac-salary-preview" id="vacHorPreview" aria-live="polite"></p>
           </div>
         </div>
 
@@ -348,12 +360,49 @@
   </div>
 </div>
 
+<!-- ================= Configurar postulaciones ================= -->
+<div class="admin-modal-overlay" id="bolsaCfgModal">
+  <div class="admin-modal-card cfg-modal-card" role="dialog" aria-modal="true" aria-labelledby="bolsaCfgTitle">
+    <div class="admin-modal-head">
+      <h3 id="bolsaCfgTitle">Configurar postulaciones</h3>
+      <button type="button" class="admin-modal-close" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <form class="admin-user-form vac-form" id="bolsaCfgForm" novalidate>
+        <div class="vac-field">
+          <span class="vac-label">Correos que reciben las postulaciones <small>(con el CV adjunto)</small></span>
+          <div class="cfg-mails" id="cfgMails">
+            <input type="email" id="cfgMailInput" placeholder="Escribe un correo y presiona Enter" autocomplete="off" inputmode="email">
+          </div>
+          <small class="vac-hint" id="cfgMailHint"></small>
+        </div>
+        <div class="vac-field">
+          <span class="vac-label">WhatsApp que recibe las postulaciones</span>
+          <div class="cfg-wa">
+            <span class="cfg-wa-lada">
+              <select id="cfgWaLada" aria-label="Lada"><option value="52">+52</option><option value="1">+1</option></select>
+            </span>
+            <input type="tel" id="cfgWa" inputmode="numeric" placeholder="6621234567" aria-label="Número de WhatsApp">
+          </div>
+          <small class="vac-hint" id="cfgWaHint"></small>
+        </div>
+        <p class="admin-user-form-error" id="cfgError"></p>
+        <button type="submit" class="btn solid" id="cfgSave">Guardar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <div class="vac-toast" id="vacToast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
 <script src="/static/js/admin/sidebar.js"></script>
 <script src="/static/js/admin/userbar.js"></script>
+<script src="/static/js/admin/vacantes-horario.js"></script>
 <script src="/static/js/admin/vacantes.js"></script>
 <script src="/static/js/admin/postulaciones.js"></script>
+<script src="/static/js/admin/bolsa-config.js"></script>
 </body>
 </html>

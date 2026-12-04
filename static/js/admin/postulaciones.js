@@ -31,6 +31,12 @@
   }
   function iniciales(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.0', '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  // Por dónde llegó: correo (con CV adjunto) o WhatsApp (con enlace al CV)
+  function canalTag(p) {
+    return p.canal === 'whatsapp'
+      ? '<span class="post-canal is-wa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.4 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3A10 10 0 0 0 12 22c5.5 0 10-4.4 10-10S17.5 2 12 2Z"/></svg>WhatsApp</span>'
+      : '<span class="post-canal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg>Correo</span>';
+  }
   var ESTADOS = { nueva: 'Nueva', revisada: 'Revisada', contactada: 'Contactada', descartada: 'Descartada' };
 
   function api(url, method, body) {
@@ -113,7 +119,7 @@
           ? '<a class="post-cv-btn" href="/admin/postulaciones/' + p.id + '/cv" target="_blank" rel="noopener" data-cv><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Ver CV</a>'
           : '<span class="post-cv-none" title="El CV llegó solo al correo">En el correo</span>') + '</td>' +
         '<td class="p-est"><span class="post-badge is-' + esc(p.estado) + '">' + esc(ESTADOS[p.estado] || p.estado) + '</span></td>' +
-        '<td class="p-fecha">' + fecha(p.created_at) + '</td>' +
+        '<td class="p-fecha"><span class="post-fecha">' + fecha(p.created_at) + '</span>' + canalTag(p) + '</td>' +
         '<td class="p-act"><div class="row-menu">' +
           '<button type="button" class="row-menu-btn" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
           '<div class="row-menu-dropdown">' +
@@ -274,7 +280,8 @@
       ? '<span class="post-cv-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span><b>' + esc(p.cv_nombre) + '</b><small>' + kb(p.cv_size) + '</small></span></span>' +
         '<span class="post-cv-actions"><a class="btn small" href="/admin/postulaciones/' + p.id + '/cv" target="_blank" rel="noopener">Ver</a><a class="btn small" href="/admin/postulaciones/' + p.id + '/cv?descargar=1">Descargar</a></span>'
       : '<p class="post-cv-missing">El CV no se guardó en el panel; revísalo en el correo de la postulación.</p>';
-    $('postMFoot').textContent = 'Recibida el ' + fecha(p.created_at) + (p.correo_enviado ? ' · el CV también llegó al correo' : '');
+    $('postMFoot').textContent = 'Recibida el ' + fecha(p.created_at) +
+      (p.canal === 'whatsapp' ? ' · se postuló por WhatsApp (el mensaje trae el enlace a su CV)' : p.correo_enviado ? ' · el CV también llegó al correo' : '');
     marcarRevisada(p);
     openModal($('postModal'));
     requestAnimationFrame(function () { segSet(p.estado, true); });

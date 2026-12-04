@@ -33,6 +33,20 @@ func EnsureVacantesTable() {
 	if err := addColumnIfMissing("vacantes", "descripcion_html", "MEDIUMTEXT NULL AFTER descripcion"); err != nil {
 		log.Printf("vacantes: columna descripcion_html: %v", err)
 	}
+	// Horario elegido con el selector (días y turnos), en JSON.
+	if err := addColumnIfMissing("vacantes", "horario_json", "TEXT NULL AFTER horario_texto"); err != nil {
+		log.Printf("vacantes: columna horario_json: %v", err)
+	}
+	// Configuración de la Bolsa de trabajo (una sola fila, id=1): a qué
+	// correos y a qué WhatsApp llegan las postulaciones.
+	if _, err := DB.Exec(`CREATE TABLE IF NOT EXISTS bolsa_config (
+		id         INT PRIMARY KEY,
+		correos    VARCHAR(600) NOT NULL DEFAULT '',
+		whatsapp   VARCHAR(20)  NOT NULL DEFAULT '',
+		updated_at DATETIME NULL
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`); err != nil {
+		log.Printf("vacantes: tabla bolsa_config: %v", err)
+	}
 	log.Println("vacantes: tabla lista")
 	EnsurePostulacionesTable()
 }
@@ -65,6 +79,14 @@ func EnsurePostulacionesTable() {
 	if err != nil {
 		log.Printf("postulaciones: no se pudo crear la tabla: %v", err)
 		return
+	}
+	// canal: correo | whatsapp. cv_token: enlace público del CV que va en
+	// el mensaje de WhatsApp (/cv/:token).
+	if err := addColumnIfMissing("postulaciones", "canal", "VARCHAR(12) NOT NULL DEFAULT 'correo' AFTER estado"); err != nil {
+		log.Printf("postulaciones: columna canal: %v", err)
+	}
+	if err := addColumnIfMissing("postulaciones", "cv_token", "VARCHAR(48) NOT NULL DEFAULT '' AFTER cv_size"); err != nil {
+		log.Printf("postulaciones: columna cv_token: %v", err)
 	}
 	log.Println("postulaciones: tabla lista")
 }

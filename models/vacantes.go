@@ -54,6 +54,7 @@ type Vacante struct {
 	SalarioOculto  bool     `json:"salario_oculto"`
 	HorarioTipo    string   `json:"horario_tipo"` // fijo | rotativo
 	HorarioTexto   string   `json:"horario_texto"`
+	Horario        *Horario `json:"horario"`
 	Publicada      bool     `json:"publicada"`
 	CreatedBy      string   `json:"created_by"`
 	CreatedAt      string   `json:"created_at"` // "YYYY-MM-DDTHH:MM:SS"
@@ -167,6 +168,7 @@ type VacanteInput struct {
 	SalarioOculto  bool     `json:"salario_oculto"`
 	HorarioTipo    string   `json:"horario_tipo"`
 	HorarioTexto   string   `json:"horario_texto"`
+	Horario        *Horario `json:"horario"` // días y turnos del selector (nil = sin detalle)
 	Publicada      bool     `json:"publicada"`
 }
 
@@ -188,6 +190,11 @@ func (in *VacanteInput) Limpiar() string {
 		in.Descripcion = DescTextoPlano(in.DescHTML)
 	}
 	in.Descripcion = vacCut(in.Descripcion, 8000)
+	// Con selector: el texto se arma solo con los días y turnos.
+	in.Horario = in.Horario.Limpiar()
+	if in.Horario != nil {
+		in.HorarioTexto = in.Horario.Texto(in.HorarioTipo == "rotativo")
+	}
 	in.HorarioTexto = vacCut(in.HorarioTexto, 160)
 	if in.Titulo == "" {
 		return "Escribe el título de la vacante."
@@ -229,17 +236,18 @@ func (in *VacanteInput) Limpiar() string {
 }
 
 const vacanteCols = `id, titulo, descripcion, COALESCE(descripcion_html, ''), sucursal, tipos, salario_min, salario_max, salario_periodo, salario_oculto,
-	horario_tipo, horario_texto, publicada, created_by,
+	horario_tipo, horario_texto, COALESCE(horario_json, ''), publicada, created_by,
 	DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s'), DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%s')`
 
 func scanVacante(sc interface{ Scan(...interface{}) error }) (*Vacante, error) {
 	var v Vacante
-	var tipos string
+	var tipos, horJSON string
 	if err := sc.Scan(&v.ID, &v.Titulo, &v.Descripcion, &v.DescHTML, &v.Sucursal, &tipos, &v.SalarioMin, &v.SalarioMax,
-		&v.SalarioPeriodo, &v.SalarioOculto, &v.HorarioTipo, &v.HorarioTexto, &v.Publicada, &v.CreatedBy,
+		&v.SalarioPeriodo, &v.SalarioOculto, &v.HorarioTipo, &v.HorarioTexto, &horJSON, &v.Publicada, &v.CreatedBy,
 		&v.CreatedAt, &v.UpdatedAt); err != nil {
 		return nil, err
 	}
+	v.Horario = ParseHorario(horJSON)
 	v.Tipos = []string{}
 	for _, t := range strings.Split(tipos, ",") {
 		if t = strings.TrimSpace(t); t != "" {
@@ -287,10 +295,10 @@ func vacNow() string { return time.Now().In(posLoc).Format("2006-01-02 15:04:05"
 func CreateVacante(in VacanteInput, usuario string) (*Vacante, error) {
 	now := vacNow()
 	res, err := db.DB.Exec(`INSERT INTO vacantes (titulo, descripcion, descripcion_html, sucursal, tipos, salario_min, salario_max, salario_periodo,
-		salario_oculto, horario_tipo, horario_texto, publicada, created_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		salario_oculto, horario_tipo, horario_texto, horario_json, publicada, created_by, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.Titulo, in.Descripcion, in.DescHTML, in.Sucursal, strings.Join(in.Tipos, ","), round2(in.SalarioMin), round2(in.SalarioMax),
-		in.SalarioPeriodo, in.SalarioOculto, in.HorarioTipo, in.HorarioTexto, in.Publicada, vacCut(usuario, 120), now, now)
+		in.SalarioPeriodo, in.SalarioOculto, in.HorarioTipo, in.HorarioTexto, in.Horario.JSON(), in.Publicada, vacCut(usuario, 120), now, now)
 	if err != nil {
 		return nil, err
 	}
@@ -300,9 +308,9 @@ func CreateVacante(in VacanteInput, usuario string) (*Vacante, error) {
 
 func UpdateVacante(id int64, in VacanteInput) (*Vacante, error) {
 	res, err := db.DB.Exec(`UPDATE vacantes SET titulo = ?, descripcion = ?, descripcion_html = ?, sucursal = ?, tipos = ?, salario_min = ?, salario_max = ?,
-		salario_periodo = ?, salario_oculto = ?, horario_tipo = ?, horario_texto = ?, publicada = ?, updated_at = ? WHERE id = ?`,
+		salario_periodo = ?, salario_oculto = ?, horario_tipo = ?, horario_texto = ?, horario_json = ?, publicada = ?, updated_at = ? WHERE id = ?`,
 		in.Titulo, in.Descripcion, in.DescHTML, in.Sucursal, strings.Join(in.Tipos, ","), round2(in.SalarioMin), round2(in.SalarioMax),
-		in.SalarioPeriodo, in.SalarioOculto, in.HorarioTipo, in.HorarioTexto, in.Publicada, vacNow(), id)
+		in.SalarioPeriodo, in.SalarioOculto, in.HorarioTipo, in.HorarioTexto, in.Horario.JSON(), in.Publicada, vacNow(), id)
 	if err != nil {
 		return nil, err
 	}
@@ -350,9 +358,22 @@ var VacanteWhatsApp = map[string]string{
 // WhatsAppURL: enlace de "Postularme" con el mensaje ya escrito.
 func (v Vacante) WhatsAppURL() string {
 	msg := "Hola, me interesa la vacante de " + v.Titulo + " (" + v.SucursalLabel + "). ¿Me pueden dar más información?"
+	return "https://wa.me/" + v.WhatsAppNumero() + "?text=" + strings.ReplaceAll(url.QueryEscape(msg), "+", "%20")
+}
+
+// WhatsAppNumero: el que se configuró en /admin/vacantes → Configurar
+// postulaciones; si no hay, el de la sucursal de la vacante.
+func (v Vacante) WhatsAppNumero() string {
+	if c := GetBolsaConfig(); c.WhatsApp != "" {
+		return c.WhatsApp
+	}
 	num := VacanteWhatsApp[v.Sucursal]
 	if num == "" {
 		num = VacanteWhatsApp[SucursalDefault]
 	}
+	return num
+}
+
+func vacWaURL(num, msg string) string {
 	return "https://wa.me/" + num + "?text=" + strings.ReplaceAll(url.QueryEscape(msg), "+", "%20")
 }

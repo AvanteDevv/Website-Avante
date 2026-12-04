@@ -197,7 +197,7 @@
     return { set: set, get: function () { return val; } };
   }
   var periodo = dd($('vacPeriodoSelect'), function () { syncMonto(); });
-  var horario = dd($('vacHorarioSelect'));
+  var horario = dd($('vacHorarioSelect'), function (v) { if (window.VacHorario) VacHorario.setMode(v); });
 
   // Tipos (varios a la vez)
   $('vacTipos').addEventListener('click', function (e) {
@@ -354,7 +354,7 @@
     $('vacOculto').checked = v ? !!v.salario_oculto : false;
     periodo.set(v ? v.salario_periodo : 'mensual');
     horario.set(v ? v.horario_tipo : 'fijo');
-    $('vacHorarioTexto').value = v ? v.horario_texto : '';
+    if (window.VacHorario) VacHorario.load(v);
     rich.innerHTML = v ? (v.descripcion_html || textToHtml(v.descripcion)) : '';
     $('vacPublicada').checked = v ? !!v.publicada : true;
     openModal($('vacModal'));
@@ -378,7 +378,10 @@
       salario_max: monto.get() === 'fijo' ? 0 : parseMoney($('vacMax').value),
       salario_oculto: $('vacOculto').checked,
       horario_tipo: horario.get(),
-      horario_texto: $('vacHorarioTexto').value.trim(),
+      // Con días y turnos el servidor arma el texto; sin elegir nada se
+      // conserva el texto que ya tenía la vacante.
+      horario: window.VacHorario ? VacHorario.get() : null,
+      horario_texto: window.VacHorario && !VacHorario.get() ? VacHorario.oldText() : '',
       descripcion: richEmpty() ? '' : rich.innerText.trim(),
       descripcion_html: richEmpty() ? '' : cleanRich(rich),
       publicada: $('vacPublicada').checked

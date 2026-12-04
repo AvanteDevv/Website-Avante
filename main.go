@@ -1039,6 +1039,8 @@ func main() {
 		apiAdmin.PATCH("/vacantes/:id/publicada", onlyAdmin, handlers.AdminPublicarVacante)
 		apiAdmin.DELETE("/vacantes/:id", onlyAdmin, handlers.AdminDeleteVacante)
 		apiAdmin.GET("/postulaciones", onlyAdmin, handlers.AdminListPostulaciones)
+		apiAdmin.GET("/bolsa-config", onlyAdmin, handlers.AdminGetBolsaConfig)
+		apiAdmin.PUT("/bolsa-config", onlyAdmin, handlers.AdminSaveBolsaConfig)
 		apiAdmin.PATCH("/postulaciones/:id/estado", onlyAdmin, handlers.AdminPostulacionEstado)
 		apiAdmin.DELETE("/postulaciones/:id", onlyAdmin, handlers.AdminDeletePostulacion)
 
@@ -1173,6 +1175,7 @@ func main() {
 	router.GET("/bolsa-de-trabajo", handlers.BolsaDeTrabajo)
 	router.GET("/bolsa-de-trabajo/:slug", handlers.VacanteDetalle)
 	router.POST("/api/bolsa-de-trabajo/:id/postular", handlers.PostularVacante)
+	router.GET("/cv/:token", handlers.CVPublico)
 	router.GET("/agendar", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "agendar.html", handlers.WithUser(c, gin.H{
 			"ActivePage": "agendar",
