@@ -14,7 +14,7 @@
 .vac-table tbody tr[data-id]{ animation:vacRow .35s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 30ms); }
 @keyframes vacRow{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 .vac-empty{ text-align:center; padding:44px 16px !important; color:var(--grey); font-size:13px; }
-.vac-cell-title{ display:flex; flex-direction:column; gap:3px; min-width:180px; }
+.vac-cell-title{ display:flex; flex-direction:column; gap:7px; min-width:180px; padding:2px 0; }
 .vac-cell-title b{ font-size:13.5px; font-weight:700; color:var(--ink); }
 .vac-cell-title small{ display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--grey); font-weight:600; }
 .vac-cell-title small svg{ width:12px; height:12px; }
@@ -483,3 +483,23 @@ body.dark .post-d-msg{ background:rgba(255,255,255,.05); }
 /* Menú ⋯ de vacantes y postulaciones: ancho para que las opciones no se partan */
 .vac-table .row-menu-dropdown, .post-table .row-menu-dropdown{ min-width:214px; }
 .vac-table .row-menu-item, .post-table .row-menu-item{ white-space:nowrap; }
+
+/* Botones × y + del selector de horario: animación al pasar el cursor,
+   al picar y al aparecer un turno nuevo */
+.vac-shift-del, .vac-icon-btn, .vac-shift-add{ transition:background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .3s cubic-bezier(.22,1.4,.36,1); }
+.vac-shift-del svg, .vac-icon-btn svg, .vac-shift-add svg{ transition:transform .35s cubic-bezier(.22,1.4,.36,1); }
+.vac-shift-del:hover{ transform:scale(1.12); }
+.vac-shift-del:hover svg{ transform:rotate(90deg); }
+.vac-shift-del:active{ transform:scale(.85); }
+.vac-icon-btn:hover, .vac-shift-add:hover{ transform:scale(1.08); }
+.vac-icon-btn:hover svg, .vac-shift-add:hover svg{ transform:rotate(90deg); }
+.vac-icon-btn:active, .vac-shift-add:active{ transform:scale(.88); }
+.vac-icon-btn--ghost:hover svg{ transform:translate(-1px,-1px) scale(1.12); }
+.vac-shift.is-new{ animation:vacShiftIn .38s cubic-bezier(.22,1.4,.36,1) both; }
+.vac-shift.is-out{ animation:vacShiftOut .2s var(--ease) both; pointer-events:none; }
+@keyframes vacShiftIn{ from{ opacity:0; transform:scale(.7); } to{ opacity:1; transform:none; } }
+@keyframes vacShiftOut{ to{ opacity:0; transform:scale(.7); } }
+@media (prefers-reduced-motion:reduce){
+  .vac-shift.is-new, .vac-shift.is-out{ animation:none; }
+  .vac-shift-del:hover svg, .vac-icon-btn:hover svg, .vac-shift-add:hover svg{ transform:none; }
+}

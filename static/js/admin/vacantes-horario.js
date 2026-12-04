@@ -163,6 +163,12 @@
       : 'Activa cada día y agrega sus posibles turnos.';
   }
 
+  // Animación de entrada para los turnos recién agregados
+  function markNew(sel) {
+    if (reduce) return;
+    root.querySelectorAll(sel).forEach(function (btn) { var sh = btn.closest('.vac-shift'); if (sh) sh.classList.add('is-new'); });
+  }
+
   /* ---------- eventos ---------- */
   root.addEventListener('click', function (e) {
     var b;
@@ -181,7 +187,8 @@
         DIAS.forEach(function (x) { if (st.rot[x.k].length) prev = st.rot[x.k]; });
         st.rot[d] = prev ? prev.map(function (t) { return t.slice(); }) : [['09:00', '15:00']];
       }
-      st.touched = true; render(); pop(root.querySelector('[data-rday="' + d + '"]')); return;
+      st.touched = true; render(); pop(root.querySelector('[data-rday="' + d + '"]'));
+      markNew('[data-path^="rot.' + d + '."]'); return;
     }
     if ((b = e.target.closest('[data-add]'))) {
       var p = b.getAttribute('data-add').split('.');
@@ -189,12 +196,18 @@
       var last = list[list.length - 1];
       var start = last ? addH(last[1], 1) : '09:00';
       list.push([start, addH(start, 4)]);
-      st.touched = true; render(); return;
+      st.touched = true; render();
+      markNew('[data-path="' + (p[0] === 'fijo' ? 'fijo' : 'rot.' + p[1]) + '.' + (list.length - 1) + '.0"]'); return;
     }
     if ((b = e.target.closest('[data-del]'))) {
-      var q = b.getAttribute('data-del').split('.');
-      if (q[0] === 'fijo') st.fijo.turnos.splice(+q[1], 1); else st.rot[q[1]].splice(+q[2], 1);
-      st.touched = true; render(); return;
+      var q = b.getAttribute('data-del').split('.'), sh = b.closest('.vac-shift');
+      function quitar() {
+        if (q[0] === 'fijo') st.fijo.turnos.splice(+q[1], 1); else st.rot[q[1]].splice(+q[2], 1);
+        st.touched = true; render();
+      }
+      // El turno se encoge antes de quitarse.
+      if (reduce || !sh) quitar(); else { sh.classList.add('is-out'); setTimeout(quitar, 190); }
+      return;
     }
     if ((b = e.target.closest('[data-copy]'))) {
       var src = st.rot[b.getAttribute('data-copy')], n = 0;
