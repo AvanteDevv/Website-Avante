@@ -26,9 +26,16 @@
         <h1>Comunicación</h1>
         <p>Manda avisos al equipo (recepción, optometría y empleados) y organiza los grupos de chat.</p>
       </div>
-      <div class="filter-pills com-tabs" id="comTabs">
-        <button type="button" class="filter-pill active" data-tab="avisos">Avisos</button>
-        <button type="button" class="filter-pill" data-tab="grupos">Grupos de chat</button>
+      <div class="com-seg com-tabs" id="comTabs" role="tablist" aria-label="Sección">
+        <span class="com-seg-glow" aria-hidden="true"></span>
+        <button type="button" class="is-on" data-v="avisos" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Avisos
+        </button>
+        <button type="button" data-v="grupos" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          Grupos de chat
+        </button>
       </div>
     </div>
 
@@ -46,15 +53,28 @@
             <span>Título</span>
             <input type="text" id="avisoTitle" maxlength="150" placeholder="Ej. Convivio mañana a las 2 p.m.">
           </label>
-          <label class="com-field">
-            <span>Mensaje <em>(opcional)</em></span>
-            <textarea id="avisoBody" rows="4" maxlength="2000" placeholder="Detalles del aviso…"></textarea>
-            <small class="com-counter"><span id="avisoBodyCount">0</span> / 2000</small>
-          </label>
-
           <div class="com-field">
+            <span id="avisoBodyLabel">Mensaje <em>(opcional)</em></span>
+            <div class="com-rich" id="avisoRich">
+              <div class="com-rich-bar" role="toolbar" aria-label="Formato del mensaje">
+                <button type="button" data-rcmd="bold" title="Negrita" aria-label="Negrita"><b>B</b></button>
+                <button type="button" data-rcmd="italic" title="Cursiva" aria-label="Cursiva"><i>I</i></button>
+                <button type="button" data-rcmd="underline" title="Subrayado" aria-label="Subrayado"><u>U</u></button>
+                <span class="com-rich-sep" aria-hidden="true"></span>
+                <button type="button" data-rcmd="insertUnorderedList" title="Lista con viñetas" aria-label="Lista con viñetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg></button>
+                <button type="button" data-rcmd="insertOrderedList" title="Lista numerada" aria-label="Lista numerada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 4.5h1.2V9M3.6 9h2.2M3.6 14.2a1.2 1.2 0 1 1 2 .9L3.6 18h2.4"/></svg></button>
+                <span class="com-rich-sep" aria-hidden="true"></span>
+                <button type="button" data-rcmd="removeFormat" title="Quitar formato" aria-label="Quitar formato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h12v2M10 5l-3 14M5 19h6M15 15l6 6M21 15l-6 6"/></svg></button>
+              </div>
+              <div class="com-rich-area is-empty" id="avisoBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="avisoBodyLabel" data-placeholder="Detalles del aviso…"></div>
+            </div>
+            <small class="com-counter"><span id="avisoBodyCount">0</span> / 2000</small>
+          </div>
+
+          <div class="com-field com-field--aud">
             <span>¿Para quién?</span>
             <div class="com-audience" id="avisoAudience">
+              <span class="com-aud-glow" aria-hidden="true"></span>
               <button type="button" class="com-audience-opt active" data-audience="all">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 Todo el equipo
@@ -72,10 +92,11 @@
 
           <div class="com-field" id="avisoRoleField" hidden>
             <span>Rol</span>
-            <div class="com-role-pills" id="avisoRoles">
-              <button type="button" class="filter-pill active" data-role="receptionist">Recepción</button>
-              <button type="button" class="filter-pill" data-role="optometrist">Optometría</button>
-              <button type="button" class="filter-pill" data-role="employee">Empleados</button>
+            <div class="com-seg com-role-pills" id="avisoRoles" role="tablist" aria-label="Rol">
+              <span class="com-seg-glow" aria-hidden="true"></span>
+              <button type="button" class="is-on" data-v="receptionist">Recepción</button>
+              <button type="button" data-v="optometrist">Optometría</button>
+              <button type="button" data-v="employee">Empleados</button>
             </div>
           </div>
 

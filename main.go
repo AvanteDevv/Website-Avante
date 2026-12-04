@@ -302,6 +302,7 @@ func main() {
 	db.EnsureStaffSucursal()
 	// Bolsa de trabajo: vacantes (/admin/vacantes y /bolsa-de-trabajo).
 	db.EnsureVacantesTable()
+	db.EnsureAvisosHTMLColumn()
 
 	storage.Connect()
 	// Clarito: sube una sola vez los 3 formatos de static/pdf/clarito al

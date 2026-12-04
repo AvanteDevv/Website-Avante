@@ -1,8 +1,9 @@
 /* =========================================================
    ADMIN — Comunicación
-   - Avisos: redactar y mandar a todo el equipo, a un rol o a
-     personas específicas; lista de enviados con "leído x/y",
-     detalle de quién lo leyó y eliminar.
+   - Avisos: redactar (mensaje con formato: negritas, listas…) y
+     mandar a todo el equipo, a un rol o a personas específicas;
+     lista de enviados con "leído x/y" y menú de 3 puntos
+     (ver quién lo leyó / eliminar).
    - Grupos de chat: crear, editar (nombre + integrantes) y
      eliminar. Solo el admin crea grupos; él no participa.
    ========================================================= */
@@ -16,6 +17,9 @@
   var ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
   var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>';
+
+  var ICON_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var directory = [];     // [{role, id, key, name, email}]
   var dirByKey = {};
@@ -56,6 +60,93 @@
   }
   function avatar(name) { return el('span', 'userbar-avatar', initials(name)); }
   function nameOf(ref) { var m = dirByKey[keyOf(ref)]; return m ? m.name : 'Usuario eliminado'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function pop(e) { if (reduce || !e) return; e.classList.remove('is-pop'); void e.offsetWidth; e.classList.add('is-pop'); }
+
+  /* Segmento con pastilla deslizante (pestañas y rol del aviso) */
+  function seg(box, onChange) {
+    var g = box.querySelector('.com-seg-glow');
+    function move(instant) {
+      var on = box.querySelector('button.is-on');
+      if (!on || !on.offsetWidth) return;
+      if (instant) g.style.transition = 'none';
+      g.style.width = on.offsetWidth + 'px'; g.style.height = on.offsetHeight + 'px';
+      g.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+      g.style.opacity = '1';
+      if (instant) { void g.offsetWidth; g.style.transition = ''; }
+    }
+    function set(v, instant) {
+      box.querySelectorAll('button[data-v]').forEach(function (b) {
+        var on = b.getAttribute('data-v') === v;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      move(instant);
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-v]');
+      if (!b || b.classList.contains('is-on')) return;
+      set(b.getAttribute('data-v'));
+      pop(b);
+      if (onChange) onChange(b.getAttribute('data-v'));
+    });
+    window.addEventListener('resize', function () { move(true); });
+    if (window.ResizeObserver) new ResizeObserver(function () { move(true); }).observe(box);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { move(true); });
+    move(true);
+    return { set: set, move: move };
+  }
+
+  /* Menú de 3 puntos de cada fila */
+  function rowMenu(items) {
+    var wrap = el('div', 'row-menu');
+    var btn = el('button', 'row-menu-btn');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Más acciones');
+    btn.setAttribute('aria-haspopup', 'true');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = ICON_DOTS;
+    var dd = el('div', 'row-menu-dropdown');
+    items.forEach(function (it) {
+      var b = el('button', 'row-menu-item' + (it.danger ? ' delete' : ''));
+      b.type = 'button';
+      b.innerHTML = it.icon + ' ' + esc(it.label);
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenus();
+        it.onClick();
+      });
+      dd.appendChild(b);
+    });
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = !wrap.classList.contains('is-open');
+      closeMenus(wrap);
+      wrap.classList.remove('is-up');
+      wrap.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      // Si la tabla cabe completa, el menú puede salirse de ella; si tiene
+      // scroll horizontal y no cabe abajo, se abre hacia arriba.
+      var tw = wrap.closest('.com-table-wrap');
+      if (tw) tw.classList.toggle('is-menu', open && tw.scrollWidth <= tw.clientWidth + 1);
+      if (open && tw && getComputedStyle(tw).overflowX !== 'visible') {
+        var limit = Math.min(tw.getBoundingClientRect().bottom, window.innerHeight);
+        if (dd.getBoundingClientRect().bottom > limit - 4 && wrap.getBoundingClientRect().top - dd.offsetHeight - 8 > tw.getBoundingClientRect().top) wrap.classList.add('is-up');
+      }
+    });
+    wrap.appendChild(btn);
+    wrap.appendChild(dd);
+    return wrap;
+  }
+  function closeMenus(except) {
+    if (!except) document.querySelectorAll('.com-table-wrap.is-menu').forEach(function (w) { w.classList.remove('is-menu'); });
+    document.querySelectorAll('.com-table .row-menu.is-open').forEach(function (m) {
+      if (m === except) return;
+      m.classList.remove('is-open', 'is-up');
+      m.querySelector('.row-menu-btn').setAttribute('aria-expanded', 'false');
+    });
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest('.com-table .row-menu')) closeMenus(); });
 
   function openModal(overlay) { overlay.classList.add('open'); document.body.style.overflow = 'hidden'; }
   function closeModal(overlay) { overlay.classList.remove('open'); document.body.style.overflow = ''; }
@@ -65,6 +156,7 @@
   }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    closeMenus();
     document.querySelectorAll('.admin-modal-overlay.open').forEach(closeModal);
   });
 
@@ -175,17 +267,17 @@
   /* =======================================================
      Pestañas
      ======================================================= */
-  var tabs = document.querySelectorAll('#comTabs .filter-pill');
   var viewAvisos = document.getElementById('viewAvisos');
   var viewGrupos = document.getElementById('viewGrupos');
   function showTab(t) {
-    tabs.forEach(function (p) { p.classList.toggle('active', p.dataset.tab === t); });
     viewAvisos.hidden = t !== 'avisos';
     viewGrupos.hidden = t !== 'grupos';
+    closeMenus();
+    pop(t === 'avisos' ? viewAvisos : viewGrupos);
     try { history.replaceState(null, '', '#' + t); } catch (e) { /* no importa */ }
   }
-  tabs.forEach(function (p) { p.addEventListener('click', function () { showTab(p.dataset.tab); }); });
-  if (location.hash === '#grupos') showTab('grupos');
+  var tabsSeg = seg(document.getElementById('comTabs'), showTab);
+  if (location.hash === '#grupos') { tabsSeg.set('grupos', true); showTab('grupos'); }
 
   /* =======================================================
      AVISOS — redactar
@@ -194,9 +286,10 @@
   var titleIn = document.getElementById('avisoTitle');
   var bodyIn = document.getElementById('avisoBody');
   var bodyCount = document.getElementById('avisoBodyCount');
-  var audienceBtns = document.querySelectorAll('#avisoAudience .com-audience-opt');
+  var audienceBox = document.getElementById('avisoAudience');
+  var audienceBtns = audienceBox.querySelectorAll('.com-audience-opt');
+  var audGlow = audienceBox.querySelector('.com-aud-glow');
   var roleField = document.getElementById('avisoRoleField');
-  var roleBtns = document.querySelectorAll('#avisoRoles .filter-pill');
   var peopleField = document.getElementById('avisoPeopleField');
   var reachEl = document.getElementById('avisoReach');
   var errorEl = document.getElementById('avisoError');
@@ -224,23 +317,107 @@
     submitBtn.disabled = n === 0;
   }
 
+  // Audiencia: la tarjeta elegida se marca con un recuadro que se desliza
+  function moveAud(instant) {
+    var on = audienceBox.querySelector('.com-audience-opt.active');
+    if (!on || !on.offsetWidth) return;
+    if (instant) audGlow.style.transition = 'none';
+    audGlow.style.width = on.offsetWidth + 'px'; audGlow.style.height = on.offsetHeight + 'px';
+    audGlow.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    audGlow.style.opacity = '1';
+    if (instant) { void audGlow.offsetWidth; audGlow.style.transition = ''; }
+  }
+  window.addEventListener('resize', function () { moveAud(true); });
+  if (window.ResizeObserver) new ResizeObserver(function () { moveAud(true); }).observe(audienceBox);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveAud(true); });
+  moveAud(true);
+
+  var roleSeg = seg(document.getElementById('avisoRoles'), function (v) { audienceRole = v; updateReach(); });
+
   audienceBtns.forEach(function (b) {
     b.addEventListener('click', function () {
+      if (b.classList.contains('active')) return;
       audience = b.dataset.audience;
       audienceBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+      moveAud();
+      pop(b);
       roleField.hidden = audience !== 'role';
       peopleField.hidden = audience !== 'selected';
+      if (!roleField.hidden) { roleSeg.move(true); pop(roleField); }
+      if (!peopleField.hidden) pop(peopleField);
       updateReach();
     });
   });
-  roleBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      audienceRole = b.dataset.role;
-      roleBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
-      updateReach();
+
+  /* ---------- Mensaje con formato ---------- */
+  var richBox = document.getElementById('avisoRich');
+  var MAX_BODY = 2000;
+  var OK_TAGS = { P: 'p', DIV: 'p', BR: 'br', B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', UL: 'ul', OL: 'ol', LI: 'li' };
+  // Limpieza rápida (el servidor vuelve a limpiar)
+  function cleanRich(root) {
+    var out = '';
+    root.childNodes.forEach(function (n) {
+      if (n.nodeType === 3) { out += esc(n.nodeValue); return; }
+      if (n.nodeType !== 1) return;
+      var t = OK_TAGS[n.tagName];
+      if (n.tagName === 'SPAN' && /font-weight:\s*(bold|[6-9]00)/i.test(n.getAttribute('style') || '')) t = 'b';
+      if (t === 'br') { out += '<br>'; return; }
+      out += t ? '<' + t + '>' + cleanRich(n) + '</' + t + '>' : cleanRich(n);
     });
+    return out;
+  }
+  function richText() { return (bodyIn.innerText || '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }
+  function richEmpty() { return !bodyIn.textContent.replace(/\u00a0/g, ' ').trim() && !bodyIn.querySelector('li'); }
+  function syncRich() {
+    bodyIn.classList.toggle('is-empty', richEmpty());
+    var n = richEmpty() ? 0 : richText().length;
+    bodyCount.textContent = n;
+    bodyCount.parentNode.classList.toggle('is-over', n > MAX_BODY);
+    var sel = document.getSelection();
+    richBox.querySelectorAll('[data-rcmd]').forEach(function (b) {
+      var c = b.getAttribute('data-rcmd'), on = false;
+      if (c !== 'removeFormat') { try { on = document.queryCommandState(c); } catch (x) {} }
+      b.classList.toggle('is-on', on && !!sel && bodyIn.contains(sel.anchorNode));
+    });
+  }
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (x) {}
+  bodyIn.addEventListener('focus', function () {
+    if (!bodyIn.firstElementChild && !bodyIn.textContent.trim()) {
+      bodyIn.innerHTML = '<p><br></p>';
+      var r = document.createRange(); r.setStart(bodyIn.firstChild, 0); r.collapse(true);
+      var s = document.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
   });
-  bodyIn.addEventListener('input', function () { bodyCount.textContent = bodyIn.value.length; });
+  var richBar = richBox.querySelector('.com-rich-bar');
+  richBar.addEventListener('mousedown', function (e) { if (e.target.closest('[data-rcmd]')) e.preventDefault(); });
+  richBar.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rcmd]');
+    if (!b) return;
+    if (!bodyIn.contains(document.getSelection().anchorNode)) bodyIn.focus();
+    try { document.execCommand('styleWithCSS', false, false); } catch (x) {}
+    document.execCommand(b.getAttribute('data-rcmd'), false, null);
+    pop(b); syncRich();
+  });
+  bodyIn.addEventListener('paste', function (e) {
+    e.preventDefault();
+    var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
+  });
+  ['input', 'keyup', 'mouseup', 'focus', 'blur'].forEach(function (ev) { bodyIn.addEventListener(ev, syncRich); });
+  document.addEventListener('selectionchange', function () { if (document.activeElement === bodyIn) syncRich(); });
+  // Atajo: "- " al inicio del renglón empieza una lista
+  bodyIn.addEventListener('keydown', function (e) {
+    if (e.key !== ' ') return;
+    var sel = document.getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed || sel.anchorOffset !== 1) return;
+    var node = sel.anchorNode, block = node.nodeType === 3 ? node.parentNode : node;
+    if (!block || !bodyIn.contains(block) || (block.closest && block.closest('li'))) return;
+    if (!/^[-*•]$/.test((block === bodyIn ? node.nodeValue : block.textContent) || '')) return;
+    e.preventDefault();
+    document.execCommand('delete', false, null);
+    document.execCommand('insertUnorderedList', false, null);
+    syncRich();
+  });
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -248,8 +425,10 @@
     var title = titleIn.value.trim();
     if (!title) { errorEl.textContent = 'Escribe un título.'; titleIn.focus(); return; }
     if (reachCount() === 0) { errorEl.textContent = 'No hay nadie a quién enviarle este aviso.'; return; }
+    var plain = richEmpty() ? '' : richText();
+    if (plain.length > MAX_BODY) { errorEl.textContent = 'El mensaje es demasiado largo (máx. 2000 caracteres).'; bodyIn.focus(); return; }
 
-    var payload = { title: title, body: bodyIn.value.trim(), audience: audience };
+    var payload = { title: title, body: plain, body_html: plain ? cleanRich(bodyIn) : '', audience: audience };
     if (audience === 'role') payload.role = audienceRole;
     if (audience === 'selected') payload.recipients = avisoPicker.selectedRefs();
 
@@ -258,8 +437,8 @@
     submitBtn.textContent = 'Enviando…';
     api('/api/admin/avisos', { method: 'POST', body: payload }).then(function () {
       titleIn.value = '';
-      bodyIn.value = '';
-      bodyCount.textContent = '0';
+      bodyIn.innerHTML = '';
+      syncRich();
       avisoPicker.setSelected([]);
       loadSent();
       reachEl.textContent = '✓ Aviso enviado.';
@@ -292,15 +471,6 @@
     return b;
   }
 
-  function actionBtn(icon, title, cls) {
-    var b = el('button', 'row-action-btn' + (cls ? ' ' + cls : ''));
-    b.type = 'button';
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    b.innerHTML = icon;
-    return b;
-  }
-
   function loadSent() {
     return api('/api/admin/avisos').then(function (data) {
       var items = data.items || [];
@@ -313,7 +483,7 @@
 
         var td1 = document.createElement('td');
         td1.appendChild(el('div', 'com-aviso-title', a.title));
-        if (a.body) td1.appendChild(el('div', 'com-aviso-body', a.body));
+        if (a.body) td1.appendChild(el('div', 'com-aviso-body', a.body.replace(/^(?:- |\d+\. )/, '').replace(/\s*\n+\s*(?:- |\d+\. )?/g, ' · ')));
 
         var td2 = document.createElement('td');
         td2.appendChild(audienceBadge(a));
@@ -330,19 +500,15 @@
         prog.appendChild(el('span', 'com-progress-text', a.read_count + ' / ' + a.recipients));
         td4.appendChild(prog);
 
-        var td5 = document.createElement('td');
-        var actions = el('div', 'com-row-actions');
-        var view = actionBtn(ICON_EYE, 'Ver quién lo leyó');
-        view.addEventListener('click', function () { openReaders(a); });
-        var del = actionBtn(ICON_TRASH, 'Eliminar aviso', 'delete');
-        del.addEventListener('click', function () {
-          confirmDelete('Eliminar aviso', '¿Eliminar el aviso “' + a.title + '”? Desaparecerá también de la campanita de quienes lo recibieron.', function () {
-            return api('/api/admin/avisos/' + a.id, { method: 'DELETE' }).then(loadSent);
-          });
-        });
-        actions.appendChild(view);
-        actions.appendChild(del);
-        td5.appendChild(actions);
+        var td5 = el('td', 'com-act');
+        td5.appendChild(rowMenu([
+          { icon: ICON_EYE, label: 'Ver quién lo leyó', onClick: function () { openReaders(a); } },
+          { icon: ICON_TRASH, label: 'Eliminar', danger: true, onClick: function () {
+            confirmDelete('Eliminar aviso', '¿Eliminar el aviso “' + a.title + '”? Desaparecerá también de la campanita de quienes lo recibieron.', function () {
+              return api('/api/admin/avisos/' + a.id, { method: 'DELETE' }).then(loadSent);
+            });
+          } }
+        ]));
 
         [td1, td2, td3, td4, td5].forEach(function (td) { tr.appendChild(td); });
         sentBody.appendChild(tr);
@@ -493,19 +659,15 @@
 
         var td3 = el('td', '', fecha(g.created_at));
 
-        var td4 = document.createElement('td');
-        var actions = el('div', 'com-row-actions');
-        var edit = actionBtn(ICON_EDIT, 'Editar grupo');
-        edit.addEventListener('click', function () { openGroupModal(g); });
-        var del = actionBtn(ICON_TRASH, 'Eliminar grupo', 'delete');
-        del.addEventListener('click', function () {
-          confirmDelete('Eliminar grupo', '¿Eliminar el grupo “' + g.name + '”? Se borrarán también todos sus mensajes. Esta acción no se puede deshacer.', function () {
-            return api('/api/admin/chat/grupos/' + g.id, { method: 'DELETE' }).then(loadGroups);
-          });
-        });
-        actions.appendChild(edit);
-        actions.appendChild(del);
-        td4.appendChild(actions);
+        var td4 = el('td', 'com-act');
+        td4.appendChild(rowMenu([
+          { icon: ICON_EDIT, label: 'Editar', onClick: function () { openGroupModal(g); } },
+          { icon: ICON_TRASH, label: 'Eliminar', danger: true, onClick: function () {
+            confirmDelete('Eliminar grupo', '¿Eliminar el grupo “' + g.name + '”? Se borrarán también todos sus mensajes. Esta acción no se puede deshacer.', function () {
+              return api('/api/admin/chat/grupos/' + g.id, { method: 'DELETE' }).then(loadGroups);
+            });
+          } }
+        ]));
 
         [td1, td2, td3, td4].forEach(function (td) { tr.appendChild(td); });
         gruposBody.appendChild(tr);

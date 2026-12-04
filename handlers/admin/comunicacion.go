@@ -71,6 +71,7 @@ func ListAnnouncements(c *gin.Context) {
 type createAnnouncementInput struct {
 	Title      string            `json:"title"`
 	Body       string            `json:"body"`
+	BodyHTML   string            `json:"body_html"`  // mensaje con formato (editor)
 	Audience   string            `json:"audience"`   // all | role | selected
 	Role       string            `json:"role"`       // si audience = role
 	Recipients []models.StaffRef `json:"recipients"` // si audience = selected
@@ -85,6 +86,16 @@ func CreateAnnouncement(c *gin.Context) {
 	}
 	title := strings.TrimSpace(input.Title)
 	body := strings.TrimSpace(input.Body)
+	// Mensaje con formato: se limpia (solo negritas, cursivas, subrayado,
+	// listas y párrafos) y el texto plano sale de ahí.
+	bodyHTML := ""
+	if strings.TrimSpace(input.BodyHTML) != "" {
+		bodyHTML = models.LimpiarDescHTML(input.BodyHTML)
+		body = models.DescTextoPlano(bodyHTML)
+		if body == "" {
+			bodyHTML = ""
+		}
+	}
 	if title == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Escribe un título."})
 		return
@@ -121,7 +132,7 @@ func CreateAnnouncement(c *gin.Context) {
 	}
 
 	me := handlers.CurrentStaff(c)
-	a, err := models.CreateAnnouncement(title, body, input.Audience, input.Role, me.ID, recipients)
+	a, err := models.CreateAnnouncement(title, body, bodyHTML, input.Audience, input.Role, me.ID, recipients)
 	if err != nil {
 		log.Printf("admin.CreateAnnouncement: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo enviar el aviso."})

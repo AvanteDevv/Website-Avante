@@ -129,10 +129,11 @@
         top.appendChild(date);
         content.appendChild(top);
 
-        if (a.body) {
-          var body = document.createElement('p');
-          body.className = 'aviso-body';
-          body.textContent = a.body;
+        if (a.body_html || a.body) {
+          // body_html ya viene limpio del servidor (solo negritas, cursivas, listas…)
+          var body = document.createElement('div');
+          body.className = 'aviso-body' + (a.body_html ? ' is-rich' : '');
+          if (a.body_html) body.innerHTML = a.body_html; else body.textContent = a.body;
           content.appendChild(body);
         }
 

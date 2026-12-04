@@ -426,3 +426,14 @@ body.dark .chat-messages{ background:rgba(255,255,255,.02); }
   .chat-composer textarea{ font-size:16px; }
   .chat-send{ width:44px; height:44px; }
 }
+
+/* Aviso con formato (editor del admin): negritas, cursivas, listas */
+.aviso-body.is-rich{ white-space:normal; }
+.aviso-body.is-rich p{ margin:0 0 6px; }
+.aviso-body.is-rich p:last-child, .aviso-body.is-rich ul:last-child, .aviso-body.is-rich ol:last-child{ margin-bottom:0; }
+.aviso-body.is-rich ul, .aviso-body.is-rich ol{ margin:0 0 6px; padding-left:22px; }
+.aviso-body.is-rich ul{ list-style:disc; }
+.aviso-body.is-rich ol{ list-style:decimal; }
+.aviso-body.is-rich li{ margin:2px 0; }
+.aviso-body.is-rich li::marker{ color:var(--blue-600); }
+.aviso-body.is-rich b{ font-weight:700; }

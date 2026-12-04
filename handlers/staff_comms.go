@@ -499,6 +499,6 @@ func NotifyAnnouncement(a *models.Announcement, to []models.StaffRef) {
 	}
 	realtime.Default.SendTo(keys, realtime.Event{
 		Type: "aviso.nuevo",
-		Data: models.StaffAnnouncement{ID: a.ID, Title: a.Title, Body: a.Body, CreatedAt: a.CreatedAt},
+		Data: models.StaffAnnouncement{ID: a.ID, Title: a.Title, Body: a.Body, BodyHTML: a.BodyHTML, CreatedAt: a.CreatedAt},
 	})
 }

@@ -180,7 +180,8 @@ const (
 type Announcement struct {
 	ID           int64     `json:"id"`
 	Title        string    `json:"title"`
-	Body         string    `json:"body"`
+	Body         string    `json:"body"`                // texto plano (campanita, toasts)
+	BodyHTML     string    `json:"body_html,omitempty"` // con formato (editor del admin)
 	Audience     string    `json:"audience"`
 	AudienceRole string    `json:"audience_role,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
@@ -193,6 +194,7 @@ type StaffAnnouncement struct {
 	ID        int64      `json:"id"`
 	Title     string     `json:"title"`
 	Body      string     `json:"body"`
+	BodyHTML  string     `json:"body_html,omitempty"`
 	CreatedAt time.Time  `json:"created_at"`
 	ReadAt    *time.Time `json:"read_at"`
 }
@@ -233,7 +235,8 @@ func ResolveAudience(audience, role string, selected []StaffRef) ([]StaffRef, er
 
 // CreateAnnouncement guarda el aviso y una fila por destinatario (con
 // read_at NULL = no leído), todo en una transacción.
-func CreateAnnouncement(title, body, audience, audienceRole string, adminID int64, recipients []StaffRef) (*Announcement, error) {
+// bodyHTML ya viene limpio (LimpiarDescHTML); body es su texto plano.
+func CreateAnnouncement(title, body, bodyHTML, audience, audienceRole string, adminID int64, recipients []StaffRef) (*Announcement, error) {
 	tx, err := db.DB.Begin()
 	if err != nil {
 		return nil, err
@@ -244,9 +247,13 @@ func CreateAnnouncement(title, body, audience, audienceRole string, adminID int6
 	if audience == AudienceRole {
 		roleVal = audienceRole
 	}
+	var htmlVal any
+	if bodyHTML != "" {
+		htmlVal = bodyHTML
+	}
 	res, err := tx.Exec(
-		"INSERT INTO staff_announcements (title, body, audience, audience_role, created_by_admin_id) VALUES (?, ?, ?, ?, ?)",
-		title, body, audience, roleVal, adminID,
+		"INSERT INTO staff_announcements (title, body, body_html, audience, audience_role, created_by_admin_id) VALUES (?, ?, ?, ?, ?, ?)",
+		title, body, htmlVal, audience, roleVal, adminID,
 	)
 	if err != nil {
 		return nil, err
@@ -283,7 +290,7 @@ func CreateAnnouncement(title, body, audience, audienceRole string, adminID int6
 	}
 
 	a := &Announcement{
-		ID: id, Title: title, Body: body, Audience: audience,
+		ID: id, Title: title, Body: body, BodyHTML: bodyHTML, Audience: audience,
 		CreatedAt: time.Now(), Recipients: len(recipients),
 	}
 	if audience == AudienceRole {
@@ -296,12 +303,12 @@ func CreateAnnouncement(title, body, audience, audienceRole string, adminID int6
 // primero, con cuántos lo recibieron y cuántos ya lo leyeron.
 func ListAnnouncementsAdmin() ([]Announcement, error) {
 	rows, err := db.DB.Query(`
-		SELECT a.id, a.title, a.body, a.audience, COALESCE(a.audience_role, ''), a.created_at,
+		SELECT a.id, a.title, a.body, COALESCE(a.body_html, ''), a.audience, COALESCE(a.audience_role, ''), a.created_at,
 		       COUNT(r.staff_id) AS recipients,
 		       COUNT(r.read_at) AS read_count
 		FROM staff_announcements a
 		LEFT JOIN staff_announcement_recipients r ON r.announcement_id = a.id
-		GROUP BY a.id, a.title, a.body, a.audience, a.audience_role, a.created_at
+		GROUP BY a.id, a.title, a.body, a.body_html, a.audience, a.audience_role, a.created_at
 		ORDER BY a.created_at DESC, a.id DESC
 	`)
 	if err != nil {
@@ -312,7 +319,7 @@ func ListAnnouncementsAdmin() ([]Announcement, error) {
 	var out []Announcement
 	for rows.Next() {
 		var a Announcement
-		if err := rows.Scan(&a.ID, &a.Title, &a.Body, &a.Audience, &a.AudienceRole, &a.CreatedAt, &a.Recipients, &a.ReadCount); err != nil {
+		if err := rows.Scan(&a.ID, &a.Title, &a.Body, &a.BodyHTML, &a.Audience, &a.AudienceRole, &a.CreatedAt, &a.Recipients, &a.ReadCount); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
@@ -363,7 +370,7 @@ func DeleteAnnouncement(id int64) error {
 // recientes primero. limit <= 0 = sin límite.
 func ListAnnouncementsFor(role string, id int64, limit int) ([]StaffAnnouncement, error) {
 	q := `
-		SELECT a.id, a.title, a.body, a.created_at, r.read_at
+		SELECT a.id, a.title, a.body, COALESCE(a.body_html, ''), a.created_at, r.read_at
 		FROM staff_announcement_recipients r
 		JOIN staff_announcements a ON a.id = r.announcement_id
 		WHERE r.staff_role = ? AND r.staff_id = ?
@@ -383,7 +390,7 @@ func ListAnnouncementsFor(role string, id int64, limit int) ([]StaffAnnouncement
 	for rows.Next() {
 		var a StaffAnnouncement
 		var readAt sql.NullTime
-		if err := rows.Scan(&a.ID, &a.Title, &a.Body, &a.CreatedAt, &readAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Title, &a.Body, &a.BodyHTML, &a.CreatedAt, &readAt); err != nil {
 			return nil, err
 		}
 		if readAt.Valid {
