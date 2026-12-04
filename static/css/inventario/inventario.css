@@ -1564,3 +1564,12 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   .inv-period .inv-seg:has(> button:nth-of-type(7):last-of-type) > button:nth-of-type(n+5){ grid-column:span 4; }
   .inv-period .inv-seg{ border-radius:20px; }
 }
+
+/* Celular (≤560px): en el formulario del artículo los campos van uno
+   debajo de otro; el "flex-basis" de 140px (pensado para filas) se
+   volvía altura y dejaba huecos enormes entre Unidad de compra, Unidad
+   de venta, Factor y los campos del paso Inventario. */
+@media (max-width:560px){
+  .staff-form-row.inv-row-3{ flex-wrap:nowrap; }
+  .staff-form-row.inv-row-3 .staff-field{ flex:0 0 auto; }
+}
