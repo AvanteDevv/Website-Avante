@@ -636,7 +636,8 @@ window.CitasFiltro = (function(){
         disp: CitaOrigen.ofRow(row),
         orig: CitaOrigen.originKey(row),
         date: row.dataset.date,   // "YYYY-MM-DD"
-        time: row.dataset.time || ''
+        time: row.dataset.time || '',
+        nombre: row.dataset.nombre ? row.dataset.nombre.trim() : ''
       };
     }).filter(function(ev){ return !!ev.date; });
   }
@@ -661,6 +662,15 @@ window.CitasFiltro = (function(){
     function todayISO(){ var t = new Date(); return isoDate(t.getFullYear(), t.getMonth(), t.getDate()); }
 
     var expandedDate = null;
+    function citaAgEsc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+      // Celular: número por día + lista del día marcado (cal-agenda.js)
+      if (window.CalAgenda) CalAgenda.init({
+        grid: calGrid,
+        onEvent: function(id){ openEventModal(id); },
+        onOpenDay: function(iso){ openDayView(iso); },
+        
+        badge: function(ev){ return '<span class="' + CitaOrigen.badgeClass(ev.disp) + '">' + citaAgEsc(CitaOrigen.label(ev.disp)) + '</span>'; }
+      });
 
     function renderCalendar(){
       var events = eventsFromRows();
@@ -716,6 +726,7 @@ window.CitasFiltro = (function(){
         html += '</div></div>';
       }
       calGrid.innerHTML = html;
+      if (window.CalAgenda) CalAgenda.refresh(byDate, viewYear, viewMonth);
     }
 
     document.getElementById('calPrev').addEventListener('click', function(){

@@ -1203,6 +1203,20 @@ window.CitasFiltro = (function(){
     function todayISO(){ var t = new Date(); return isoDate(t.getFullYear(), t.getMonth(), t.getDate()); }
 
     var byDate = {};
+    function citaAgEsc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+    // Celular: número por día + lista del día marcado (cal-agenda.js)
+    if (window.CalAgenda) CalAgenda.init({
+      grid: calGrid,
+      onEvent: function(id){ openEventModal(id); },
+      onOpenDay: function(iso){ openDayView(iso); },
+      onCreate: function(iso){ if (window.AvanteCrearCita) window.AvanteCrearCita.open({ fecha: iso }); },
+      canCreate: function(iso){
+        var cp = iso.split('-').map(Number);
+        var openDays = window.AvanteOpenDays || [1, 2, 3, 4, 5, 6];
+        return !!window.AvanteCrearCita && openDays.indexOf(new Date(cp[0], cp[1] - 1, cp[2]).getDay()) !== -1 && citaClosedReason(iso) === null;
+      },
+      badge: function(ev){ return (ev.tag && window.CitaTags ? CitaTags.icon(ev.tag, 'in-chip') : '') + '<span class="' + CitaOrigen.badgeClass(ev.disp) + '">' + citaAgEsc(CitaOrigen.label(ev.disp)) + '</span>'; }
+    });
 
     function renderCalendar(){
       if (remindOn) return renderRemindCalendar();
@@ -1261,6 +1275,7 @@ window.CitasFiltro = (function(){
         html += '</div></div>';
       }
       calGrid.innerHTML = html;
+      if (window.CalAgenda) CalAgenda.refresh(byDate, viewYear, viewMonth);
     }
 
     document.getElementById('calPrev').addEventListener('click', function(){
@@ -1386,6 +1401,7 @@ window.CitasFiltro = (function(){
     }
 
     function renderRemindCalendar(){
+      if (window.CalAgenda) CalAgenda.off();
       computeReminders();
       byDate = {};
       reminders.filter(remindMatches).forEach(function(r){ (byDate[r.due] = byDate[r.due] || []).push(r); });
