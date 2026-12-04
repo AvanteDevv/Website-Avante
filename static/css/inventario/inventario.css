@@ -1596,3 +1596,49 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   .staff-form-row.inv-row-3{ flex-wrap:nowrap; }
   .staff-form-row.inv-row-3 .staff-field{ flex:0 0 auto; }
 }
+
+/* =========================================================
+   Casilla de selección personalizada (lista de Artículos y de
+   Movimientos) y el bote de basura redondo, como los botones de
+   3 puntos.
+   ========================================================= */
+.inv-mv-sel input[type="checkbox"]{
+  -webkit-appearance:none; appearance:none; flex-shrink:0; margin:0;
+  width:20px; height:20px; border-radius:7px; border:1.8px solid var(--line); background:var(--white);
+  display:inline-grid; place-content:center; cursor:pointer; vertical-align:middle;
+  transition:background .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
+}
+.inv-mv-sel input[type="checkbox"]::before{
+  content:''; width:11px; height:11px; transform:scale(0); transition:transform .22s cubic-bezier(.22,1.4,.36,1);
+  background:#fff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.inv-mv-sel input[type="checkbox"]:hover{ border-color:var(--blue-300, var(--accent)); }
+.inv-mv-sel input[type="checkbox"]:active{ transform:scale(.88); }
+.inv-mv-sel input[type="checkbox"]:focus-visible{ outline:none; box-shadow:0 0 0 4px var(--accent-soft, rgba(4,28,255,.12)); }
+.inv-mv-sel input[type="checkbox"]:checked,
+.inv-mv-sel input[type="checkbox"]:indeterminate{
+  background:var(--accent); border-color:var(--accent); box-shadow:0 4px 12px -4px rgba(4,28,255,.55);
+  animation:invChkPop .32s cubic-bezier(.22,1.4,.36,1);
+}
+.inv-mv-sel input[type="checkbox"]:checked::before{ transform:scale(1); }
+.inv-mv-sel input[type="checkbox"]:indeterminate::before{
+  -webkit-mask:none; mask:none; width:10px; height:2.4px; border-radius:2px; transform:scale(1);
+}
+@keyframes invChkPop{ 0%{ transform:scale(.8); } 60%{ transform:scale(1.12); } 100%{ transform:scale(1); } }
+body.dark .inv-mv-sel input[type="checkbox"]{ background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.22); }
+body.dark .inv-mv-sel input[type="checkbox"]:checked,
+body.dark .inv-mv-sel input[type="checkbox"]:indeterminate{ background:var(--accent); border-color:var(--accent); }
+
+.inv-mv-trash, .inv-table.is-kardex .inv-mv-trash{
+  width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line);
+  transition:background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .15s var(--ease);
+}
+.inv-mv-trash svg{ transition:transform .3s cubic-bezier(.22,1.4,.36,1); }
+.inv-mv-trash:hover svg{ transform:scale(1.12) rotate(-8deg); }
+.inv-mv-trash:active{ transform:scale(.88); }
+body.dark .inv-mv-trash:hover{ background:rgba(217,45,32,.14); border-color:rgba(217,45,32,.45); color:#ff8b7d; }
+@media (prefers-reduced-motion:reduce){
+  .inv-mv-sel input[type="checkbox"], .inv-mv-sel input[type="checkbox"]::before, .inv-mv-trash svg{ transition:none; animation:none; }
+}
