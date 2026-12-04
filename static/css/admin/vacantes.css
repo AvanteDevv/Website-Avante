@@ -4,7 +4,9 @@
    modales, .admin-role-select, .filter-pill, .row-menu).
    ========================================================= */
 .vac-page [hidden]{ display:none !important; }
-.vac-head-actions{ display:flex; flex-wrap:wrap; gap:10px; }
+.vac-head-actions{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-left:auto; }
+/* Más aire entre el título, los botones y los indicadores */
+.vac-page .admin-header-row{ row-gap:24px; margin-bottom:34px; }
 .vac-btn-ghost{ border-color:var(--line); }
 .btn svg{ width:14px; height:14px; }
 .is-pop{ animation:vacPop .42s cubic-bezier(.22,1.4,.36,1); }
