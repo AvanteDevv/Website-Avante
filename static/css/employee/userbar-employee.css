@@ -238,3 +238,56 @@ body.dark .userbar-menu{ transition:opacity .22s var(--ease), transform .22s var
 .userbar-sucursal svg{ width:12px; height:12px; flex-shrink:0; }
 body.dark .userbar-suc, body.dark .userbar-sucursal{ background:rgba(137,146,255,.16); color:#c7ccff; }
 @media (max-width:1060px){ .userbar-suc{ display:none; } }
+
+/* =========================================================
+   MENÚS DE 3 PUNTOS (tablas y tarjetas de todos los roles)
+   - El botón de los 3 puntos es redondo.
+   - Las opciones del menú tienen la misma animación que el menú
+     del usuario: al pasar el cursor se recorren un poco, el ícono
+     crece y aparece una rayita a la izquierda; al abrir, entran
+     una tras otra.
+   (Mismo bloque en userbar.css de admin, optometría, recepción y
+   empleado, porque cada rol carga solo el suyo.)
+   ========================================================= */
+body .row-menu-btn, body .doc-menu-btn, body .clr-item-more, body .clr-icon-btn[data-act="menu"]{
+  border-radius:50% !important;
+  transition:background .2s var(--ease, ease), color .2s var(--ease, ease), border-color .2s var(--ease, ease), box-shadow .2s var(--ease, ease), transform .25s cubic-bezier(.22,1.4,.36,1);
+}
+.row-menu-btn svg, .doc-menu-btn svg, .clr-item-more svg, .clr-icon-btn[data-act="menu"] svg{ transition:transform .3s cubic-bezier(.22,1.4,.36,1); }
+.row-menu-btn:hover svg, .doc-menu-btn:hover svg, .clr-item-more:hover svg, .clr-icon-btn[data-act="menu"]:hover svg{ transform:scale(1.15); }
+.row-menu.is-open .row-menu-btn svg, .doc-menu.is-open .doc-menu-btn svg{ transform:rotate(90deg); }
+.row-menu-btn:active, .doc-menu-btn:active, .clr-item-more:active, .clr-icon-btn[data-act="menu"]:active{ transform:scale(.9); }
+
+body .row-menu-item, body .doc-menu-list button, body .clr-menu-item{
+  position:relative;
+  transition:background .2s var(--ease, ease), color .2s var(--ease, ease), padding .22s var(--ease, ease);
+}
+body .row-menu-item svg, body .doc-menu-list button svg, body .clr-menu-item svg{ transition:color .2s var(--ease, ease), transform .25s cubic-bezier(.22,1.4,.36,1); }
+.row-menu-item:not(:disabled):hover, .doc-menu-list button:hover, .clr-menu-item:hover{ padding-left:16px; }
+.row-menu-item:not(:disabled):hover svg, .doc-menu-list button:hover svg, .clr-menu-item:hover svg{ transform:scale(1.15); }
+.row-menu-item::before, .doc-menu-list button::before, .clr-menu-item::before{
+  content:""; position:absolute; left:4px; top:50%; width:3px; height:0; border-radius:3px;
+  background:var(--blue-600, var(--accent, #041cff)); transform:translateY(-50%); transition:height .22s var(--ease, ease);
+  pointer-events:none;
+}
+.row-menu-item:not(:disabled):hover::before, .doc-menu-list button:hover::before, .clr-menu-item:hover::before{ height:16px; }
+.row-menu-item.delete::before, .row-menu-item.danger::before, .doc-menu-list button.is-danger::before,
+.clr-menu-item.is-danger::before, .clr-menu-item.danger::before{ background:#e5484d; }
+.row-menu-item:disabled::before{ display:none; }
+
+.row-menu.is-open .row-menu-item, .doc-menu.is-open .doc-menu-list > *{ animation:dotsItemIn .3s var(--ease, ease) both; }
+.row-menu.is-open .row-menu-dropdown > :nth-child(2), .doc-menu.is-open .doc-menu-list > :nth-child(2){ animation-delay:.03s; }
+.row-menu.is-open .row-menu-dropdown > :nth-child(3), .doc-menu.is-open .doc-menu-list > :nth-child(3){ animation-delay:.06s; }
+.row-menu.is-open .row-menu-dropdown > :nth-child(4), .doc-menu.is-open .doc-menu-list > :nth-child(4){ animation-delay:.09s; }
+.row-menu.is-open .row-menu-dropdown > :nth-child(5), .doc-menu.is-open .doc-menu-list > :nth-child(5){ animation-delay:.12s; }
+.row-menu.is-open .row-menu-dropdown > :nth-child(n+6), .doc-menu.is-open .doc-menu-list > :nth-child(n+6){ animation-delay:.15s; }
+.clr-menu.is-on .clr-menu-item{ animation:dotsItemIn .3s var(--ease, ease) both; }
+.clr-menu.is-on .clr-menu-item:nth-child(2){ animation-delay:.03s; }
+.clr-menu.is-on .clr-menu-item:nth-child(3){ animation-delay:.06s; }
+.clr-menu.is-on .clr-menu-item:nth-child(4){ animation-delay:.09s; }
+.clr-menu.is-on .clr-menu-item:nth-child(n+5){ animation-delay:.12s; }
+@keyframes dotsItemIn{ from{ opacity:0; transform:translateY(-5px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){
+  .row-menu-item, .doc-menu-list button, .clr-menu-item{ animation:none !important; transition:background .2s, color .2s; }
+  .row-menu-item:hover svg, .doc-menu-list button:hover svg, .clr-menu-item:hover svg{ transform:none; }
+}

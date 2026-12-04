@@ -479,3 +479,7 @@ body.dark .post-d-msg{ background:rgba(255,255,255,.05); }
   .post-cv-actions .btn{ flex:1; justify-content:center; }
 }
 @media (prefers-reduced-motion:reduce){ .post-table tbody tr[data-id]{ animation:none; } }
+
+/* Menú ⋯ de vacantes y postulaciones: ancho para que las opciones no se partan */
+.vac-table .row-menu-dropdown, .post-table .row-menu-dropdown{ min-width:214px; }
+.vac-table .row-menu-item, .post-table .row-menu-item{ white-space:nowrap; }
