@@ -3,7 +3,7 @@
    Único cambio: los tokens --blue-* y el rgba() que estaba
    escrito directo con el azul institucional pasan a rojo.
    ========================================================= */
-body.dark .userbar-menu{ transition:background-color .3s var(--ease), border-color .3s var(--ease); }
+body.dark .userbar-menu{ transition:opacity .22s var(--ease), transform .22s var(--ease), background-color .3s var(--ease), border-color .3s var(--ease); }
 
 .header-outer{
   position:sticky; top:0; z-index:80;
