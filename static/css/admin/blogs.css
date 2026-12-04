@@ -107,3 +107,18 @@ body.dark .blog-admin-menu.is-open .row-menu-btn{ background:#161616; border-col
 .filter-pill{ transition:background .2s, border-color .2s, color .2s, transform .2s; }
 .filter-pill:active{ transform:scale(.95); }
 @media (prefers-reduced-motion:reduce){ .blog-admin-card.is-in{ animation:none; } }
+
+/* =========================================================
+   CELULAR (≤620px): entradas a todo el ancho; categorías que se
+   deslizan si son muchas
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .blogs-admin-grid{ grid-template-columns:minmax(0,1fr); gap:16px; padding:16px; }
+  .blog-admin-menu .row-menu-btn{ width:38px; height:38px; }
+  .blog-admin-meta{ font-size:12px; flex-wrap:wrap; }
+  #categoryFilters{ flex-wrap:nowrap; overflow-x:auto; width:100%; padding-bottom:4px; scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg, #000 88%, transparent); mask-image:linear-gradient(90deg, #000 88%, transparent); }
+  #categoryFilters::-webkit-scrollbar{ display:none; }
+  #categoryFilters .filter-pill{ flex-shrink:0; }
+}

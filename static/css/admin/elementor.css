@@ -309,3 +309,25 @@ body.dark .try-msg.is-error{ background:rgba(217,45,32,.14); color:#ff8b7d; }
 .try-acts .try-dl svg{ width:14px; height:14px; }
 .try-acts .try-dl:hover{ border-color:var(--blue-600); color:var(--blue-700); background:var(--blue-50); }
 body.dark .try-grip{ background:rgba(20,22,42,.85); }
+
+/* =========================================================
+   CELULAR (≤620px)
+   - Pestañas en dos filas parejas: Index · Navbar · Footer arriba,
+     Ecommerce · Preguntas frecuentes abajo.
+   - Paneles a todo el ancho; botones de cada panel a lo ancho.
+   - Campos de 16px (iOS no hace zoom).
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .elementor-tabs{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; padding:0 0 18px; }
+  .elementor-tab{ grid-column:span 2; justify-content:center; min-width:0; padding-left:6px; padding-right:6px; white-space:nowrap; }
+  .elementor-tab[data-tab="faq"]{ order:9; grid-column:span 3; }
+  .elementor-tab[data-tab="ecommerce"]{ grid-column:span 3; }
+  .elementor-layout{ padding:0 0 24px; gap:16px; }
+  .elementor-panel .panel-head-actions{ flex-direction:column; align-items:stretch; gap:14px; }
+  .elementor-panel .panel-head-actions > .btn{ width:100%; justify-content:center; min-height:46px; }
+  .elementor-panel .panel-head-actions > .btn svg{ width:15px; height:15px; flex-shrink:0; }
+  .elementor-carousel-savebar{ flex-direction:column; align-items:stretch; gap:10px; }
+  .elementor-carousel-savebar .btn{ width:100%; justify-content:center; min-height:46px; }
+  .elementor-panel input, .elementor-panel textarea, .elementor-panel select{ font-size:16px; }
+}

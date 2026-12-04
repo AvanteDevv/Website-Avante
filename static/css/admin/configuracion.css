@@ -87,3 +87,13 @@
 .settings-status.error{ color:#c0392b; }
 /* ---------- Dropdown de "Elementos por página" (reutiliza .admin-role-select de base-de-datos.css) ---------- */
 #pageSizeSelect{ width:160px; }
+
+/* Celular (≤620px): selector y botón a todo el ancho */
+@media (max-width:620px){
+  .settings-form{ padding:18px; }
+  .settings-form .admin-role-select, .settings-form .admin-role-select-btn, #pageSizeSelect, #pageSizeBtn{ width:100% !important; max-width:none !important; }
+  .settings-row, .settings-field{ width:100%; flex:1 1 100%; }
+  .settings-actions{ flex-direction:column; align-items:stretch; gap:10px; }
+  .settings-actions .btn{ width:100%; justify-content:center; min-height:46px; }
+  .settings-status{ text-align:center; }
+}

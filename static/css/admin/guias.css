@@ -177,3 +177,15 @@ body.dark .gd-icon-btn.danger:hover{ background:rgba(226,85,74,.14); }
   .gd-role, .gd-card{ animation:none; }
   .gd-thumb.is-loading .gd-thumb-ph{ animation:none; }
 }
+
+/* Celular (≤620px): "Subir guía" más compacto, en un renglón */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .gd-add{
+    display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; align-items:center;
+    column-gap:14px; row-gap:2px; min-height:0; padding:16px; text-align:left; justify-content:stretch;
+  }
+  .gd-add-ico{ grid-row:1 / 3; }
+  .gd-add strong{ align-self:end; }
+  .gd-add small{ max-width:none; align-self:start; }
+}

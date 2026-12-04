@@ -34,3 +34,20 @@
   padding:60px 20px; color:var(--grey); font-size:13px; text-align:center;
 }
 .auto-empty svg{ width:34px; height:34px; color:var(--blue-300); }
+
+#autoGenerateBtn svg{ width:16px; height:16px; flex-shrink:0; }
+
+/* =========================================================
+   CELULAR (≤620px): paneles a todo el ancho, red social en dos
+   mitades y campos de 16px (iOS no hace zoom)
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .auto-layout{ padding:0; gap:16px; }
+  .auto-form-body{ padding:16px 18px 20px; }
+  .auto-layout .filter-pills{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+  .auto-layout .filter-pills .filter-pill{ justify-content:center; text-align:center; min-height:42px; }
+  .auto-form-body input, .auto-form-body textarea, .auto-form-body select{ font-size:16px; }
+  #autoGenerateBtn{ width:100%; justify-content:center; min-height:46px; }
+  .auto-empty{ padding:44px 20px; }
+}

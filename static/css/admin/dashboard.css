@@ -353,3 +353,11 @@ body.dark .db-page .av-date .cb-datepicker-day.is-selected{ color:#fff; }
   .db-tabs button{ min-height:42px; }
   .db-kpis{ gap:12px; margin-bottom:22px; }
 }
+
+/* Celular (≤620px): periodo en filas parejas (4 arriba y 3 abajo),
+   como los filtros de Citas, Ventas y Corte de caja */
+@media (max-width:620px){
+  .db-period .db-seg{ display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:4px; border-radius:20px; }
+  .db-period .db-seg > button{ grid-column:span 3; min-width:0; padding-left:4px; padding-right:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+  .db-period .db-seg > button:nth-of-type(n+5){ grid-column:span 4; }
+}

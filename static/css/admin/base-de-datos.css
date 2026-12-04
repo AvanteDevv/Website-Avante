@@ -461,7 +461,9 @@ body.dark .suc-badge.is-empalme{ background:rgba(15,111,168,.28); color:#8fd0ff;
   .cuenta-header{ margin-bottom:24px; }
   .admin-header-row{ gap:18px; }
   .admin-header-row > .btn, .admin-header-row > a.btn{ width:100%; justify-content:center; min-height:46px; }
-  .admin-header-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+  .admin-header-actions{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; width:100%; }
+  .admin-header-actions .btn{ min-width:0; white-space:normal; text-align:center; line-height:1.25; }
+  .admin-header-actions > :only-child, .admin-header-actions > :last-child:nth-child(odd){ grid-column:1 / -1; }
   .admin-header-actions .btn{ justify-content:center; min-height:46px; padding-left:10px; padding-right:10px; }
 
   /* Círculos de totales: tres por fila, centrados */
@@ -548,4 +550,15 @@ body.dark .suc-badge.is-empalme{ background:rgba(15,111,168,.28); color:#8fd0ff;
   .vac-table td.v-fecha::before{ content:'Creada: '; font-weight:600; }
   .vac-table td.v-pub{ grid-area:pub; justify-self:end; }
   .vac-table td.v-act{ grid-area:act; justify-self:end; align-self:start; }
+}
+
+/* Celular: con 4 indicadores van los 4 en una fila (sin uno solo abajo) */
+@media (max-width:620px){
+  .admin-stats:has(> .stat-card-wrap:nth-child(4):last-child){ grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 8px; }
+  .admin-stats:has(> .stat-card-wrap:nth-child(4):last-child) .stat-card-wrap{ max-width:84px; }
+  .admin-stats:has(> .stat-card-wrap:nth-child(4):last-child) .admin-stat-card .label{ font-size:8.5px; max-width:66px; }
+  /* Con 5: tres arriba y dos centrados abajo */
+  .admin-stats:has(> .stat-card-wrap:nth-child(5):last-child){ grid-template-columns:repeat(6, minmax(0,1fr)); }
+  .admin-stats:has(> .stat-card-wrap:nth-child(5):last-child) > .stat-card-wrap{ grid-column:span 2; }
+  .admin-stats:has(> .stat-card-wrap:nth-child(5):last-child) > .stat-card-wrap:nth-child(4){ grid-column:2 / span 2; }
 }

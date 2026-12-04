@@ -177,3 +177,34 @@ body.dark .bit-details dl{ background:rgba(255,255,255,.04); }
   .bit-toolbar{ padding:14px; }
   .bit-toolbar .search-box{ max-width:none; }
 }
+
+/* =========================================================
+   CELULAR (≤620px): filtros sin opciones sueltas, indicadores
+   legibles (3 arriba y 2 abajo) y búsqueda de 16px
+   ========================================================= */
+@media (max-width:620px){
+  html, body.cuenta-body{ overflow-x:clip; }
+  .bit-stats{ gap:14px 10px; }
+  .bit-stats .stat-card-wrap{ width:100%; max-width:96px; min-width:0; }
+  .bit-stats .admin-stat-card .num{ font-size:19px; }
+  .bit-stats .admin-stat-card .label{ font-size:9px; }
+  /* Periodo: 3 arriba y 2 abajo */
+  #bitPeriod{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; width:100%; }
+  #bitPeriod .filter-pill{ grid-column:span 2; }
+  #bitPeriod .filter-pill:nth-child(n+4){ grid-column:span 3; }
+  /* Roles: 4 en una fila */
+  #bitRoles{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; width:100%; }
+  /* Tipo de actividad: 2 filas de 3 */
+  #bitKinds{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; width:100%; }
+  #bitPeriod .filter-pill, #bitRoles .filter-pill, #bitKinds .filter-pill{
+    min-width:0; justify-content:center; text-align:center; padding-left:4px; padding-right:4px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .bit-range{ flex-wrap:wrap; }
+  .bit-range input{ font-size:16px; }
+  #bitSearch{ font-size:16px; }
+  /* Personas: se deslizan de lado, con desvanecido a la derecha */
+  .bit-people-list{ scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg, #000 85%, transparent); mask-image:linear-gradient(90deg, #000 85%, transparent); }
+  .bit-people-list::-webkit-scrollbar{ display:none; }
+  .bit-person{ min-width:200px; }
+}
