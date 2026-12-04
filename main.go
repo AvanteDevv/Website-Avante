@@ -1065,6 +1065,7 @@ func main() {
 		apiAdmin.GET("/dashboard/eventos", onlyAdmin, handlers.DashboardEventos)
 		apiAdmin.GET("/bitacora", onlyAdmin, adminHandlers.ListBitacora)
 		apiAdmin.GET("/bitacora/personas", onlyAdmin, adminHandlers.BitacoraPeople)
+		apiAdmin.GET("/bitacora/eventos", onlyAdmin, handlers.BitacoraEventos) // tiempo real (SSE)
 
 		// Guías por rol (handlers/guias.go)
 		apiAdmin.GET("/guias", onlyAdmin, handlers.GuiasList)

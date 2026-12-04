@@ -6,15 +6,18 @@
      · Derecha: la actividad, del más reciente al más viejo,
        agrupada por día. Clic en un renglón = detalles técnicos
        (página, IP, dispositivo, datos enviados).
-     · "En vivo": cada 8 s trae lo nuevo sin recargar (solo si el
-       periodo incluye hoy).
+     · Tiempo real: escucha GET /api/admin/bitacora/eventos (SSE) y
+       trae lo nuevo en cuanto se guarda (si el periodo incluye hoy).
+       Sin internet sale un aviso; al volver se pone al día solo.
    Datos: GET /api/admin/bitacora y /api/admin/bitacora/personas.
    ========================================================= */
 (function () {
   var page = document.getElementById('bitPage');
   if (!page) return;
 
-  var POLL_MS = 8000;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mqPhone = window.matchMedia('(max-width: 620px)');
+  var PEOPLE_COLLAPSED = 4; // en celular: "Todo el equipo" + 3 personas, y "Ver todo el equipo"
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   var DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   var ROLE_LABELS = { receptionist: 'Recepción', optometrist: 'Optometría', employee: 'Empleado', inventario: 'Inventario', blogger: 'Blog', laboratorio: 'Laboratorio' };
@@ -55,22 +58,23 @@
   };
 
   /* ---------- elementos ---------- */
-  var liveBtn = document.getElementById('bitLive');
-  var liveLabel = document.getElementById('bitLiveLabel');
-  var periodPills = document.querySelectorAll('#bitPeriod .filter-pill');
+  var offlineEl = document.getElementById('bitOffline');
+  var peopleMore = document.getElementById('bitPeopleMore');
+  var peopleMoreLabel = document.getElementById('bitPeopleMoreLabel');
   var rangeWrap = document.getElementById('bitRange');
   var fromInput = document.getElementById('bitFrom');
   var toInput = document.getElementById('bitTo');
   var rangeApply = document.getElementById('bitRangeApply');
   var peopleEl = document.getElementById('bitPeople');
   var peopleSub = document.getElementById('bitPeopleSub');
-  var kindPills = document.querySelectorAll('#bitKinds .filter-pill');
   var searchEl = document.getElementById('bitSearch');
   var timelineEl = document.getElementById('bitTimeline');
   var emptyEl = document.getElementById('bitEmpty');
   var moreBtn = document.getElementById('bitMore');
   var feedTitle = document.getElementById('bitFeedTitle');
   var feedSub = document.getElementById('bitFeedSub');
+  // En celular el texto largo de ayuda no cabe: uno corto.
+  if (mqPhone.matches) searchEl.placeholder = 'Buscar cliente, acción o página…';
 
   /* ---------- estado ---------- */
   var params = new URLSearchParams(location.search);
@@ -84,7 +88,7 @@
     items: [],
     hasMore: false,
     loading: false,
-    live: true,
+    peopleOpen: false,
     people: [],
     error: '',
     openIds: {},
@@ -137,6 +141,43 @@
     return b + (os ? ' en ' + os : '');
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function pop(n) { if (reduce || !n) return; n.classList.remove('is-pop'); void n.offsetWidth; n.classList.add('is-pop'); }
+
+  /* Segmento con pastilla deslizante (periodo, rol y tipo). `attr` es el
+     data-* de cada botón; onChange(valor) al elegir otro. */
+  function seg(box, attr, onChange) {
+    var g = box.querySelector('.bit-seg-glow');
+    function move(instant) {
+      var on = box.querySelector('button.is-on');
+      if (!on || !on.offsetWidth) return;
+      if (instant) g.style.transition = 'none';
+      g.style.width = on.offsetWidth + 'px'; g.style.height = on.offsetHeight + 'px';
+      g.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+      g.style.opacity = '1';
+      if (instant) { void g.offsetWidth; g.style.transition = ''; }
+    }
+    function set(v, instant) {
+      box.querySelectorAll('button').forEach(function (b) {
+        var on = (b.getAttribute('data-' + attr) || '') === v;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      move(instant);
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || !box.contains(b)) return;
+      var v = b.getAttribute('data-' + attr) || '';
+      if (b.classList.contains('is-on') && v !== 'rango') return;
+      set(v);
+      pop(b);
+      onChange(v);
+    });
+    window.addEventListener('resize', function () { move(true); });
+    if (window.ResizeObserver) new ResizeObserver(function () { move(true); }).observe(box);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { move(true); });
+    return { set: set, move: move };
+  }
 
   function api(url) {
     return fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
@@ -205,6 +246,7 @@
 
     if (!state.people.length) {
       peopleEl.appendChild(el('p', 'bit-people-empty', 'Todavía no hay cuentas de este rol. Créalas en Base de datos.'));
+      syncPeopleMore();
       return;
     }
 
@@ -234,7 +276,29 @@
       b.addEventListener('click', function () { setPersona(p.key); });
       peopleEl.appendChild(b);
     });
+    syncPeopleMore();
   }
+
+  // Celular: la lista del equipo va hacia abajo (sin cortar a nadie) y
+  // muestra solo a los primeros; "Ver todo el equipo" la abre completa.
+  function syncPeopleMore() {
+    var total = state.people.length + 1;
+    var extra = total - PEOPLE_COLLAPSED;
+    peopleEl.classList.toggle('is-collapsed', !state.peopleOpen && extra > 0);
+    peopleMore.hidden = extra <= 0;
+    peopleMore.setAttribute('aria-expanded', state.peopleOpen ? 'true' : 'false');
+    peopleMore.classList.toggle('is-open', state.peopleOpen);
+    peopleMoreLabel.textContent = state.peopleOpen ? 'Ver menos' : 'Ver todo el equipo (' + state.people.length + ')';
+  }
+  peopleMore.addEventListener('click', function () {
+    state.peopleOpen = !state.peopleOpen;
+    syncPeopleMore();
+    pop(peopleMore);
+    if (!state.peopleOpen && mqPhone.matches) {
+      var head = peopleEl.closest('.bit-people');
+      if (head && head.getBoundingClientRect().top < 0) head.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
 
   function renderStats(t) {
     t = t || {};
@@ -397,6 +461,7 @@
       if (seq !== state.reqSeq) return;
       state.loading = false;
       renderFeed();
+      if (pendingSync) poll(); // llegó algo nuevo mientras cargaba
     });
   }
 
@@ -424,20 +489,17 @@
     updateFeedTitle();
     loadPeople();
     loadFeed();
-    updateLiveUI();
   }
 
-  /* ---------- en vivo ---------- */
-  var pollTimer = null;
-  function updateLiveUI() {
-    var active = state.live && periodIncludesNow();
-    liveBtn.classList.toggle('is-on', active);
-    liveBtn.setAttribute('aria-pressed', state.live ? 'true' : 'false');
-    liveLabel.textContent = !state.live ? 'En vivo: apagado' : periodIncludesNow() ? 'En vivo' : 'En vivo (solo con hoy)';
-  }
-
+  /* ---------- tiempo real ---------- */
+  // Trae solo lo nuevo (después del registro más reciente) y actualiza
+  // números y personas. Lo dispara el aviso del servidor (SSE).
+  var lastSync = Date.now(), pendingSync = false;
   function poll() {
-    if (!state.live || !periodIncludesNow() || document.hidden || state.loading) return;
+    if (!periodIncludesNow() || !navigator.onLine) return;
+    if (document.hidden || state.loading) { pendingSync = true; return; }
+    pendingSync = false;
+    lastSync = Date.now();
     var seq = state.reqSeq;
     var maxId = state.items.length ? state.items[0].id : 0;
     api(feedQuery({ despues_id: maxId })).then(function (data) {
@@ -451,14 +513,33 @@
     }).catch(function () { /* se reintenta en la siguiente vuelta */ });
     loadPeople();
   }
-  pollTimer = setInterval(poll, POLL_MS);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
 
-  liveBtn.addEventListener('click', function () {
-    state.live = !state.live;
-    updateLiveUI();
-    if (state.live) poll();
+  var es = null;
+  function connect() {
+    if (!window.EventSource || es) return;
+    es = new EventSource('/api/admin/bitacora/eventos');
+    es.addEventListener('bitacora', poll);
+    // Al (re)conectar se pone al día por si algo llegó mientras no había conexión.
+    es.addEventListener('hola', function () { if (Date.now() - lastSync > 3000) poll(); });
+    es.onerror = function () {
+      if (es && es.readyState === 2) { es = null; setTimeout(connect, 5000); }
+    };
+  }
+  function syncOnline() {
+    var off = !navigator.onLine;
+    if (offlineEl.hidden !== !off) { offlineEl.hidden = !off; if (off) pop(offlineEl); }
+  }
+  window.addEventListener('offline', syncOnline);
+  window.addEventListener('online', function () { syncOnline(); if (!es) connect(); poll(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && (pendingSync || Date.now() - lastSync > 20000)) poll();
   });
+  // Respaldo: si la conexión en tiempo real no está abierta, revisa cada minuto.
+  setInterval(function () {
+    if (!document.hidden && navigator.onLine && Date.now() - lastSync > 60000 && (!es || es.readyState !== 1)) poll();
+  }, 15000);
+  syncOnline();
+  connect();
 
   /* ---------- filtros ---------- */
   function setPersona(key) {
@@ -471,27 +552,24 @@
     loadFeed();
   }
 
-  periodPills.forEach(function (pill) {
-    pill.addEventListener('click', function () {
-      periodPills.forEach(function (p) { p.classList.toggle('active', p === pill); });
-      state.period = pill.dataset.period;
-      rangeWrap.hidden = state.period !== 'rango';
-      if (state.period === 'rango') {
-        if (!fromInput.value) fromInput.value = isoDate(addDays(new Date(), -6));
-        if (!toInput.value) toInput.value = isoDate(new Date());
-      }
-      reloadAll();
-    });
+  var periodSeg = seg(document.getElementById('bitPeriod'), 'period', function (v) {
+    var wasRange = state.period === 'rango';
+    state.period = v;
+    rangeWrap.hidden = v !== 'rango';
+    if (v === 'rango') {
+      if (!fromInput.value) fromInput.value = isoDate(addDays(new Date(), -6));
+      if (!toInput.value) toInput.value = isoDate(new Date());
+      pop(rangeWrap);
+      if (wasRange) return;
+    }
+    reloadAll();
   });
   rangeApply.addEventListener('click', reloadAll);
   toInput.max = fromInput.max = isoDate(new Date());
 
-  kindPills.forEach(function (pill) {
-    pill.addEventListener('click', function () {
-      kindPills.forEach(function (p) { p.classList.toggle('active', p === pill); });
-      state.kind = pill.dataset.kind;
-      loadFeed();
-    });
+  var kindSeg = seg(document.getElementById('bitKinds'), 'kind', function (v) {
+    state.kind = v;
+    loadFeed();
   });
 
   var searchTimer = null;
@@ -506,23 +584,23 @@
   });
 
   /* ---------- rol: Todos / Recepción / Optometría ---------- */
-  var rolePills = document.querySelectorAll('#bitRoles .filter-pill');
-  rolePills.forEach(function (pill) {
-    pill.classList.toggle('active', (pill.dataset.role || '') === state.role);
-    pill.addEventListener('click', function () {
-      rolePills.forEach(function (p) { p.classList.toggle('active', p === pill); });
-      state.role = pill.dataset.role || '';
-      state.persona = '';
-      var url = new URLSearchParams(location.search);
-      url.delete('persona');
-      if (state.role) url.set('rol', state.role); else url.delete('rol');
-      try { history.replaceState(null, '', location.pathname + (url.toString() ? '?' + url.toString() : '')); } catch (e) { /* no importa */ }
-      updateFeedTitle();
-      loadPeople();
-      loadFeed();
-    });
+  var roleSeg = seg(document.getElementById('bitRoles'), 'role', function (v) {
+    state.role = v;
+    state.persona = '';
+    state.peopleOpen = false;
+    var url = new URLSearchParams(location.search);
+    url.delete('persona');
+    if (state.role) url.set('rol', state.role); else url.delete('rol');
+    try { history.replaceState(null, '', location.pathname + (url.toString() ? '?' + url.toString() : '')); } catch (e) { /* no importa */ }
+    updateFeedTitle();
+    loadPeople();
+    loadFeed();
   });
 
   /* ---------- arranque ---------- */
+  periodSeg.set(state.period, true);
+  kindSeg.set(state.kind, true);
+  roleSeg.set(state.role, true);
+  requestAnimationFrame(function () { periodSeg.move(true); kindSeg.move(true); roleSeg.move(true); });
   reloadAll();
 })();

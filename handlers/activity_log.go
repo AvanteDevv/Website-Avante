@@ -81,7 +81,10 @@ func saveActivity(list ...models.ActivityEntry) {
 	go func() {
 		if err := models.InsertActivities(list); err != nil {
 			log.Printf("bitacora: no se pudo guardar (%d registros): %v", len(list), err)
+			return
 		}
+		BroadcastBitacoraChanged() // la Bitácora del admin se actualiza sola
+
 	}()
 }
 

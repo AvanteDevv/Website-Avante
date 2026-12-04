@@ -155,3 +155,17 @@ func BroadcastLabChanged() { labEvents.broadcast(600 * time.Millisecond) }
 
 // LabEventos — GET /api/laboratorio/eventos (text/event-stream)
 func LabEventos(c *gin.Context) { labEvents.serve(c) }
+
+/* ---------- Bitácora ---------- */
+
+// BITÁCORA EN TIEMPO REAL: /admin/bitacora escucha
+// GET /api/admin/bitacora/eventos y trae lo nuevo en cuanto se guarda
+// un registro (clics, páginas, acciones…). Los avisos se juntan cada
+// 1.2 s para que una ráfaga de clics no dispare muchas consultas.
+var bitEvents = &pushBroker{subs: map[chan struct{}]bool{}, event: "bitacora"}
+
+// BroadcastBitacoraChanged avisa (agrupado) a las Bitácoras abiertas.
+func BroadcastBitacoraChanged() { bitEvents.broadcast(1200 * time.Millisecond) }
+
+// BitacoraEventos — GET /api/admin/bitacora/eventos (text/event-stream)
+func BitacoraEventos(c *gin.Context) { bitEvents.serve(c) }

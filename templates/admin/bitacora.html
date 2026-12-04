@@ -26,20 +26,23 @@
         <h1>Bitácora</h1>
         <p>Todo lo que hacen recepción, optometría y empleados en el panel: qué páginas abren, a qué le dan clic, qué buscan y qué crean, cambian o eliminan.</p>
       </div>
-      <button type="button" class="bit-live is-on" id="bitLive" aria-pressed="true" title="Mostrar lo nuevo sin recargar">
-        <span class="bit-live-dot"></span>
-        <span id="bitLiveLabel">En vivo</span>
-      </button>
+    </div>
+
+    <!-- Sin internet (la bitácora se actualiza sola en tiempo real; esto sale mientras no hay conexión) -->
+    <div class="bit-offline" id="bitOffline" role="status" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10 4.3A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 3.2-2M15.4 10.5A10 10 0 0 1 19 12.5M8.5 16.3a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="m2 2 20 20"/></svg>
+      <span><b>No hay conexión a internet.</b> La actividad nueva aparecerá sola cuando vuelva.</span>
     </div>
 
     <!-- Periodo -->
     <div class="bit-period">
-      <div class="filter-pills" id="bitPeriod">
-        <button type="button" class="filter-pill active" data-period="hoy">Hoy</button>
-        <button type="button" class="filter-pill" data-period="ayer">Ayer</button>
-        <button type="button" class="filter-pill" data-period="7">Últimos 7 días</button>
-        <button type="button" class="filter-pill" data-period="30">Últimos 30 días</button>
-        <button type="button" class="filter-pill" data-period="rango">Elegir fechas</button>
+      <div class="bit-seg bit-seg--period" id="bitPeriod" role="tablist">
+        <span class="bit-seg-glow" aria-hidden="true"></span>
+        <button type="button" class="is-on" data-period="hoy">Hoy</button>
+        <button type="button" data-period="ayer">Ayer</button>
+        <button type="button" data-period="7">Últimos 7 días</button>
+        <button type="button" data-period="30">Últimos 30 días</button>
+        <button type="button" data-period="rango">Elegir fechas</button>
       </div>
       <div class="bit-range" id="bitRange" hidden>
         <label>Desde <input type="date" id="bitFrom"></label>
@@ -65,14 +68,19 @@
             <h2>Equipo</h2>
             <p id="bitPeopleSub">Cargando…</p>
           </div>
-          <div class="filter-pills bit-roles" id="bitRoles">
-            <button type="button" class="filter-pill active" data-role="">Todos</button>
-            <button type="button" class="filter-pill" data-role="receptionist">Recepción</button>
-            <button type="button" class="filter-pill" data-role="optometrist">Optometría</button>
-            <button type="button" class="filter-pill" data-role="employee">Empleados</button>
+          <div class="bit-seg bit-roles" id="bitRoles" role="tablist">
+            <span class="bit-seg-glow" aria-hidden="true"></span>
+            <button type="button" class="is-on" data-role="">Todos</button>
+            <button type="button" data-role="receptionist">Recepción</button>
+            <button type="button" data-role="optometrist">Optometría</button>
+            <button type="button" data-role="employee">Empleados</button>
           </div>
         </div>
         <div class="bit-people-list" id="bitPeople" role="list"></div>
+        <button type="button" class="bit-people-more" id="bitPeopleMore" hidden aria-expanded="false">
+          <span id="bitPeopleMoreLabel">Ver todo el equipo</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
       </aside>
 
       <!-- Actividad -->
@@ -84,13 +92,14 @@
           </div>
         </div>
         <div class="panel-toolbar bit-toolbar">
-          <div class="filter-pills" id="bitKinds">
-            <button type="button" class="filter-pill active" data-kind="">Todo</button>
-            <button type="button" class="filter-pill" data-kind="accion">Acciones</button>
-            <button type="button" class="filter-pill" data-kind="clic">Clics</button>
-            <button type="button" class="filter-pill" data-kind="vista">Páginas</button>
-            <button type="button" class="filter-pill" data-kind="busqueda">Búsquedas</button>
-            <button type="button" class="filter-pill" data-kind="sesion">Sesión</button>
+          <div class="bit-seg" id="bitKinds" role="tablist">
+            <span class="bit-seg-glow" aria-hidden="true"></span>
+            <button type="button" class="is-on" data-kind="">Todo</button>
+            <button type="button" data-kind="accion">Acciones</button>
+            <button type="button" data-kind="clic">Clics</button>
+            <button type="button" data-kind="vista">Páginas</button>
+            <button type="button" data-kind="busqueda">Búsquedas</button>
+            <button type="button" data-kind="sesion">Sesión</button>
           </div>
           <div class="search-box">
             <div class="search-box-glow"></div>
