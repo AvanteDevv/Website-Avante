@@ -1,8 +1,59 @@
 {{define "sidebar"}}
+{{/* Marca del sidebar. Los estilos van aquí mismo para que se vean
+   igual en todas las páginas, sin importar qué CSS cargue cada una
+   (o si el navegador tiene en caché un sidebar.css viejo). */}}
+<style>
+.cuenta-sidebar a.cuenta-brand{
+  display:flex !important; flex-direction:row !important; align-items:center; gap:12px;
+  padding:4px 6px 16px; margin:0 0 14px;
+  border-bottom:1px solid var(--line);
+  color:var(--ink); text-decoration:none;
+  flex-shrink:0; overflow:hidden; white-space:nowrap;
+  transition:gap .3s var(--ease, ease), padding .3s var(--ease, ease);
+}
+.cuenta-sidebar .cuenta-brand-logo{
+  width:36px; height:36px; object-fit:contain; flex-shrink:0; display:block; margin:0;
+  transition:transform .3s cubic-bezier(.22,1.4,.36,1);
+}
+.cuenta-sidebar a.cuenta-brand:hover .cuenta-brand-logo{ transform:rotate(-6deg) scale(1.06); }
+.cuenta-sidebar a.cuenta-brand:active .cuenta-brand-logo{ transform:scale(.94); }
+.cuenta-sidebar .cuenta-brand-text{
+  display:block; font-family:inherit; font-size:17px; font-weight:800; letter-spacing:-.01em; line-height:1.1;
+  color:var(--ink); white-space:nowrap; overflow:hidden;
+  max-width:170px; opacity:1;
+  transition:max-width .3s var(--ease, ease), opacity .2s var(--ease, ease), color .2s var(--ease, ease);
+}
+.cuenta-sidebar a.cuenta-brand:hover .cuenta-brand-text{ color:var(--blue-600); }
+.cuenta-sidebar.shrink a.cuenta-brand{ gap:0; padding-left:0; padding-right:0; justify-content:center; }
+.cuenta-sidebar.shrink .cuenta-brand-text{ max-width:0; opacity:0; }
+@media (max-width:900px), (pointer:coarse) and (max-height:520px){
+  /* Menú del celular: marca completa aunque en compu esté retraído */
+  .cuenta-sidebar.shrink a.cuenta-brand{ gap:12px; padding:4px 2px 16px; justify-content:flex-start; }
+  .cuenta-sidebar.shrink .cuenta-brand-text{ max-width:170px; opacity:1; }
+}
+</style>
+{{/* Celular (≤900px): botón de menú arriba a la izquierda + el mismo
+     sidebar como panel que se desliza desde la izquierda (igual que
+     en el panel del equipo). En
+     computadora estos elementos no se ven. */}}
+<button type="button" class="mnav-toggle" id="mnavToggle" aria-label="Abrir menú" aria-controls="cuentaSidebar" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+</button>
+<div class="mnav-backdrop" id="mnavBackdrop"></div>
 <aside class="cuenta-sidebar" id="cuentaSidebar">
+  <div class="mnav-head">
+    <button type="button" class="mnav-close" id="mnavClose" aria-label="Cerrar menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
   <button type="button" class="cuenta-sidebar-toggle" id="sidebarToggle" aria-label="Colapsar menú" title="Colapsar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
   </button>
+
+  <a href="/" class="cuenta-brand" aria-label="Avante Optics — ir al inicio" title="Ir al inicio">
+    <img src="/static/images/avante-logo.png" alt="" class="cuenta-brand-logo" width="36" height="36">
+    <span class="cuenta-brand-text">Avante Optics</span>
+  </a>
 
   <div class="cuenta-themeContainer">
     <label class="cuenta-themeLabel" id="cuentaThemeLabel">
@@ -20,9 +71,10 @@
 
   <nav class="cuenta-nav-group">
     <span class="cuenta-nav-blob" aria-hidden="true"></span>
+    <a href="/dashboard" class="cuenta-nav-link{{if eq .ActivePage "dashboard"}} active{{end}}"><i data-feather="grid"></i><span>Resumen</span><span class="cuenta-nav-tooltip">Resumen</span></a>
     <a href="/mi-perfil" class="cuenta-nav-link{{if eq .ActivePage "mi-perfil"}} active{{end}}"><i data-feather="user"></i><span>Mi perfil</span><span class="cuenta-nav-tooltip">Mi perfil</span></a>
-    <a href="/mis-pedidos" class="cuenta-nav-link{{if eq .ActivePage "mis-pedidos"}} active{{end}}"><i data-feather="shopping-bag"></i><span>Mis pedidos</span><span class="cuenta-nav-tooltip">Mis pedidos</span></a>
     <a href="/mis-citas" class="cuenta-nav-link{{if eq .ActivePage "mis-citas"}} active{{end}}"><i data-feather="calendar"></i><span>Mis citas</span><span class="cuenta-nav-tooltip">Mis citas</span></a>
+    <a href="/mis-pedidos" class="cuenta-nav-link{{if eq .ActivePage "mis-pedidos"}} active{{end}}"><i data-feather="shopping-bag"></i><span>Mis pedidos</span><span class="cuenta-nav-tooltip">Mis pedidos</span></a>
     <a href="/mis-favoritos" class="cuenta-nav-link{{if eq .ActivePage "mis-favoritos"}} active{{end}}"><i data-feather="heart"></i><span>Favoritos</span><span class="cuenta-nav-tooltip">Favoritos</span></a>
     <a href="/configuracion" class="cuenta-nav-link{{if eq .ActivePage "configuracion"}} active{{end}}"><i data-feather="settings"></i><span>Configuración</span><span class="cuenta-nav-tooltip">Configuración</span></a>
   </nav>
@@ -31,7 +83,7 @@
 
   <nav class="cuenta-nav-group cuenta-nav-group--plain">
     <a href="/" class="cuenta-nav-link"><i data-feather="home"></i><span>Volver al sitio</span><span class="cuenta-nav-tooltip">Volver al sitio</span></a>
-    <a href="#" class="cuenta-nav-link logout"><i data-feather="log-out"></i><span>Cerrar sesión</span><span class="cuenta-nav-tooltip">Cerrar sesión</span></a>
+    <a href="/logout" class="cuenta-nav-link logout"><i data-feather="log-out"></i><span>Cerrar sesión</span><span class="cuenta-nav-tooltip">Cerrar sesión</span></a>
   </nav>
 </aside>
 {{end}}

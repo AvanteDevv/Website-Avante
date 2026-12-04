@@ -54,6 +54,9 @@ function renderSteps(order){
     return `<span class="estado-badge" style="--badge-color:#767b8a">${order.status}</span>`;
   }
 
+  // En celular las etiquetas de cada paso no caben: se ve la línea de
+  // puntos y debajo "Paso 3 de 6 · En proceso".
+  const idx = sorted.findIndex(s => s.key === current.key) + 1;
   return `
     <div class="order-steps">
       ${sorted.map(s => {
@@ -63,6 +66,7 @@ function renderSteps(order){
         return `<div class="order-step ${cls}"><span class="dot" style="${cls ? `background:${s.color};box-shadow:0 0 0 2px ${s.color}` : ''}"></span><span class="lbl">${s.label}</span></div>`;
       }).join('')}
     </div>
+    <div class="order-step-now"><span class="dot" style="background:${current.color}"></span>Paso ${idx} de ${sorted.length} · <b style="color:${current.color}">${current.label}</b></div>
   `;
 }
 

@@ -77,8 +77,14 @@ function renderCitas(){
   listEl.innerHTML = appointments.map(cita => {
     const dateObj = parseApptDate(cita);
     const statusLabel = { pendiente: 'Pendiente', verificada: 'Confirmada', cancelada: 'Cancelada', asistio: 'Asistió', no_asistio: 'No asistió' }[cita.status] || cita.status;
+    // Acciones en el menú de 3 puntos (igual que en el resto del panel)
     const cancelBtn = isCancelable(cita, dateObj)
-      ? `<button type="button" class="btn small danger" data-cancel-id="${cita.id}">Cancelar</button>`
+      ? `<div class="appt-menu">
+          <button type="button" class="appt-menu-btn" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+          <div class="appt-menu-list">
+            <button type="button" class="appt-menu-item danger" data-cancel-id="${cita.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg> Cancelar cita</button>
+          </div>
+        </div>`
       : '';
 
     return `
@@ -100,11 +106,30 @@ function renderCitas(){
   }).join('');
 
   listEl.querySelectorAll('[data-cancel-id]').forEach(btn => {
-    btn.addEventListener('click', () => openCancelModal(btn.getAttribute('data-cancel-id')));
+    btn.addEventListener('click', () => { closeApptMenus(); openCancelModal(btn.getAttribute('data-cancel-id')); });
+  });
+  listEl.querySelectorAll('.appt-menu-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = btn.parentNode, open = !menu.classList.contains('is-open');
+      closeApptMenus(menu);
+      menu.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
   });
 
   if(window.feather) feather.replace();
 }
+
+function closeApptMenus(except){
+  document.querySelectorAll('.appt-menu.is-open').forEach(m => {
+    if(m === except) return;
+    m.classList.remove('is-open');
+    m.querySelector('.appt-menu-btn').setAttribute('aria-expanded', 'false');
+  });
+}
+document.addEventListener('click', (e) => { if(!e.target.closest('.appt-menu')) closeApptMenus(); });
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeApptMenus(); });
 
 /* ---------- carga inicial ---------- */
 function loadMyAppointments(){
@@ -365,6 +390,11 @@ function closeAgendarWidget(){
 }
 
 if(openAgendarBtn) openAgendarBtn.addEventListener('click', openAgendarWidget);
+// Desde el Resumen ("Agendar cita" → /mis-citas#agendar) se abre directo.
+if(location.hash === '#agendar'){
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  setTimeout(openAgendarWidget, 250);
+}
 document.querySelectorAll('[data-action="open-agendar"]').forEach(btn => {
   btn.addEventListener('click', openAgendarWidget);
 });
