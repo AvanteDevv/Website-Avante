@@ -93,13 +93,30 @@
       if (now - t0 < ms) requestAnimationFrame(step); else syncFade();
     })(t0);
   }
+  // Grupos por área (Recepción, Inventario…): acordeón, uno abierto a la
+  // vez. Al cargar ya viene abierto (sin animación) el de la página actual.
+  var subs = navGroup ? Array.prototype.slice.call(navGroup.querySelectorAll('.cuenta-nav-sub')) : [];
+  function setSub(sub, open) {
+    sub.classList.toggle('is-open', open);
+    var b = sub.querySelector('.cuenta-nav-parent');
+    if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  subs.forEach(function (sub) {
+    if (sub.querySelector('.cuenta-nav-child.active')) {
+      sub.classList.add('has-active', 'no-anim');
+      setSub(sub, true);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { sub.classList.remove('no-anim'); }); });
+    }
+  });
   if (navGroup) navGroup.addEventListener('click', function (e) {
     var btn = e.target.closest('.cuenta-nav-parent');
     if (!btn) return;
     var sub = btn.closest('.cuenta-nav-sub');
     var open = !sub.classList.contains('is-open');
-    sub.classList.toggle('is-open', open);
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && sub.classList.contains('cuenta-nav-area')) {
+      subs.forEach(function (x) { if (x !== sub && x.classList.contains('cuenta-nav-area')) setSub(x, false); });
+    }
+    setSub(sub, open);
     follow(380);
   });
 

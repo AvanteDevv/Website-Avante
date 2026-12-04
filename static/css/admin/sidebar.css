@@ -238,6 +238,18 @@ body .cuenta-shell{
 .cuenta-nav-children .cuenta-nav-child{ opacity:0; transform:translateY(-4px); transition:opacity .25s var(--ease), transform .25s var(--ease), color .2s var(--ease); }
 .cuenta-nav-sub.is-open .cuenta-nav-child{ opacity:1; transform:none; }
 .cuenta-nav-sub.is-open .cuenta-nav-child:nth-child(2){ transition-delay:.04s, .04s, 0s; }
+.cuenta-nav-sub.is-open .cuenta-nav-child:nth-child(3){ transition-delay:.08s, .08s, 0s; }
+.cuenta-nav-sub.is-open .cuenta-nav-child:nth-child(4){ transition-delay:.12s, .12s, 0s; }
+.cuenta-nav-sub.is-open .cuenta-nav-child:nth-child(5){ transition-delay:.16s, .16s, 0s; }
+/* Al cargar, el grupo de la página actual ya viene abierto (sin animar) */
+.cuenta-nav-sub.no-anim > .cuenta-nav-children,
+.cuenta-nav-sub.no-anim .cuenta-nav-child,
+.cuenta-nav-sub.no-anim .cuenta-nav-caret{ transition:none !important; }
+/* Grupo de la página actual cerrado: puntito junto a la flechita */
+.cuenta-nav-sub.has-active:not(.is-open) > .cuenta-nav-parent::after{
+  content:''; width:6px; height:6px; border-radius:50%; background:var(--blue-600); flex-shrink:0; order:1; margin-left:auto;
+}
+.cuenta-nav-sub.has-active:not(.is-open) > .cuenta-nav-parent .cuenta-nav-caret{ order:2; margin-left:8px; }
 
 /* Menú encogido: sin el botón padre, los dos enlaces como íconos */
 .cuenta-sidebar.shrink .cuenta-nav-parent{ display:none; }
@@ -247,6 +259,10 @@ body .cuenta-shell{
 .cuenta-sidebar.shrink .cuenta-nav-child{ opacity:1; transform:none; }
 .cuenta-sidebar.shrink .cuenta-nav-link.cuenta-nav-child{ padding:11px; }
 .cuenta-sidebar.shrink .cuenta-nav-link.cuenta-nav-child svg{ width:17px; height:17px; }
+/* Encogido: una rayita separa cada área */
+.cuenta-sidebar.shrink .cuenta-nav-area::before{
+  content:''; display:block; width:22px; height:2px; margin:8px auto 4px; border-radius:2px; background:var(--line);
+}
 
 @media (prefers-reduced-motion:reduce){
   .cuenta-nav-children, .cuenta-nav-children .cuenta-nav-child, .cuenta-nav-parent .cuenta-nav-caret{ transition:none; }
