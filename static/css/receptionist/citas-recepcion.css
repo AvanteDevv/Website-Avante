@@ -2048,3 +2048,64 @@ td > .cita-origen-badge, #calEventOrigen{ margin-right:6px; }
 @media (max-width:620px) and (prefers-reduced-motion:reduce){
   .cal-ag-list li, .cal-ag-head.is-pop, .cal-grid.cal-agenda-on .cal-day.is-pop{ animation:none; }
 }
+
+/* =========================================================
+   CELULAR (≤620px) — Citas de recepción igual que las del admin:
+   título y "Exportar PDF" a lo ancho, los 5 círculos en 3 + 2
+   (grandes), "Tipo de cita" con su texto abajo y, en el panel,
+   título + pantalla completa arriba y "+ Crear cita" a lo ancho.
+   (Solo en esta página: este CSS lo cargan otras vistas.)
+   ========================================================= */
+@media (max-width:620px){
+  .admin-main:has(#citasFiltro) .admin-header{ display:flex; flex-direction:column; align-items:stretch; gap:18px; margin:6px 0 24px; }
+  .admin-main:has(#citasFiltro) .admin-header .ce-export-btn{ width:100%; justify-content:center; min-height:46px; }
+
+  .admin-main:has(#citasFiltro) .admin-stats{
+    display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); justify-items:center; gap:14px 10px; margin-bottom:26px;
+  }
+  .admin-main:has(#citasFiltro) .admin-stats > .stat-card-wrap{ grid-column:span 2; width:100%; max-width:104px; }
+  .admin-main:has(#citasFiltro) .admin-stats > .stat-card-wrap:nth-child(4){ grid-column:2 / span 2; }
+  .admin-main:has(#citasFiltro) .admin-stat-card{ inset:2.5px; padding:8px; }
+  .admin-main:has(#citasFiltro) .admin-stat-card .num{ font-size:19px; }
+  .admin-main:has(#citasFiltro) .admin-stat-card .label{ font-size:9px; margin-top:4px; max-width:80px; letter-spacing:0; }
+  .admin-main:has(#citasFiltro) .admin-stats .stat-card-wrap.is-on .admin-stat-card{ inset:4px; }
+  .admin-main:has(#citasFiltro) .cf-tipos-head{ flex-direction:column; align-items:flex-start; gap:4px; margin:0 0 12px; }
+
+  .admin-main:has(#citasFiltro) .admin-panel-head--stacked{ gap:16px; padding:20px 18px 18px; }
+  .admin-main:has(#citasFiltro) .admin-panel-head-row:first-child{ flex-wrap:wrap; gap:12px; }
+  .admin-main:has(#citasFiltro) .admin-panel-head-row:first-child h2{ flex:1; min-width:0; }
+  .admin-main:has(#citasFiltro) .admin-panel-head-row:first-child .admin-panel-head-actions{ display:contents; }
+  .admin-main:has(#citasFiltro) .admin-panel-head-row:first-child #crearCitaBtn{ order:3; flex:1 0 100%; min-height:46px; justify-content:center; }
+}
+
+/* =========================================================
+   CELULAR (≤620px): lista de citas del día marcado en el
+   Calendario — igual que la vista Día: hora | barra de color del
+   estado | nombre (hasta 2 renglones) y debajo sus etiquetas. La
+   caja exterior ya no lleva borde ni relleno extra para que el
+   nombre tenga todo el ancho. (Igual en admin y en recepción.)
+   ========================================================= */
+@media (max-width:620px){
+  .cal-agenda{ margin-top:16px; padding:16px 2px 2px; border:none; border-top:1px solid var(--line); border-radius:0; background:transparent; }
+  .cal-ag-head{ padding:0 4px; }
+  .cal-ag-list{ gap:8px; }
+  .cal-ag-item{
+    grid-template-columns:auto 4px minmax(0,1fr) 16px; column-gap:12px;
+    padding:12px 12px 12px 14px; border-radius:14px; align-items:center;
+  }
+  .cal-ag-time{ display:flex; flex-direction:column; align-items:flex-end; min-width:40px; font-size:15px; line-height:1.05; }
+  .cal-ag-time small{ font-size:10px; font-weight:700; color:var(--muted, var(--grey)); text-transform:uppercase; letter-spacing:.04em; margin-top:2px; }
+  .cal-ag-bar{ width:4px; align-self:stretch; border-radius:4px; background:var(--line); }
+  .cal-ag-item.status-pendiente .cal-ag-bar{ background:#c9962c; }
+  .cal-ag-item.status-verificada .cal-ag-bar{ background:#1f9d55; }
+  .cal-ag-item.status-cancelada .cal-ag-bar{ background:#c0392b; }
+  .cal-ag-item.status-asistio .cal-ag-bar{ background:var(--blue-600, #041cff); }
+  .cal-ag-item.status-no_asistio .cal-ag-bar{ background:#9a9a9a; }
+  .cal-ag-main{ gap:6px; }
+  .cal-ag-name{
+    font-size:13.5px; font-weight:700; line-height:1.3; white-space:normal; word-break:break-word;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .cal-ag-meta .admin-badge{ font-size:10.5px; padding:3px 9px; }
+  .cal-ag-item.is-cancel .cal-ag-time{ text-decoration:none; }
+}

@@ -93,8 +93,10 @@ window.CalAgenda = window.CalAgenda || (function () {
       '</div>';
     if (list.length) {
       html += '<ul class="cal-ag-list">' + list.map(function (ev, i) {
-        return '<li style="--i:' + i + '"><button type="button" class="cal-ag-item' + (ev.status === 'cancelada' ? ' is-cancel' : '') + '" data-ag="ev" data-v="' + esc(ev.id) + '">' +
-          '<span class="cal-ag-time">' + esc(hora(ev.time)) + '</span>' +
+        var h = hora(ev.time).split(' ');
+        return '<li style="--i:' + i + '"><button type="button" class="cal-ag-item status-' + esc(ev.status || 'pendiente') + (ev.status === 'cancelada' ? ' is-cancel' : '') + '" data-ag="ev" data-v="' + esc(ev.id) + '">' +
+          '<span class="cal-ag-time">' + esc(h[0]) + (h[1] ? '<small>' + esc(h[1]) + '</small>' : '') + '</span>' +
+          '<span class="cal-ag-bar" aria-hidden="true"></span>' +
           '<span class="cal-ag-main"><span class="cal-ag-name">' + esc(ev.nombre || 'Sin nombre') + '</span>' +
           '<span class="cal-ag-meta">' + (opt.badge ? opt.badge(ev) : '') + '</span></span>' +
           '<svg class="cal-ag-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></li>';
