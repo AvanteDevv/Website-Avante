@@ -526,17 +526,17 @@ body.dark .lab-eta-date input{ background:rgba(255,255,255,.04); color-scheme:da
   .lab-page > .admin-header .lab-new-btn{ width:100%; justify-content:center; min-height:46px; }
 
   /* Acciones del tablero: ya no se salen por la izquierda */
-  .lab-head{ padding:18px 18px 16px; gap:16px; }
+  .lab-head{ padding:20px 18px 18px; gap:22px; }
   .lab-panel .lab-head-row{ justify-content:stretch; }
   .lab-head-row .admin-panel-head-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:100%; }
   .lab-head > .admin-panel-head-row{ min-width:0; width:100%; }
   .lab-toolbar > *{ min-width:0; }
-  .lab-head-row .lab-limpios-toggle{ order:1; flex:1 0 100%; margin:0; justify-content:flex-end; } /* toggle a la derecha */
+  .lab-head-row .lab-limpios-toggle{ order:1; flex:1 0 100%; margin:2px 0 12px; justify-content:flex-end; } /* toggle a la derecha, con el mismo aire (22px) que el buscador */
   .lab-head-row .lab-full-btn{ order:2; flex:1 1 0; justify-content:center; min-height:42px; white-space:nowrap; }
   .lab-head-row .lab-scan-chip{ order:3; flex-shrink:0; }
 
   /* Tablero / Lista, buscador a lo ancho y el origen deslizable */
-  .lab-toolbar{ flex-direction:column; align-items:stretch; gap:14px; }
+  .lab-toolbar, .lab-head > .admin-panel-head-row.lab-toolbar{ flex-direction:column; align-items:stretch; gap:22px; } /* más aire arriba y abajo del buscador */
   .lab-toolbar .view-switch{ width:100%; display:grid; grid-template-columns:1fr 1fr; gap:0; }
   .lab-toolbar .view-switch-btn{ justify-content:center; min-height:40px; }
   .lab-toolbar .view-switch-glow{ width:calc(50% - 3px); }
