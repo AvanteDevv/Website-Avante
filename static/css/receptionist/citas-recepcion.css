@@ -2109,3 +2109,47 @@ td > .cita-origen-badge, #calEventOrigen{ margin-right:6px; }
   .cal-ag-meta .admin-badge{ font-size:10.5px; padding:3px 9px; }
   .cal-ag-item.is-cancel .cal-ag-time{ text-decoration:none; }
 }
+
+/* =========================================================
+   CELULAR (≤620px) — Tabla de citas de recepción con el mismo
+   diseño que la del admin: una tarjeta por cita, sin cajas ni
+   etiquetas por campo.
+     Nombre completo ................................ ⋯
+     jueves 3 de diciembre de 2026 · 10:30
+     teléfono / correo
+     Nac. … · Agendada el …
+     [estado] ..................................... #5001
+   ========================================================= */
+@media (max-width:620px){
+  .admin-main:has(#citasFiltro) .admin-table-wrap{ overflow:visible; padding:0; }
+  .admin-main:has(#citasFiltro) table.admin-table{ min-width:0; display:block; }
+  .admin-main:has(#citasFiltro) .admin-table thead{ display:none; }
+  .admin-main:has(#citasFiltro) .admin-table tbody{ display:block; }
+  .admin-main:has(#citasFiltro) .admin-table tbody tr{
+    position:relative; display:flex; flex-wrap:wrap; align-items:center; column-gap:5px; row-gap:6px;
+    padding:16px 60px 16px 18px; border:none; border-bottom:1px solid var(--line); border-radius:0; background:transparent;
+  }
+  .admin-main:has(#citasFiltro) .admin-table tbody tr:last-child{ border-bottom:none; }
+  .admin-main:has(#citasFiltro) .admin-table tbody tr:hover td{ background:none; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td{ display:block; padding:0 !important; border:none !important; white-space:normal; min-width:0; font-size:13px; color:var(--ink); margin:0; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td::before{ content:none; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td.is-empty{ display:none; }
+  /* nombre (4 celdas en una línea) */
+  .admin-main:has(#citasFiltro) .admin-table tbody td.cita-cliente{ order:1; font-size:14.5px; font-weight:700; }
+  /* salto de línea después del nombre */
+  .admin-main:has(#citasFiltro) .admin-table tbody tr::before{ content:''; order:2; flex-basis:100%; height:0; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(9){ order:3; font-weight:600; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(10){ order:3; font-weight:600; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(10)::before{ content:'· '; font-size:inherit; letter-spacing:0; text-transform:none; color:inherit; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(6){ order:4; flex-basis:100%; color:var(--muted); }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(7){ order:5; flex-basis:100%; color:var(--muted); overflow:hidden; text-overflow:ellipsis; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(8){ order:6; flex-basis:100%; font-size:12px; color:var(--muted); }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(8)::before{ content:'Nac. '; font-weight:600; font-size:inherit; letter-spacing:0; text-transform:none; color:inherit; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(12){ order:6; flex-basis:100%; font-size:12px; color:var(--muted); }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(12)::before{ content:'Agendada el '; font-weight:600; font-size:inherit; letter-spacing:0; text-transform:none; color:inherit; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(11){ order:7; flex-basis:100%; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(1){ position:absolute; right:18px; bottom:18px; top:auto; left:auto; margin:0; border:none !important; font-size:12px; font-weight:700; color:var(--muted); }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(1)::before{ content:'#'; font-size:inherit; letter-spacing:0; text-transform:none; color:inherit; }
+  .admin-main:has(#citasFiltro) .admin-table tbody td:nth-child(13){ position:absolute; top:12px; right:14px; }
+  .admin-main:has(#citasFiltro) .admin-table .row-menu-btn{ width:38px; height:38px; }
+}
