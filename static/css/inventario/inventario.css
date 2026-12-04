@@ -1503,3 +1503,64 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   .inv-subnav{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); width:100%; margin:4px 0 6px; gap:2px; }
   .inv-subnav a{ padding:10px 4px; text-align:center; font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
+
+/* =========================================================
+   CELULAR (≤620px): nada deslizable ni cortado
+   Antes el resumen, la barra de acciones, los filtros y el periodo
+   se deslizaban de lado y las últimas opciones se veían cortadas.
+   Ahora todo queda a la vista en filas parejas, como los filtros de
+   Citas, Ventas y Laboratorio.
+   ========================================================= */
+@media (max-width:620px){
+  /* Resumen de Artículos: 2 por fila */
+  #invArticulos .inv-stats{
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px;
+    overflow:visible; margin:0 0 22px; padding:0; scroll-snap-type:none;
+  }
+  #invArticulos .inv-stats > *{ min-width:0; }
+  #invArticulos .inv-stat small{ white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25; }
+
+  /* Barra de acciones: 3 por fila, con ícono arriba y nombre abajo */
+  .inv-toolbar{
+    display:grid !important; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px;
+    overflow:visible !important; padding:6px; -webkit-mask-image:none !important; mask-image:none !important;
+  }
+  .inv-toolbar .inv-tool-sep, .inv-toolbar kbd{ display:none; }
+  .inv-toolbar .inv-tool{
+    min-width:0; flex-direction:column; justify-content:center; gap:4px; padding:10px 4px; min-height:58px;
+    text-align:center; font-size:11.5px; line-height:1.15;
+  }
+  .inv-toolbar .inv-tool span{ white-space:normal; }
+  .inv-toolbar .inv-tool svg{ width:18px; height:18px; }
+
+  /* Filtros y periodo: todas las opciones a la vista, en filas parejas */
+  .inv-chips, .inv-period .inv-seg{
+    display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px;
+    overflow:visible !important; -webkit-mask-image:none !important; mask-image:none !important;
+  }
+  .inv-chips > button, .inv-period .inv-seg > button{
+    min-width:0; justify-content:center; text-align:center; padding-left:6px; padding-right:6px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  /* 3 opciones: una fila de 3 */
+  .inv-chips:has(> button:nth-of-type(3):last-of-type),
+  .inv-period .inv-seg:has(> button:nth-of-type(3):last-of-type){ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  /* 5 opciones: 3 arriba y 2 abajo */
+  .inv-chips:has(> button:nth-of-type(5):last-of-type),
+  .inv-period .inv-seg:has(> button:nth-of-type(5):last-of-type){ grid-template-columns:repeat(6, minmax(0,1fr)); }
+  .inv-chips:has(> button:nth-of-type(5):last-of-type) > button,
+  .inv-period .inv-seg:has(> button:nth-of-type(5):last-of-type) > button{ grid-column:span 2; }
+  .inv-chips:has(> button:nth-of-type(5):last-of-type) > button:nth-of-type(n+4),
+  .inv-period .inv-seg:has(> button:nth-of-type(5):last-of-type) > button:nth-of-type(n+4){ grid-column:span 3; }
+  /* 6 opciones: 2 filas de 3 */
+  .inv-chips:has(> button:nth-of-type(6):last-of-type),
+  .inv-period .inv-seg:has(> button:nth-of-type(6):last-of-type){ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  /* 7 opciones: 4 arriba y 3 abajo */
+  .inv-chips:has(> button:nth-of-type(7):last-of-type),
+  .inv-period .inv-seg:has(> button:nth-of-type(7):last-of-type){ grid-template-columns:repeat(12, minmax(0,1fr)); }
+  .inv-chips:has(> button:nth-of-type(7):last-of-type) > button,
+  .inv-period .inv-seg:has(> button:nth-of-type(7):last-of-type) > button{ grid-column:span 3; }
+  .inv-chips:has(> button:nth-of-type(7):last-of-type) > button:nth-of-type(n+5),
+  .inv-period .inv-seg:has(> button:nth-of-type(7):last-of-type) > button:nth-of-type(n+5){ grid-column:span 4; }
+  .inv-period .inv-seg{ border-radius:20px; }
+}
