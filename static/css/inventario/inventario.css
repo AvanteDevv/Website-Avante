@@ -1665,6 +1665,9 @@ body.dark .inv-mv-trash:hover{ background:rgba(217,45,32,.14); border-color:rgba
    cuando ya dice "¿Quitar?". */
 .inv-mat .inv-mat-del:not(.is-armed){ transition:opacity .18s var(--ease), transform .5s cubic-bezier(.34,1.35,.5,1), background .15s var(--ease), color .15s var(--ease); }
 .inv-mat .inv-mat-del:not(.is-armed):hover{ transform:rotate(180deg) scale(1.2); }
+/* Lo mismo para la × de los colores de la paleta */
+.inv-col .inv-mat-del:not(.is-armed){ transition:opacity .15s var(--ease), transform .5s cubic-bezier(.34,1.35,.5,1), background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease); }
+.inv-col .inv-mat-del:not(.is-armed):hover{ transform:rotate(180deg) scale(1.2); }
 
 /* La "×" para cerrar las ventanas: al pasar el cursor se llena de azul
    y gira (antes solo giraba y, como la × girada se ve igual, no se notaba). */

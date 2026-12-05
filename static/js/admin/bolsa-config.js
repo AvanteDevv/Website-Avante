@@ -76,6 +76,8 @@
 
   /* ---------- WhatsApp ---------- */
   var wa = $('cfgWa'), lada = $('cfgWaLada');
+  // Lada con el dropdown animado del panel (av-select.js)
+  if (window.AvSelect) AvSelect.enhance(lada);
   wa.addEventListener('input', function () { var v = wa.value.replace(/\D/g, '').slice(0, 10); if (v !== wa.value) wa.value = v; });
   function waHint() {
     var suc = Object.keys(waSuc).map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1); });

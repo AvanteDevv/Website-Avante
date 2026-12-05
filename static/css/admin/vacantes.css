@@ -252,6 +252,14 @@ body.dark .vac-hor-old{ background:rgba(255,170,40,.14); color:#FFC970; }
   background-repeat:no-repeat; background-position:right 9px center; background-size:13px;
 }
 .cfg-wa input{ flex:1; min-width:0; }
+/* Lada con el dropdown animado del panel (av-select) */
+.cfg-wa-lada{ display:flex; }
+.cfg-wa-lada .av-select{ min-width:104px; display:flex; }
+.cfg-wa-lada .av-select-btn{ min-height:44px; padding:0 12px 0 14px; font-size:14px; font-weight:700; }
+.cfg-wa-lada .av-select-menu{ min-width:140px; }
+.cfg-wa-lada .av-select-option{ font-size:14px; }
+body.dark .cfg-wa-lada .av-select-btn{ background:rgba(255,255,255,.04); color:#e6e7ee; }
+body.dark .cfg-wa-lada .av-select-menu{ background:#161616; border-color:rgba(255,255,255,.12); }
 body.dark .cfg-mails, body.dark .cfg-wa-lada select{ background-color:rgba(255,255,255,.04); color:#e6e7ee; }
 body.dark .cfg-mail{ background:rgba(137,146,255,.16); color:#c7ccff; }
 
