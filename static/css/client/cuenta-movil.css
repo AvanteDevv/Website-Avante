@@ -80,6 +80,64 @@ body.dark .appt-menu-item.danger:hover{ background:rgba(217,45,32,.14); }
 .appt-row:has(.appt-menu.is-open){ z-index:5; }
 .panel:has(.appt-menu.is-open){ overflow:visible; }
 
+/* ---------- Contraseñas con ojito (Configuración) ---------- */
+.pw-wrap{ position:relative; display:block; }
+.pw-wrap input{ width:100%; padding-right:48px !important; }
+.pw-eye{
+  position:absolute; top:50%; right:6px; transform:translateY(-50%);
+  width:36px; height:36px; border-radius:50%; border:0; background:transparent; color:var(--grey);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  transition:background .2s var(--ease), color .2s var(--ease);
+}
+.pw-eye svg{ width:18px; height:18px; transition:transform .3s cubic-bezier(.22,1.4,.36,1), opacity .2s var(--ease); }
+.pw-eye:hover{ background:var(--blue-50); color:var(--blue-600); }
+.pw-eye:active svg{ transform:scale(.85); }
+.pw-eye .pw-eye-off{ display:none; }
+.pw-eye.is-on{ color:var(--blue-600); }
+.pw-eye.is-on .pw-eye-on{ display:none; }
+.pw-eye.is-on .pw-eye-off{ display:block; animation:cmPop .3s cubic-bezier(.22,1.4,.36,1); }
+body.dark .pw-eye:hover, body.dark .pw-eye.is-on{ color:#c7ccff; }
+
+/* ---------- Mis citas: sin citas ---------- */
+.appt-empty{ flex-direction:column; align-items:center; justify-content:center; gap:0; padding:48px 24px 52px; }
+.appt-empty[style*="none"]{ display:none !important; }
+.appt-empty-ico{
+  width:72px; height:72px; border-radius:50%; margin:0 auto 18px;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--blue-50); color:var(--blue-600);
+  box-shadow:0 0 0 8px rgba(4,28,255,.05);
+  animation:cmPop .5s cubic-bezier(.22,1.4,.36,1) both;
+}
+.appt-empty-ico svg{ width:30px; height:30px; margin:0; color:inherit; }
+.appt-empty h3{ font-family:var(--sans); font-size:16px; font-weight:700; color:var(--ink); margin:0 0 6px; }
+.appt-empty p{ margin:0 auto 20px; max-width:320px; font-size:13px; line-height:1.6; }
+.appt-empty-btn{ display:inline-flex; align-items:center; gap:8px; padding:12px 22px; }
+.appt-empty-btn svg{ width:15px; height:15px; margin:0; color:#fff; transition:transform .3s cubic-bezier(.22,1.4,.36,1); }
+.appt-empty-btn:hover svg{ transform:rotate(90deg); }
+body.dark .appt-empty-ico{ background:rgba(137,146,255,.14); color:#c7ccff; box-shadow:0 0 0 8px rgba(137,146,255,.06); }
+
+/* ---------- Agendar cita en modo oscuro: el azul con matices blancos ----------
+   Antes el lado azul tenía el texto casi negro y chocaba con el negro
+   del calendario. Ahora el texto es blanco, el azul lleva brillos
+   blancos suaves y el resto de la tarjeta tiene orillas claras. */
+.appt-side{ color:#fff; }
+body.dark .appt-card{ border-color:rgba(255,255,255,.16); box-shadow:0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04) inset; }
+body.dark .appt-side{
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgba(255,255,255,.26), transparent 55%),
+    radial-gradient(90% 60% at 100% 100%, rgba(255,255,255,.12), transparent 60%),
+    linear-gradient(160deg, #3a4dff 0%, #041cff 55%, #0013b8 100%);
+  border-bottom:1px solid rgba(255,255,255,.18);
+}
+body.dark .appt-side-details{ border-top-color:rgba(255,255,255,.35); }
+body.dark .appt-main{ background:linear-gradient(180deg, rgba(255,255,255,.035), transparent 140px); }
+body.dark .appt-line{ border-top-color:rgba(255,255,255,.12); }
+body.dark .appt-weekdays{ color:rgba(255,255,255,.55); }
+body.dark .appt-day:hover:not(.disabled){ background:rgba(255,255,255,.08); }
+body.dark .appt-day.today{ background:rgba(255,255,255,.1); color:#fff; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35); }
+body.dark .appt-day.today::after{ background:#fff; }
+body.dark .appt-day.selected{ box-shadow:0 6px 16px -4px rgba(4,28,255,.6), inset 0 0 0 1.5px rgba(255,255,255,.35); }
+
 /* ---------- Mis pedidos: "Paso 3 de 6 · …" (solo en celular) ---------- */
 .order-step-now{ display:none; }
 

@@ -1,6 +1,6 @@
 /* =========================================================
    MI PERFIL — datos reales de la cuenta logueada.
-     PUT /api/mi-perfil -> guardar nombre/correo/teléfono
+     PUT /api/mi-perfil -> guardar nombre(s), apellido(s), correo y teléfono
    (el cambio de contraseña se movió a Configuración)
    ========================================================= */
 
@@ -23,6 +23,7 @@ if (profileForm) {
 
     const payload = {
       name: document.getElementById('pfName').value.trim(),
+      apellido: document.getElementById('pfApellido').value.trim(),
       email: document.getElementById('pfEmail').value.trim(),
       phone: document.getElementById('pfPhone').value.trim()
     };

@@ -248,9 +248,10 @@ func GetUserByID(id int64) (*User, error) {
 // NO toca el rol: eso solo lo hace UpdateUser (la que usa el admin
 // desde "Editar usuario"), para que nadie pueda cambiarse su propio
 // rol desde su perfil.
-func UpdateUserProfile(id int64, name, email, phone string) error {
+func UpdateUserProfile(id int64, name, apellido, email, phone string) error {
 	email = normalizeEmail(email)
 	name = strings.TrimSpace(name)
+	apellido = strings.TrimSpace(apellido)
 
 	// Si cambió de correo, hay que checar que no choque con otra
 	// cuenta — pero sin marcar falso-positivo contra sí mismo.
@@ -263,8 +264,8 @@ func UpdateUserProfile(id int64, name, email, phone string) error {
 	}
 
 	result, err := db.DB.Exec(
-		"UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?",
-		name, email, phone, id,
+		"UPDATE users SET name = ?, apellido = ?, email = ?, phone = ? WHERE id = ?",
+		name, apellido, email, phone, id,
 	)
 	if err != nil {
 		return err

@@ -66,3 +66,38 @@ body.dark .userbar-menu{ transition:opacity .22s var(--ease), transform .22s var
 .userbar-menu-link.logout{ color:#c0392b; }
 .userbar-menu-link.logout svg{ color:#c0392b; }
 .userbar-menu-link.logout:hover{ background:#fdecea; }
+
+/* =========================================================
+   Menú del usuario: animación al pasar el cursor y al abrir
+   (la misma de recepción, optometría y empleados)
+   ========================================================= */
+.userbar-trigger .userbar-avatar{ transition:transform .3s cubic-bezier(.22,1.4,.36,1), box-shadow .3s var(--ease); }
+.userbar-trigger:hover .userbar-avatar{ transform:scale(1.08); box-shadow:0 0 0 3px var(--blue-100, rgba(4,28,255,.15)); }
+.userbar-trigger:hover .userbar-caret{ color:var(--blue-600); }
+.userbar-trigger:active{ transform:scale(.97); }
+.userbar-menu-link{ position:relative; transition:background .2s var(--ease), color .2s var(--ease), padding .22s var(--ease); }
+.userbar-menu-link svg{ transition:color .2s var(--ease), transform .25s cubic-bezier(.22,1.4,.36,1); }
+.userbar-menu-link:hover{ padding-left:15px; }
+.userbar-menu-link:hover svg{ transform:scale(1.15); }
+.userbar-menu-link::before{
+  content:""; position:absolute; left:4px; top:50%; width:3px; height:0; border-radius:3px;
+  background:var(--blue-600); transform:translateY(-50%); transition:height .22s var(--ease); pointer-events:none;
+}
+.userbar-menu-link:hover::before{ height:16px; }
+.userbar-menu-link.logout::before{ background:#c0392b; }
+.userbar.is-open .userbar-menu-head,
+.userbar.is-open .userbar-menu > .userbar-menu-link,
+.userbar.is-open .userbar-menu > .userbar-menu-group,
+.userbar.is-open .userbar-menu-divider{ animation:ubItemIn .3s var(--ease) both; }
+.userbar.is-open .userbar-menu > :nth-child(2){ animation-delay:.03s; }
+.userbar.is-open .userbar-menu > :nth-child(3){ animation-delay:.06s; }
+.userbar.is-open .userbar-menu > :nth-child(4){ animation-delay:.09s; }
+.userbar.is-open .userbar-menu > :nth-child(5){ animation-delay:.12s; }
+.userbar.is-open .userbar-menu > :nth-child(6){ animation-delay:.15s; }
+.userbar.is-open .userbar-menu > :nth-child(7){ animation-delay:.18s; }
+.userbar.is-open .userbar-menu > :nth-child(8){ animation-delay:.21s; }
+.userbar.is-open .userbar-menu > :nth-child(n+9){ animation-delay:.24s; }
+@keyframes ubItemIn{ from{ opacity:0; transform:translateY(-5px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){
+  .userbar.is-open .userbar-menu > *{ animation:none !important; }
+}

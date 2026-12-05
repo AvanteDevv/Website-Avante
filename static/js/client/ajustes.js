@@ -48,3 +48,17 @@ if (passwordForm) {
 }
 
 if (window.feather) feather.replace();
+
+/* ---------- Ojito: mostrar / ocultar la contraseña ---------- */
+document.querySelectorAll('.pw-eye').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var input = btn.parentNode.querySelector('input');
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.classList.toggle('is-on', show);
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    input.focus({ preventScroll: true });
+    try { var n = input.value.length; input.setSelectionRange(n, n); } catch (e) {}
+  });
+});

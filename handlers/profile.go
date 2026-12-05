@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -58,6 +59,8 @@ func MiPerfil(c *gin.Context) {
 		"ActivePage":       "mi-perfil",
 		"UserPhone":        user.Phone,
 		"UserAuthProvider": provider,
+		"UserNombre":       user.Name,
+		"UserApellido":     user.Apellido,
 	}))
 }
 
@@ -83,9 +86,10 @@ func MisCitas(c *gin.Context) {
 }
 
 type updateProfileInput struct {
-	Name  string `json:"name" binding:"required,min=3"`
-	Email string `json:"email" binding:"required,email"`
-	Phone string `json:"phone"`
+	Name     string `json:"name" binding:"required,min=2"` // nombre(s)
+	Apellido string `json:"apellido"`                      // apellido(s)
+	Email    string `json:"email" binding:"required,email"`
+	Phone    string `json:"phone"`
 }
 
 // UpdateMyProfile deja que el cliente logueado edite su propio nombre,
@@ -96,8 +100,12 @@ func UpdateMyProfile(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Revisa tu nombre y correo."})
 		return
 	}
+	if strings.TrimSpace(input.Apellido) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Escribe tu apellido."})
+		return
+	}
 
-	err := models.UpdateUserProfile(currentUserID(c), input.Name, input.Email, input.Phone)
+	err := models.UpdateUserProfile(currentUserID(c), input.Name, input.Apellido, input.Email, input.Phone)
 	if errors.Is(err, models.ErrEmailTaken) {
 		c.JSON(http.StatusConflict, gin.H{"error": "Ya existe una cuenta con ese correo."})
 		return
@@ -106,6 +114,13 @@ func UpdateMyProfile(c *gin.Context) {
 		log.Println("UpdateMyProfile: error al actualizar:", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron guardar los cambios."})
 		return
+	}
+
+	// Que el menú de usuario muestre el nombre nuevo sin volver a entrar.
+	if session, err := auth.Store.Get(c.Request, auth.SessionName); err == nil {
+		session.Values["name"] = strings.TrimSpace(input.Name)
+		session.Values["email"] = strings.ToLower(strings.TrimSpace(input.Email))
+		_ = session.Save(c.Request, c.Writer)
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Perfil actualizado correctamente."})
