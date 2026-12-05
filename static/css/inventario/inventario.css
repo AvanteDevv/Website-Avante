@@ -1670,3 +1670,44 @@ body.dark .inv-mv-trash:hover{ background:rgba(217,45,32,.14); border-color:rgba
 .admin-modal-close:hover{ background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 6px 16px -6px rgba(4,28,255,.6); transform:scale(1.08); }
 .admin-modal-close:hover svg{ transform:rotate(180deg); }
 .admin-modal-close:active{ transform:scale(.9); }
+
+/* =========================================================
+   Barra de acciones (Agregar, Editar, Etiquetas…): al pasar el
+   cursor el botón sube un poco y su ícono hace un gesto según la
+   acción (el + gira, el lápiz escribe, recargar da vuelta, el bote
+   se inclina, la impresora "imprime", la etiqueta se balancea…).
+   ========================================================= */
+.inv-tool{ position:relative; transition:background .2s var(--ease), color .2s var(--ease), transform .22s cubic-bezier(.22,1.4,.36,1), box-shadow .22s var(--ease), opacity .18s var(--ease); }
+.inv-tool svg{ transition:transform .35s cubic-bezier(.22,1.4,.36,1), color .2s var(--ease); }
+.inv-tool kbd{ transition:background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .25s cubic-bezier(.22,1.4,.36,1); }
+.inv-tool:hover:not(:disabled):not([aria-disabled="true"]){ transform:translateY(-2px); box-shadow:0 8px 18px -10px rgba(4,28,255,.45); }
+.inv-tool:hover:not(:disabled) svg{ transform:scale(1.15); }
+.inv-tool:hover:not(:disabled) kbd{ border-color:var(--accent); color:var(--accent); transform:scale(1.06); }
+.inv-tool.is-primary:hover:not(:disabled) kbd{ color:#fff; border-color:transparent; background:rgba(255,255,255,.28); }
+.inv-tool.is-primary:hover:not(:disabled){ box-shadow:0 10px 22px -8px rgba(4,28,255,.6); }
+.inv-tool.is-danger:hover:not(:disabled){ box-shadow:0 8px 18px -10px rgba(217,45,32,.5); }
+.inv-tool.is-danger:hover:not(:disabled) kbd{ border-color:#d92d20; color:#d92d20; }
+body.dark .inv-tool.is-danger:hover:not(:disabled) kbd{ color:#ff8b7d; border-color:#ff8b7d; }
+.inv-tool:active:not(:disabled){ transform:translateY(0) scale(.96); box-shadow:none; transition-duration:.08s; }
+
+/* En oscuro el texto azul sobre el fondo azul casi no se leía */
+body.dark .inv-tool:not(.is-primary):not(.is-danger):hover:not(:disabled), body.dark .inv-tool:not(.is-primary):not(.is-danger):hover:not(:disabled) svg{ color:#c7ccff; }
+body.dark .inv-tool:not(.is-primary):not(.is-danger):hover:not(:disabled) kbd{ color:#c7ccff; border-color:#c7ccff; }
+
+/* Gesto de cada ícono */
+#tbAgregar:hover:not(:disabled) svg{ transform:rotate(90deg) scale(1.15); }
+#tbEditar:hover:not(:disabled) svg{ animation:invToolWrite .6s var(--ease); }
+#tbRecargar:hover:not(:disabled) svg{ transform:rotate(180deg) scale(1.1); }
+#tbEliminar:hover:not(:disabled) svg{ animation:invToolTilt .5s var(--ease); }
+#tbAjustar:hover:not(:disabled) svg{ animation:invToolSlide .6s var(--ease); }
+#tbClonar:hover:not(:disabled) svg{ transform:translate(2px,-2px) scale(1.12); }
+#tbEtiquetas:hover:not(:disabled) svg{ animation:invToolPrint .55s var(--ease); }
+#tbGrupo:hover:not(:disabled) svg{ animation:invToolSwing .7s var(--ease); transform-origin:20% 20%; }
+#tbKardex:hover:not([aria-disabled="true"]) svg{ transform:rotate(180deg) scale(1.1); }
+@keyframes invToolWrite{ 0%,100%{ transform:scale(1.15) rotate(0); } 25%{ transform:scale(1.15) translate(-1px,1px) rotate(-12deg); } 50%{ transform:scale(1.15) translate(1px,0) rotate(6deg); } 75%{ transform:scale(1.15) translate(-1px,1px) rotate(-6deg); } }
+@keyframes invToolTilt{ 0%,100%{ transform:scale(1.15) rotate(0); } 30%{ transform:scale(1.15) rotate(-14deg); } 60%{ transform:scale(1.15) rotate(8deg); } }
+@keyframes invToolSlide{ 0%,100%{ transform:scale(1.15) translateX(0); } 35%{ transform:scale(1.15) translateX(-2px); } 70%{ transform:scale(1.15) translateX(2px); } }
+@keyframes invToolPrint{ 0%,100%{ transform:scale(1.15) translateY(0); } 40%{ transform:scale(1.15) translateY(2px); } 70%{ transform:scale(1.15) translateY(-1px); } }
+@keyframes invToolSwing{ 0%,100%{ transform:scale(1.15) rotate(0); } 30%{ transform:scale(1.15) rotate(-14deg); } 65%{ transform:scale(1.15) rotate(9deg); } }
+@media (hover:none){ .inv-tool:hover:not(:disabled):not([aria-disabled="true"]){ transform:none; box-shadow:none; } }
+@media (prefers-reduced-motion:reduce){ .inv-tool, .inv-tool svg, .inv-tool kbd{ transition:none; animation:none !important; } }
