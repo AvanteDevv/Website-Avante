@@ -80,6 +80,23 @@ body.dark .appt-menu-item.danger:hover{ background:rgba(217,45,32,.14); }
 .appt-row:has(.appt-menu.is-open){ z-index:5; }
 .panel:has(.appt-menu.is-open){ overflow:visible; }
 
+/* ---------- Teléfono con lada (Mi perfil) ---------- */
+.phone-field{
+  display:flex; align-items:stretch; border:1.5px solid var(--line); border-radius:12px; background:var(--white);
+  transition:border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.phone-field:focus-within{ border-color:var(--blue-300); box-shadow:0 0 0 4px var(--blue-50); }
+.phone-lada{ position:relative; display:flex; align-items:center; flex-shrink:0; border-right:1.5px solid var(--line); }
+.phone-lada select{
+  -webkit-appearance:none; appearance:none; height:100%; border:0 !important; background:transparent !important; box-shadow:none !important;
+  padding:0 30px 0 14px !important; font:inherit; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; outline:none;
+}
+.phone-lada svg{ position:absolute; right:10px; width:13px; height:13px; color:var(--grey); pointer-events:none; transition:transform .25s var(--ease); }
+.phone-lada:hover svg{ color:var(--blue-600); transform:translateY(1px); }
+.phone-field input{ flex:1; min-width:0; border:0 !important; background:transparent !important; box-shadow:none !important; outline:none; }
+body.dark .phone-field{ background:rgba(255,255,255,.03); }
+body.dark .phone-lada select option{ background:#161616; color:#fff; }
+
 /* ---------- Contraseñas con ojito (Configuración) ---------- */
 .pw-wrap{ position:relative; display:block; }
 .pw-wrap input{ width:100%; padding-right:48px !important; }

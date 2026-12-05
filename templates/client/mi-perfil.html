@@ -51,7 +51,16 @@
             </div>
             <div class="field">
               <label for="pfPhone">Teléfono</label>
-              <input type="tel" id="pfPhone" name="phone" value="{{.UserPhone}}" placeholder="(662) 000 0000">
+              <div class="phone-field" data-phone="{{.UserPhone}}">
+                <span class="phone-lada">
+                  <select id="pfLada" aria-label="Lada del país">
+                    <option value="+52">🇲🇽 +52</option>
+                    <option value="+1">🇺🇸 +1</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </span>
+                <input type="tel" id="pfPhone" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="662 000 0000">
+              </div>
             </div>
             <div class="field">
               <label>Cómo te registraste</label>

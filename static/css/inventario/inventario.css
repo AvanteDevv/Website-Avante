@@ -1660,6 +1660,8 @@ body.dark .inv-mv-trash:hover{ background:rgba(217,45,32,.14); border-color:rgba
 .inv-mat:hover .inv-mat-del, .inv-mat:focus-visible .inv-mat-del, .inv-mat-del.is-armed{ opacity:1; transform:none; pointer-events:auto; }
 .inv-mat-del.is-armed{ min-width:auto; padding:0 7px; }
 @media (hover:none){ .inv-mat .inv-mat-del{ opacity:1; transform:none; pointer-events:auto; } }
+/* Al pasar el cursor sobre la × de quitar, gira (no cuando ya dice "¿Quitar?") */
+.inv-mat .inv-mat-del:not(.is-armed):hover{ transform:rotate(90deg) scale(1.15); }
 
 /* La "×" para cerrar las ventanas: al pasar el cursor se llena de azul
    y gira (antes solo giraba y, como la × girada se ve igual, no se notaba). */
