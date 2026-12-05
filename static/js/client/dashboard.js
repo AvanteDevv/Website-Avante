@@ -9,6 +9,7 @@
   'use strict';
   if (window.feather) feather.replace();
 
+  var MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
   var ICON_BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
@@ -51,10 +52,15 @@
     var now = Date.now();
     var prox = list.filter(function (c) { return c.status !== 'cancelada' && apptDate(c).getTime() > now; })
       .sort(function (a, b) { return apptDate(a) - apptDate(b); });
+    // Círculo: la fecha grande ("9 dic") y la hora como etiqueta
     if (prox.length) {
       var d = apptDate(prox[0]);
-      set('dbNextVal', d.getDate() + ' de ' + MESES[d.getMonth()] + ', ' + hora(d));
-    } else set('dbNextVal', 'Sin citas próximas');
+      set('dbNextVal', d.getDate() + ' ' + MES3[d.getMonth()]);
+      set('dbNextLbl', 'Próxima cita · ' + hora(d));
+    } else {
+      set('dbNextVal', '—');
+      set('dbNextLbl', 'Sin citas próximas');
+    }
     $('dbAppts').innerHTML = prox.length ? prox.slice(0, 3).map(function (c) {
       var d = apptDate(c);
       return '<a class="mini-row" href="/mis-citas">' +
@@ -75,7 +81,8 @@
     var sts = Array.isArray(r[1]) ? r[1] : (r[1].estados || r[1].statuses || []);
     var byKey = {};
     sts.forEach(function (s) { byKey[s.key || s.status_key] = s; });
-    set('dbOrdersVal', orders.length === 1 ? '1 pedido' : orders.length + ' pedidos');
+    set('dbOrdersVal', String(orders.length));
+    set('dbOrdersLbl', orders.length === 1 ? 'Pedido' : 'Pedidos');
     $('dbOrders').innerHTML = orders.length ? orders.slice(0, 3).map(function (o) {
       var st = byKey[o.status], color = (st && st.color) || '#767b8a', label = (st && st.label) || o.status;
       return '<a class="mini-row" href="/mis-pedidos">' +
@@ -93,6 +100,7 @@
   /* ---------- Favoritos ---------- */
   get('/api/favorites').then(function (data) {
     var favs = Array.isArray(data) ? data : (data.favorites || []);
-    set('dbFavVal', favs.length === 1 ? '1 guardado' : favs.length + ' guardados');
+    set('dbFavVal', String(favs.length));
+    set('dbFavLbl', favs.length === 1 ? 'Favorito' : 'Favoritos');
   }).catch(function () { set('dbFavVal', '—'); });
 })();

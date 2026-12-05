@@ -28,31 +28,12 @@
       <p>Este es el resumen de tu cuenta en Avante Optics.</p>
     </div>
 
-    <div class="stat-grid">
-      <a href="/mis-citas" class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
-        <h3>Próxima cita</h3>
-        <div class="stat-value" id="dbNextVal">…</div>
-        <span class="stat-link">Ver mis citas <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
-      </a>
-      <a href="/mis-pedidos" class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></div>
-        <h3>Pedidos</h3>
-        <div class="stat-value" id="dbOrdersVal">…</div>
-        <span class="stat-link">Ver pedidos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
-      </a>
-      <a href="/mis-favoritos" class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
-        <h3>Favoritos</h3>
-        <div class="stat-value" id="dbFavVal">…</div>
-        <span class="stat-link">Ver favoritos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
-      </a>
-      <a href="/mi-perfil" class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></div>
-        <h3>Mi cuenta</h3>
-        <div class="stat-value" id="dbAcctVal">Datos y contraseña</div>
-        <span class="stat-link">Editar perfil <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
-      </a>
+    {{/* Indicadores: los mismos círculos de Mis citas y Mis pedidos.
+         Cada uno lleva a su página. */}}
+    <div class="cuenta-stats db-stats">
+      <a href="/mis-citas" class="stat-card-wrap" aria-label="Ver mis citas"><div class="stat-card-glow"></div><div class="cuenta-stat-card"><div class="num" id="dbNextVal">…</div><div class="label" id="dbNextLbl">Próxima cita</div></div></a>
+      <a href="/mis-pedidos" class="stat-card-wrap" aria-label="Ver mis pedidos"><div class="stat-card-glow"></div><div class="cuenta-stat-card"><div class="num" id="dbOrdersVal">…</div><div class="label" id="dbOrdersLbl">Pedidos</div></div></a>
+      <a href="/mis-favoritos" class="stat-card-wrap" aria-label="Ver mis favoritos"><div class="stat-card-glow"></div><div class="cuenta-stat-card"><div class="num" id="dbFavVal">…</div><div class="label" id="dbFavLbl">Favoritos</div></div></a>
     </div>
 
     <div class="panel">

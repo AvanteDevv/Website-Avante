@@ -20,6 +20,8 @@ if (ladaSel && phoneIn) {
   if (/^\+1\d{10}$/.test(saved)) { ladaSel.value = '+1'; phoneIn.value = saved.slice(2); }
   else if (/^\+52\d{10}$/.test(saved)) { ladaSel.value = '+52'; phoneIn.value = saved.slice(3); }
   else phoneIn.value = saved.replace(/\D/g, '').slice(-10);
+  // El mismo dropdown animado del panel (av-select.js) en vez del nativo
+  if (window.AvSelect) AvSelect.enhance(ladaSel);
   phoneIn.addEventListener('input', () => {
     const v = phoneIn.value.replace(/\D/g, '').slice(0, 10);
     if (v !== phoneIn.value) phoneIn.value = v;
