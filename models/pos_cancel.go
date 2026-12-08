@@ -28,6 +28,8 @@ func CancelPosSale(folio int64, por, motivo string) error {
 	if motivo == "" {
 		return ErrPosMotivoRequerido
 	}
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
 	tx, err := db.DB.Begin()
 	if err != nil {
 		return err

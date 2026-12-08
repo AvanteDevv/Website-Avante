@@ -644,14 +644,57 @@ func buildCajaReporte(q cajaQuerier, caja string, last *CajaCorte, hasta string)
 	return r, nil
 }
 
-/* ---------------- guardar corte ---------------- */
+/* ---------------- candado de la caja ----------------
 
-var cajaMu sync.Mutex
+Los cortes cuentan por hora: todo lo que tenga created_at > corte anterior
+y <= este corte. La hora se guarda en segundos y se toma ANTES de que la
+venta se confirme (commit). Sin candado se perdían movimientos de dos formas:
+  1. Una venta que se estaba guardando justo al presionar "Guardar corte":
+     el corte no la veía (aún no estaba confirmada) y el siguiente tampoco
+     (su hora ya era <= a la del corte).
+  2. Una venta hecha en el MISMO segundo que el corte, pero después de él.
+Con el candado:
+  - Todo lo que mueve dinero de la caja (venta, venta sin conexión,
+    cancelación, abono, abono cancelado, depósito/gasto/retiro y su
+    cancelación) lo toma en modo compartido: muchas a la vez, sin esperarse
+    entre ellas.
+  - El corte lo toma en exclusiva: espera a que terminen las que ya iban
+    (quedan confirmadas antes de contar) y detiene las nuevas un momento,
+    hasta que el reloj pasa al siguiente segundo. Así todo lo que se guarde
+    después tiene una hora mayor a la del corte y entra al que sigue.
+La pausa es de menos de un segundo y solo cuando alguien guarda un corte.
+Nota: funciona dentro de un mismo servidor (una sola instancia de la app). */
+
+var cajaGate sync.RWMutex
+
+// cajaEscribe: lo llama todo lo que mueve dinero de la caja, ANTES de tomar
+// la hora (posNow). Regresa la función para soltar el candado (se puede
+// llamar varias veces; solo suelta una).
+func cajaEscribe() func() {
+	cajaGate.RLock()
+	var once sync.Once
+	return func() { once.Do(cajaGate.RUnlock) }
+}
+
+// cajaCerrar: candado exclusivo para un corte. Regresa la hora del corte y
+// la función para soltarlo, que antes espera a que cambie el segundo.
+func cajaCerrar() (string, func()) {
+	cajaGate.Lock()
+	now := time.Now()
+	return cajaTS(now), func() {
+		if d := time.Until(now.Truncate(time.Second).Add(time.Second)); d > 0 {
+			time.Sleep(d)
+		}
+		cajaGate.Unlock()
+	}
+}
+
+/* ---------------- guardar corte ---------------- */
 
 // SaveCajaCorte guarda el corte: calcula todo al momento y guarda la foto.
 func SaveCajaCorte(caja, usuario string, contado, retiro CajaMontos) (*CajaCorte, error) {
-	cajaMu.Lock()
-	defer cajaMu.Unlock()
+	hasta, soltar := cajaCerrar()
+	defer soltar()
 	contado.round()
 	retiro.round()
 	// Transferencias no se cuentan a mano (como en SICAR): se toma lo
@@ -665,7 +708,6 @@ func SaveCajaCorte(caja, usuario string, contado, retiro CajaMontos) (*CajaCorte
 	if err != nil {
 		return nil, err
 	}
-	hasta := cajaTS(time.Now())
 	rep, err := buildCajaReporte(db.DB, caja, last, hasta)
 	if err != nil {
 		return nil, err
@@ -842,6 +884,8 @@ func CreateCajaMovimiento(m CajaMovimiento) (*CajaMovimiento, error) {
 	if m.Caja == "" {
 		m.Caja = CajaDefault
 	}
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
 	m.Tipo = cc.Tipo
 	m.Comentario = cut(strings.TrimSpace(m.Comentario), 200)
 	m.Referencia = cut(strings.TrimSpace(m.Referencia), 80)
@@ -870,6 +914,8 @@ func CancelCajaMovimiento(id int64, por string) (*CajaMovimiento, error) {
 	if m.Cancelado {
 		return nil, ErrCajaMovCancelado
 	}
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
 	now := posNow()
 	if _, err := db.DB.Exec("UPDATE caja_movimientos SET cancelado = 1, cancelado_por = ?, cancelado_at = ? WHERE id = ? AND cancelado = 0", por, now, id); err != nil {
 		return nil, err
@@ -913,6 +959,10 @@ func lastPropinaCorte(caja string) (*CajaPropinas, error) {
 
 // PendingPropinas — propinas desde el último corte de propinas.
 func PendingPropinas(caja string) (*CajaPropinas, *CajaPropinas, error) {
+	return pendingPropinas(caja, posNow())
+}
+
+func pendingPropinas(caja, hasta string) (*CajaPropinas, *CajaPropinas, error) {
 	last, err := lastPropinaCorte(caja)
 	if err != nil {
 		return nil, nil, err
@@ -921,7 +971,6 @@ func PendingPropinas(caja string) (*CajaPropinas, *CajaPropinas, error) {
 	if last != nil {
 		desde = last.Hasta
 	}
-	hasta := posNow()
 	p := &CajaPropinas{Desde: desde, Hasta: hasta}
 	rows, err := db.DB.Query(`SELECT propina, propina_forma FROM pos_sales
 		WHERE propina > 0 AND cancelada = 0 AND created_at > ? AND created_at <= ?`, desde, hasta)
@@ -950,9 +999,9 @@ func PendingPropinas(caja string) (*CajaPropinas, *CajaPropinas, error) {
 
 // SavePropinaCorte guarda el corte de propinas.
 func SavePropinaCorte(caja, usuario string) (*CajaPropinas, error) {
-	cajaMu.Lock()
-	defer cajaMu.Unlock()
-	p, last, err := PendingPropinas(caja)
+	hasta, soltar := cajaCerrar()
+	defer soltar()
+	p, last, err := pendingPropinas(caja, hasta)
 	if err != nil {
 		return nil, err
 	}

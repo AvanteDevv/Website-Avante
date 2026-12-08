@@ -266,6 +266,8 @@ func (e *PosStockError) Error() string {
 // crédito, abre el crédito del cliente (revisando su límite).
 // Los importes los recalcula aquí; no se confía en los del navegador.
 func CreatePosSale(s PosSale) (*PosSale, error) {
+	fin := cajaEscribe() // candado de la caja (ver cajaGate): hasta el commit
+	defer fin()
 	tx, err := db.DB.Begin()
 	if err != nil {
 		return nil, err
@@ -432,6 +434,7 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	fin()
 	s.CreatedAt = time.Now().In(posLoc)
 	// Pedido con clave de rastreo: si falla, la venta ya quedó; se puede
 	// crear después desde Ventas.
@@ -545,6 +548,8 @@ type PosPaymentResult struct {
 
 // AddPosCreditPayment registra un abono a un crédito y baja su saldo.
 func AddPosCreditPayment(creditID int64, monto float64, forma, referencia, cajero string) (*PosPaymentResult, error) {
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
 	monto = round2(monto)
 	tx, err := db.DB.Begin()
 	if err != nil {
@@ -591,6 +596,8 @@ func AddPosCreditPayment(creditID int64, monto float64, forma, referencia, cajer
 // monto al saldo del crédito (como en SICAR, que solo deja cancelar
 // antes del corte de caja).
 func CancelPosCreditPayment(paymentID int64, by string) (*PosPaymentResult, error) {
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
 	tx, err := db.DB.Begin()
 	if err != nil {
 		return nil, err

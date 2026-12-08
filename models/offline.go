@@ -374,6 +374,8 @@ func SaveOfflineSale(dev *OfflineDevice, in OfflineSaleIn) (*OfflineSaleResult, 
 	if len(in.Items) == 0 {
 		return nil, fmt.Errorf("la venta no trae productos")
 	}
+	fin := cajaEscribe() // candado de la caja (ver cajaGate): hasta el commit
+	defer fin()
 	if in.ClientID == 0 && in.ClientUUID != "" {
 		in.ClientID = OfflineClientIDByUUID(in.ClientUUID)
 		if in.ClientID == 0 {
@@ -551,6 +553,7 @@ func SaveOfflineSale(dev *OfflineDevice, in OfflineSaleIn) (*OfflineSaleResult, 
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	fin()
 	if ped, err := CreatePosPedido(saleID, cajero); err == nil {
 		out.Pedido = ped
 	} else if !errors.Is(err, ErrPosPedidoSinProductos) {
