@@ -305,6 +305,7 @@ func main() {
 	db.EnsureAvisosHTMLColumn()
 	// Logo del panel (Configuración) y solicitudes de factura (/facturacion).
 	db.EnsureMarcaTable()
+	db.EnsureSettingsTable()
 	db.EnsureFacturacionTable()
 
 	storage.Connect()
@@ -759,6 +760,9 @@ func main() {
 		apiInventario.POST("/ajustes", handlers.InvAplicarAjuste)
 		apiInventario.GET("/movimientos", handlers.InvListMovimientos)
 		apiInventario.GET("/version", handlers.InvVersion)
+		// Límite de piezas por movimiento (aviso de cantidad irreal)
+		apiInventario.GET("/limite", handlers.InvGetLimite)
+		apiInventario.PUT("/limite", onlyAdmin, handlers.InvSetLimite)
 		apiInventario.GET("/eventos", handlers.InvEventos)
 		apiInventario.POST("/movimientos/eliminar", onlyAdmin, handlers.InvDeleteMovimientos)
 		apiInventario.GET("/movimientos/borrados", onlyAdmin, handlers.InvListMovBorrados)

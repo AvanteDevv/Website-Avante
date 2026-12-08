@@ -56,6 +56,7 @@
       <button type="button" class="inv-tool" id="tbEtiquetas" disabled><i data-feather="printer"></i><span>Etiquetas</span><kbd>F7</kbd></button>
       <button type="button" class="inv-tool" id="tbGrupo"><i data-feather="tag"></i><span>Precio / promo</span></button>
       <a class="inv-tool" id="tbKardex" href="{{.InvBase}}/movimientos" aria-disabled="true"><i data-feather="repeat"></i><span>Movimientos</span></a>
+      {{if .CanCost}}<button type="button" class="inv-tool" id="tbLimite" title="Aviso cuando agreguen demasiadas piezas"><i data-feather="shield"></i><span>Límite de piezas</span><b class="inv-lim-badge" id="tbLimiteVal"></b></button>{{end}}
     </div>
 
     <div class="inv-layout">
@@ -575,6 +576,45 @@
 </div>
 
 {{if .CanCost}}
+<!-- ================= Modal: límite de piezas (solo admin) ================= -->
+<div class="admin-modal-overlay" id="limModal">
+  <div class="admin-modal-card inv-limcfg-card" role="dialog" aria-modal="true" aria-labelledby="limTitle">
+    <div class="admin-modal-head">
+      <h3 id="limTitle">Límite de piezas</h3>
+      <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="inv-limcfg-intro">Si alguien agrega <b>más piezas que este número</b> de un mismo artículo en un solo movimiento (alta, entrada, fijar existencia o conteo), se le preguntará: <i>“¿Seguro que deseas agregar 7,000 piezas?”</i></p>
+      <div class="inv-limcfg-switch">
+        <span><b>Avisar cantidades fuera de lo normal</b><small>Si lo apagas, no se pide confirmación.</small></span>
+        <label class="inv-switch"><input type="checkbox" id="limOn" checked><span aria-hidden="true"></span></label>
+      </div>
+      <div class="inv-limcfg-set" id="limSet">
+        <div class="inv-limcfg-num">
+          <button type="button" class="inv-limcfg-step" data-step="-1" aria-label="Menos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+          <label><input type="number" id="limVal" min="1" max="100000" step="1" inputmode="numeric" value="50"><small>piezas por movimiento</small></label>
+          <button type="button" class="inv-limcfg-step" data-step="1" aria-label="Más"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <div class="inv-chips inv-limcfg-presets" id="limPresets" role="group" aria-label="Valores rápidos">
+          <button type="button" data-v="3">3</button>
+          <button type="button" data-v="10">10</button>
+          <button type="button" data-v="20">20</button>
+          <button type="button" data-v="50">50</button>
+          <button type="button" data-v="100">100</button>
+        </div>
+        <p class="inv-limcfg-example" id="limExample"></p>
+      </div>
+      <p class="staff-error" id="limError"></p>
+      <div class="staff-form-actions">
+        <button type="button" class="btn small" data-close-modal>Cancelar</button>
+        <button type="button" class="btn solid small" id="limSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ================= Modal: eliminar varios artículos (solo admin) ================= -->
 <div class="admin-modal-overlay" id="artDelModal">
   <div class="admin-modal-card inv-confirm-card" role="dialog" aria-modal="true" aria-labelledby="artDelTitle">

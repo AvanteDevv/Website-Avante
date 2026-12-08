@@ -326,6 +326,9 @@ func InvCreateArticulo(c *gin.Context) {
 	if !invCanCost(c) {
 		a.PrecioCompra = 0 // el costo lo pone el admin
 	}
+	if !a.Servicio && invLimiteExcedido(c, a.Existencia, a.Descripcion, 0) {
+		return
+	}
 	item, err := models.CreateInvArticulo(a, invUser(c))
 	if err != nil {
 		invArticuloErr(c, "CreateArticulo", err, a.Clave)
@@ -448,6 +451,18 @@ func InvAjustarArticulo(c *gin.Context) {
 	case len([]rune(in.Comentario)) > 250:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "El comentario es muy largo."})
 		return
+	}
+	// Límite de piezas: cuántas se AGREGAN (entrada, o fijar por encima de lo que hay).
+	if in.Modo != "salida" {
+		if cur, err := models.GetInvArticulo(id); err == nil {
+			suben := in.Cantidad
+			if in.Modo == "fijar" {
+				suben = in.Cantidad - cur.Existencia
+			}
+			if invLimiteExcedido(c, suben, cur.Descripcion, 0) {
+				return
+			}
+		}
 	}
 	r, err := models.AjustarInvArticulo(id, in.Modo, in.Cantidad, in.Comentario, invUser(c))
 	switch {
@@ -737,6 +752,30 @@ func InvAplicarAjuste(c *gin.Context) {
 	for _, l := range in.Lineas {
 		if l.ItemID <= 0 || l.Contado < 0 || l.Contado > 1000000 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Revisa las cantidades contadas (no pueden ser negativas)."})
+			return
+		}
+	}
+	// Límite de piezas: el artículo que más sube y cuántos más pasan del límite.
+	if lim := invLimitePiezas(); lim > 0 && c.GetHeader("X-Confirmar-Limite") != "1" {
+		peor, peorDesc, otros := 0, "", 0
+		ids := make([]int64, 0, len(in.Lineas))
+		for _, l := range in.Lineas {
+			ids = append(ids, l.ItemID)
+		}
+		ex, _ := models.InvExistencias(ids)
+		for _, l := range in.Lineas {
+			cur, ok := ex[l.ItemID]
+			if !ok {
+				continue
+			}
+			if suben := l.Contado - cur.Existencia; suben > lim {
+				if suben > peor {
+					peor, peorDesc = suben, cur.Descripcion
+				}
+				otros++
+			}
+		}
+		if peor > 0 && invLimiteExcedido(c, peor, peorDesc, otros-1) {
 			return
 		}
 	}
