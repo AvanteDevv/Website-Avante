@@ -38,12 +38,76 @@ window.Inv = (function () {
     opts = opts || {};
     var init = { method: opts.method || 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } };
     if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
+    if (opts.confirmarLimite) init.headers['X-Confirmar-Limite'] = '1';
     return fetch(url, init).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
+        // Límite de piezas: el servidor pide confirmar una cantidad fuera de lo normal.
+        if (r.status === 409 && d.limite_piezas && !opts.confirmarLimite) {
+          return confirmLimite(d).then(function (ok) {
+            if (!ok) {
+              var err = new Error('No se guardó. Revisa la cantidad de piezas.');
+              err.cancelado = true;
+              throw err;
+            }
+            var o2 = {}; for (var k in opts) o2[k] = opts[k];
+            o2.confirmarLimite = true;
+            return api(url, o2);
+          });
+        }
         if (!r.ok) throw new Error(d.error || 'Algo salió mal. Intenta de nuevo.');
         return d;
       });
     });
+  }
+
+  /* ---------- Aviso: "¿Seguro que deseas agregar 7,000 piezas?" ---------- */
+  var limOv = null, limResolve = null;
+  function confirmLimite(d) {
+    if (!limOv) {
+      limOv = document.createElement('div');
+      limOv.className = 'admin-modal-overlay inv-lim-overlay';
+      limOv.innerHTML =
+        '<div class="admin-modal-card admin-modal-card--sm inv-lim-card" role="alertdialog" aria-modal="true" aria-labelledby="invLimTitle" aria-describedby="invLimText">' +
+          '<div class="admin-modal-body inv-lim-body">' +
+            '<span class="inv-lim-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>' +
+            '<h3 id="invLimTitle"></h3>' +
+            '<p class="inv-lim-text" id="invLimText"></p>' +
+            '<div class="inv-lim-meta" id="invLimMeta"></div>' +
+            '<div class="admin-confirm-actions inv-lim-actions">' +
+              '<button type="button" class="btn small" data-lim="no">Revisar cantidad</button>' +
+              '<button type="button" class="btn small solid inv-lim-yes" data-lim="si"></button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(limOv);
+      limOv.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-lim]');
+        if (b) { limDone(b.getAttribute('data-lim') === 'si'); return; }
+        if (e.target === limOv) limDone(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && limOv.classList.contains('open')) { e.stopImmediatePropagation(); limDone(false); }
+      }, true);
+    }
+    var n = num(d.piezas), lim = num(d.limite);
+    limOv.querySelector('#invLimTitle').textContent = '¿Seguro que deseas agregar ' + n + ' piezas?';
+    limOv.querySelector('#invLimText').innerHTML = (d.articulo ? 'De <b>' + esc(d.articulo) + '</b> se ' : 'Se ') +
+      'agregarían <b>' + n + '</b> piezas en un solo movimiento. Es más de lo normal: el límite que puso el administrador es de <b>' + lim + '</b>.';
+    limOv.querySelector('#invLimMeta').textContent = d.otros > 0
+      ? 'En este conteo hay ' + (d.otros === 1 ? 'otro artículo' : d.otros + ' artículos más') + ' que también pasan del límite.'
+      : 'Si fue un error de captura (un cero de más, el escáner repitió), regresa y corrígelo.';
+    limOv.querySelector('.inv-lim-yes').textContent = 'Sí, agregar ' + n;
+    openModal(limOv);
+    var card = limOv.querySelector('.inv-lim-card');
+    card.classList.remove('is-shake'); void card.offsetWidth; card.classList.add('is-shake');
+    setTimeout(function () { var no = limOv.querySelector('[data-lim="no"]'); if (no) no.focus(); }, 60);
+    return new Promise(function (res) { limResolve = res; });
+  }
+  function limDone(ok) {
+    if (!limOv) return;
+    closeModal(limOv);
+    var r = limResolve; limResolve = null;
+    if (r) r(ok);
   }
 
   var toastEl = null;
@@ -66,6 +130,17 @@ window.Inv = (function () {
     ov.classList.remove('open');
     if (!document.querySelector('.admin-modal-overlay.open')) document.body.style.overflow = '';
   }
+  // Filtros blancos (.inv-chips): "pop" al elegir uno.
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest && e.target.closest('.inv-chips > button');
+    if (!chip || reduceMotion || chip.disabled) return;
+    chip.classList.remove('is-pop'); void chip.offsetWidth; chip.classList.add('is-pop');
+  });
+  document.addEventListener('animationend', function (e) {
+    if (e.animationName === 'invChipPop' && e.target.classList) e.target.classList.remove('is-pop');
+  });
+
   // Clic afuera / X / Esc cierran cualquier modal del panel.
   document.addEventListener('click', function (e) {
     var close = e.target.closest('[data-close-modal]');
