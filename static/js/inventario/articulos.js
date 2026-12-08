@@ -1950,7 +1950,11 @@
       set.classList.toggle('is-off', !on.checked);
       var v = valor();
       ov.querySelectorAll('#limPresets button').forEach(function (b) { b.classList.toggle('is-on', +b.getAttribute('data-v') === v); });
-      $('limExample').innerHTML = on.checked && v > 0
+      var activo = on.checked && v > 0;
+      $('limIntro').innerHTML = activo
+        ? 'Si alguien agrega <b>más de ' + I.num(v) + (v === 1 ? ' pieza' : ' piezas') + '</b> de un mismo artículo en un solo movimiento (alta, entrada, fijar existencia o conteo), se le preguntará: <i>“¿Seguro que deseas agregar ' + I.num(v + 1) + ' piezas?”</i>'
+        : 'Con el aviso apagado, cualquier cantidad de piezas se guarda directo, sin pedir confirmación.';
+      $('limExample').innerHTML = activo
         ? 'Ejemplo: si agregan <b>' + I.num(v + 1) + '</b> piezas o más de un mismo modelo, se les pedirá confirmar. Hasta <b>' + I.num(v) + '</b> pasa directo.'
         : 'Sin aviso: cualquier cantidad se guarda directo.';
     }
