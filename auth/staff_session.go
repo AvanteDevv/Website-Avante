@@ -49,17 +49,20 @@ const (
 )
 
 // StaffRoles: en orden de preferencia cuando no hay otra pista.
-var StaffRoles = []string{"admin", "receptionist", "optometrist", "employee", "inventario", "blogger", "laboratorio"}
+var StaffRoles = []string{"admin", "receptionist", "optometrist", "employee", "inventario", "blogger", "laboratorio", "auxadmin"}
 
 // Rutas "de casa" de cada rol (la más larga gana).
 var staffRolePrefixes = map[string][]string{
-	"admin":        {"/admin", "/api/admin"},
+	"admin":        {"/admin", "/api/admin", "/admin/facturacion", "/api/admin/facturacion"},
 	"receptionist": {"/receptionist", "/api/receptionist"},
 	"optometrist":  {"/optometrist", "/api/optometrist"},
 	"employee":     {"/employee"},
 	"inventario":   {"/inventario", "/api/inventario"},
 	"blogger":      {"/admin/blogs", "/admin/blog"},
 	"laboratorio":  {"/laboratorio", "/api/laboratorio"},
+	// Auxiliar administrativo: usa las mismas páginas de Facturación que el
+	// admin (las dos cuentas comparten ese prefijo; decide la pestaña).
+	"auxadmin": {"/admin/facturacion", "/api/admin/facturacion"},
 }
 
 // StaffCookieName es la cookie de sesión de ese rol (formato anterior, una

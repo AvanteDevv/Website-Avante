@@ -305,6 +305,8 @@ func main() {
 	db.EnsureAvisosHTMLColumn()
 	// Logo del panel (Configuración) y solicitudes de factura (/facturacion).
 	db.EnsureMarcaTable()
+	// Cuentas de "Auxiliar administrativo" (solo ven Facturación).
+	db.EnsureAuxAdminsTable()
 	db.EnsureSettingsTable()
 	db.EnsureFacturacionTable()
 
@@ -537,6 +539,8 @@ func main() {
 	citasStaff := handlers.RequireRole(handlers.RoleAdmin, handlers.RoleOptometrist, handlers.RoleReceptionist)
 	// Blog: el admin y la cuenta del Blog (blogger@avanteoptics.mx).
 	blogStaff := handlers.RequireRole(handlers.RoleAdmin, handlers.RoleBlogger)
+	// Facturación: el admin y el auxiliar administrativo.
+	facStaff := handlers.RequireRole(handlers.RoleAdmin, handlers.RoleAuxAdmin)
 
 	adminGroup := router.Group("/admin", handlers.RequireAdminAuth())
 	{
@@ -566,8 +570,8 @@ func main() {
 		adminGroup.PUT("/citas/:id", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentByStaff)
 		adminGroup.DELETE("/citas/:id", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.DeleteAppointment)
 		adminGroup.GET("/configuracion", onlyAdmin, adminHandlers.Settings)
-		adminGroup.GET("/facturacion", onlyAdmin, handlers.AdminFacturacionPage)
-		adminGroup.GET("/facturacion/:id/ticket", onlyAdmin, handlers.AdminFacturaTicket)
+		adminGroup.GET("/facturacion", facStaff, handlers.AdminFacturacionPage)
+		adminGroup.GET("/facturacion/:id/ticket", facStaff, handlers.AdminFacturaTicket)
 		adminGroup.POST("/configuracion/horarios", onlyAdmin, adminHandlers.UpdateAgendaHours)
 		// Días cerrados (día inhábil, inventario…): no se agendan y en los
 		// calendarios de los clientes salen como «Cerrado».
@@ -1064,9 +1068,13 @@ func main() {
 		apiAdmin.DELETE("/configuracion/logo", onlyAdmin, handlers.AdminBorrarLogo)
 
 		// Solicitudes de factura (/facturacion)
-		apiAdmin.GET("/facturacion", onlyAdmin, handlers.AdminListFacturas)
-		apiAdmin.PATCH("/facturacion/:id/estado", onlyAdmin, handlers.AdminFacturaEstado)
-		apiAdmin.DELETE("/facturacion/:id", onlyAdmin, handlers.AdminDeleteFactura)
+		apiAdmin.GET("/facturacion", facStaff, handlers.AdminListFacturas)
+		apiAdmin.GET("/facturacion/eventos", facStaff, handlers.FacturacionEventos)
+		apiAdmin.GET("/facturacion/correos", facStaff, handlers.AdminGetFacturaCorreos)
+		apiAdmin.PUT("/facturacion/correos", facStaff, handlers.AdminSetFacturaCorreos)
+		apiAdmin.POST("/facturacion/correos/prueba", facStaff, handlers.AdminPruebaFacturaCorreos)
+		apiAdmin.PATCH("/facturacion/:id/estado", facStaff, handlers.AdminFacturaEstado)
+		apiAdmin.DELETE("/facturacion/:id", facStaff, handlers.AdminDeleteFactura)
 
 		// Comunicación interna (avisos + grupos de chat)
 		apiAdmin.GET("/comunicacion/directorio", onlyAdmin, adminHandlers.CommsDirectory)

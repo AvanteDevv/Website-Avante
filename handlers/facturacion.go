@@ -25,16 +25,21 @@ import (
 // FACTURACIÓN — el cliente pide su factura desde el sitio.
 //   - Pública: GET  /facturacion             (formulario: ticket + datos fiscales)
 //              POST /api/facturacion         (multipart con el ticket)
-//   - Admin:   GET    /admin/facturacion
+//   - Admin y auxiliar administrativo:
+//              GET    /admin/facturacion
 //              GET    /api/admin/facturacion
+//              GET    /api/admin/facturacion/eventos   (tiempo real, SSE)
 //              PATCH  /api/admin/facturacion/:id/estado {estado}
 //              DELETE /api/admin/facturacion/:id
 //              GET    /admin/facturacion/:id/ticket   (?descargar=1)
+//              GET    /api/admin/facturacion/correos   {correos, respaldo, smtp}
+//              PUT    /api/admin/facturacion/correos   {correos: [...]}
+//              POST   /api/admin/facturacion/correos/prueba
 //
-// El ticket se guarda en el bucket (facturacion/…) y además llega adjunto al
-// correo de la óptica: FACTURACION_EMAIL (uno o varios separados por coma) o,
-// si no está, la cuenta que envía (SMTP_USER). Al cliente le llega una
-// confirmación.
+// El ticket se guarda en el bucket (facturacion/…) y además llega adjunto a
+// los correos que pusieron en el panel. Si no hay ninguno: FACTURACION_EMAIL
+// (uno o varios separados por coma) o, si no está, la cuenta que envía
+// (SMTP_USER). Al cliente le llega una confirmación.
 
 const ticketMaxBytes = 10 << 20 // 10 MB
 
@@ -109,6 +114,7 @@ func FacturacionPage(c *gin.Context) {
 		"ActivePage": "facturacion",
 		"Regimenes":  models.RegimenesFiscales,
 		"Usos":       models.UsosCFDI,
+		"Formas":     models.FormasPagoFactura,
 	}))
 }
 
@@ -125,12 +131,13 @@ func SolicitarFactura(c *gin.Context) {
 		return
 	}
 	in := models.FacturaInput{
-		Nombre:  c.PostForm("nombre"),
-		RFC:     c.PostForm("rfc"),
-		Regimen: c.PostForm("regimen"),
-		CP:      c.PostForm("cp"),
-		UsoCFDI: c.PostForm("uso_cfdi"),
-		Correo:  c.PostForm("correo"),
+		Nombre:    c.PostForm("nombre"),
+		RFC:       c.PostForm("rfc"),
+		Regimen:   c.PostForm("regimen"),
+		CP:        c.PostForm("cp"),
+		UsoCFDI:   c.PostForm("uso_cfdi"),
+		FormaPago: c.PostForm("forma_pago"),
+		Correo:    c.PostForm("correo"),
 	}
 	if msg := in.Limpiar(); msg != "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg})
@@ -193,12 +200,22 @@ func SolicitarFactura(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo enviar tu solicitud. Intenta de nuevo."})
 		return
 	}
+	facEvents.broadcast(400 * time.Millisecond) // el panel se actualiza solo
 	go enviarSolicitudFactura(*f, ctype, data, baseURL(c)+"/admin/facturacion")
 	c.JSON(http.StatusCreated, gin.H{"ok": true, "folio": f.ID})
 }
 
-// facturacionDestinos: FACTURACION_EMAIL o, si no está, la cuenta que envía.
+// facturacionDestinos: los correos del panel; si no hay, FACTURACION_EMAIL o,
+// si no está, la cuenta que envía.
 func facturacionDestinos() []string {
+	if l := models.FacturacionCorreos(); len(l) > 0 {
+		return l
+	}
+	return facturacionRespaldo()
+}
+
+// facturacionRespaldo: a dónde llegan si en el panel no pusieron ninguno.
+func facturacionRespaldo() []string {
 	out := []string{}
 	for _, a := range strings.Split(os.Getenv("FACTURACION_EMAIL"), ",") {
 		if a = strings.TrimSpace(a); a != "" {
@@ -234,6 +251,7 @@ func enviarSolicitudFactura(f models.SolicitudFactura, ctype string, ticket []by
 		fila("Régimen fiscal", e(f.Regimen+" · "+f.RegimenNombre)) +
 		fila("Código postal", e(f.CP)) +
 		fila("Uso del CFDI", e(f.UsoLabel)) +
+		fila("Forma de pago", e(f.FormaLabel)) +
 		fila("Correo", `<a href="mailto:`+e(f.Correo)+`" style="color:#041cff;">`+e(f.Correo)+`</a>`) +
 		`</table></td></tr>
 <tr><td style="padding:0 28px 28px;"><a href="` + e(panelURL) + `" style="display:inline-block;background:#041cff;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 22px;border-radius:100px;">Ver en el panel</a></td></tr>
@@ -267,9 +285,85 @@ func enviarSolicitudFactura(f models.SolicitudFactura, ctype string, ticket []by
 
 /* ---------------- admin ---------------- */
 
-// AdminFacturacionPage — GET /admin/facturacion
+// AdminFacturacionPage — GET /admin/facturacion (admin y auxiliar administrativo)
 func AdminFacturacionPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "facturacion-admin.html", gin.H{"ActivePage": "admin-facturacion"})
+	c.HTML(http.StatusOK, "facturacion-admin.html", WithStaff(c, gin.H{"ActivePage": "admin-facturacion"}))
+}
+
+// Tiempo real: el panel se actualiza en cuanto llega una solicitud o
+// alguien cambia una (otra pestaña, el admin y el auxiliar a la vez).
+var facEvents = &pushBroker{subs: map[chan struct{}]bool{}, event: "facturacion"}
+
+// FacturacionEventos — GET /api/admin/facturacion/eventos (text/event-stream)
+func FacturacionEventos(c *gin.Context) { facEvents.serve(c) }
+
+// AdminGetFacturaCorreos — GET /api/admin/facturacion/correos
+func AdminGetFacturaCorreos(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"correos":  models.FacturacionCorreos(),
+		"respaldo": facturacionRespaldo(),
+		"max":      models.FacturacionCorreosMax,
+		"smtp":     mailer.Enabled(),
+	})
+}
+
+// AdminSetFacturaCorreos — PUT /api/admin/facturacion/correos {correos: [...]}
+func AdminSetFacturaCorreos(c *gin.Context) {
+	var in struct {
+		Correos []string `json:"correos"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Datos no válidos."})
+		return
+	}
+	if len(in.Correos) > models.FacturacionCorreosMax {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Puedes poner hasta " + strconv.Itoa(models.FacturacionCorreosMax) + " correos."})
+		return
+	}
+	list, err := models.SetFacturacionCorreos(in.Correos)
+	if errors.Is(err, models.ErrFacturacionCorreo) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Revisa los correos: alguno no es válido."})
+		return
+	}
+	if err != nil {
+		log.Printf("facturación: guardar correos: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron guardar los correos."})
+		return
+	}
+	facEvents.broadcast(300 * time.Millisecond)
+	c.JSON(http.StatusOK, gin.H{"ok": true, "correos": list, "respaldo": facturacionRespaldo()})
+}
+
+// AdminPruebaFacturaCorreos — POST /api/admin/facturacion/correos/prueba
+// Manda un correo de prueba a los destinos para confirmar que sí llegan.
+func AdminPruebaFacturaCorreos(c *gin.Context) {
+	if !mailer.Enabled() {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "El envío de correos no está configurado en el servidor (SMTP)."})
+		return
+	}
+	to := facturacionDestinos()
+	if len(to) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Agrega al menos un correo."})
+		return
+	}
+	quien := c.GetString("staff_name")
+	body := `<!DOCTYPE html><html lang="es"><body style="margin:0;background:#F5F7FF;font-family:Arial,Helvetica,sans-serif;color:#0A0E38;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;background:#ffffff;border:1px solid #DDE3FA;border-radius:20px;">
+<tr><td style="background:#041cff;border-radius:20px 20px 0 0;padding:22px 28px;color:#ffffff;font-size:18px;font-weight:bold;">Correo de prueba · Facturación</td></tr>
+<tr><td style="padding:26px 28px 30px;font-size:15px;line-height:1.6;">¡Listo! Este correo sí recibe las solicitudes de factura que los clientes mandan desde la página de Facturación de Avante Optics (con su ticket adjunto).<br><br><span style="color:#6670A6;font-size:13px;">Prueba enviada desde el panel` + func() string {
+		if quien != "" {
+			return " por " + html.EscapeString(quien)
+		}
+		return ""
+	}() + `.</span></td></tr>
+</table></td></tr></table></body></html>`
+	if err := mailer.SendWithAttachmentsReplyTo(to, nil, "", "Prueba · Solicitudes de factura — Avante Optics", body, nil); err != nil {
+		log.Printf("facturación: correo de prueba: %v", err)
+		c.JSON(http.StatusBadGateway, gin.H{"error": "No se pudo enviar el correo de prueba. Revisa la configuración de correo del servidor."})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "enviado_a": to})
 }
 
 // AdminListFacturas — GET /api/admin/facturacion
@@ -314,6 +408,7 @@ func AdminFacturaEstado(c *gin.Context) {
 		return
 	}
 	f, _ := models.GetSolicitudFactura(id)
+	facEvents.broadcast(300 * time.Millisecond)
 	c.JSON(http.StatusOK, gin.H{"ok": true, "item": f})
 }
 
@@ -337,6 +432,7 @@ func AdminDeleteFactura(c *gin.Context) {
 			log.Printf("facturación: borrar ticket %s: %v", key, err)
 		}
 	}
+	facEvents.broadcast(300 * time.Millisecond)
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 

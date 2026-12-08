@@ -22,6 +22,9 @@
         {{if and .StaffRoleKey (eq .StaffRoleKey "blogger")}}
         <a href="/admin/blogs" class="userbar-menu-link{{if eq .ActivePage "admin-blogs"}} active{{end}}"><i data-feather="edit-3"></i>Blog</a>
         <a href="/blog" class="userbar-menu-link" target="_blank" rel="noopener"><i data-feather="external-link"></i>Ver el blog</a>
+        {{else if and .StaffRoleKey (eq .StaffRoleKey "auxadmin")}}
+        <a href="/admin/facturacion" class="userbar-menu-link{{if eq .ActivePage "admin-facturacion"}} active{{end}}"><i data-feather="file-text"></i>Facturación</a>
+        <a href="/facturacion" class="userbar-menu-link" target="_blank" rel="noopener"><i data-feather="external-link"></i>Ver página pública</a>
         {{else}}
         {{/* Las mismas secciones del sidebar. Como son muchas, cada área es un
              grupo que se abre con su flechita (se abre solo el de la página actual). */}}

@@ -32,6 +32,7 @@ var staffSucursalTables = map[string]string{
 	"receptionist": "receptionists",
 	"optometrist":  "optometrists",
 	"employee":     "employees",
+	"auxadmin":     "aux_admins",
 }
 
 // SucursalValida dice si la clave es una de las sucursales.

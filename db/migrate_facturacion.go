@@ -30,5 +30,9 @@ func EnsureFacturacionTable() {
 		log.Printf("facturación: no se pudo crear la tabla: %v", err)
 		return
 	}
+	// Forma de pago del ticket (catálogo del SAT: 01, 03, 04, 28).
+	if err := addColumnIfMissing("solicitudes_factura", "forma_pago", "VARCHAR(2) NOT NULL DEFAULT '' AFTER uso_cfdi"); err != nil {
+		log.Printf("facturación: columna forma_pago: %v", err)
+	}
 	log.Println("facturación: tabla lista")
 }

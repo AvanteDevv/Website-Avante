@@ -25,7 +25,7 @@
     <div class="cuenta-header admin-header-row">
       <div>
         <h1>Facturación</h1>
-        <p>Las solicitudes de factura que llegan desde la página pública. También llegan al correo con el ticket adjunto.</p>
+        <p>Las solicitudes de factura que llegan desde la página pública. Aparecen aquí al momento y también llegan a los correos de abajo, con el ticket adjunto.</p>
       </div>
       <div class="vac-head-actions">
         <a href="/facturacion" target="_blank" rel="noopener" class="btn thin vac-btn-ghost" id="facVerPagina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg> Ver página de facturación</a>
@@ -76,6 +76,30 @@
             <tr><td colspan="7" class="vac-empty">Cargando…</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="panel fac-mail-panel" id="facMailPanel">
+      <div class="panel-head">
+        <div>
+          <h2>Correos que reciben las solicitudes</h2>
+          <p>Cada vez que un cliente pide su factura, a estos correos les llega su información con la foto o PDF del ticket. Al responder ese correo le contestas directo al cliente.</p>
+        </div>
+        <button type="button" class="btn thin vac-btn-ghost fac-mail-test" id="facMailTest" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg> Enviar prueba</button>
+      </div>
+      <div class="fac-mail-body">
+        <ul class="fac-mail-list" id="facMailList" aria-live="polite"></ul>
+        <form class="fac-mail-add" id="facMailForm" novalidate>
+          <div class="search-box fac-mail-input">
+            <div class="search-box-glow"></div>
+            <div class="search-box-inner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg>
+              <input type="email" id="facMailInput" placeholder="facturacion@ejemplo.com" autocomplete="email" inputmode="email" maxlength="120">
+            </div>
+          </div>
+          <button type="submit" class="btn solid small fac-mail-btn" id="facMailAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Agregar</button>
+        </form>
+        <p class="fac-mail-note" id="facMailNote"></p>
       </div>
     </section>
   </main>

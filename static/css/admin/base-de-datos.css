@@ -287,6 +287,8 @@ body.dark .role-badge.optometrist{ background:#0f6fa8; color:var(--on-accent); }
 body.dark .role-badge.receptionist{ background:#7a2fbf; color:var(--on-accent); }
 .role-badge.employee{ background:#E6F6EC; color:#1f7a3d; }
 body.dark .role-badge.employee{ background:#1f7a3d; color:var(--on-accent); }
+.role-badge.auxadmin{ background:#FFF1E0; color:#b35c00; }
+body.dark .role-badge.auxadmin{ background:#b35c00; color:var(--on-accent); }
 
 .admin-modal-overlay{
   position:fixed; inset:0;
@@ -387,6 +389,17 @@ body.dark .role-badge.employee{ background:#1f7a3d; color:var(--on-accent); }
   transition:opacity .22s var(--ease), transform .22s var(--ease);
 }
 .admin-role-select.is-open .admin-role-select-menu{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+/* "Nuevo / Editar trabajador": Puesto y Sucursal están al final del
+   formulario, así que su lista abre hacia ARRIBA (si abre hacia abajo
+   queda cortada por el modal y hay que hacer scroll adentro). */
+#newUserRoleSelect .admin-role-select-menu,
+#newUserSucSelect .admin-role-select-menu,
+#editUserSucSelect .admin-role-select-menu{
+  top:auto; bottom:calc(100% + 8px); transform:translateY(8px) scale(.98); transform-origin:bottom center;
+}
+#newUserRoleSelect.is-open .admin-role-select-menu,
+#newUserSucSelect.is-open .admin-role-select-menu,
+#editUserSucSelect.is-open .admin-role-select-menu{ transform:translateY(0) scale(1); }
 
 .admin-role-option{
   display:flex; align-items:center; justify-content:space-between; gap:8px;

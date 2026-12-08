@@ -264,7 +264,7 @@ var BdPhone = (function () {
 
 /* ---------- Modal: Ver usuario / Editar usuario ---------- */
 (function () {
-  var ROLE_LABELS = { cliente: 'Cliente', admin: 'Administrador', optometrist: 'Optometrista', receptionist: 'Recepcionista', employee: 'Empleado' };
+  var ROLE_LABELS = { cliente: 'Cliente', admin: 'Administrador', optometrist: 'Optometrista', receptionist: 'Recepcionista', employee: 'Empleado', auxadmin: 'Auxiliar administrativo' };
   function roleLabelOf(role) { return ROLE_LABELS[role] || role; }
   var SUC_LABELS = { hermosillo: 'Hermosillo', nogales: 'Nogales', empalme: 'Empalme' };
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
@@ -434,7 +434,7 @@ var BdPhone = (function () {
     // Cliente, recepcionista, optometrista y empleado son personas: se exige
     // apellido(s). Admin se deja libre porque a veces es una cuenta
     // de marca (p. ej. "Avante-Admin").
-    var NAME_REQUIRES_LASTNAME = ['cliente', 'receptionist', 'optometrist', 'employee'];
+    var NAME_REQUIRES_LASTNAME = ['cliente', 'receptionist', 'optometrist', 'employee', 'auxadmin'];
     if (NAME_REQUIRES_LASTNAME.indexOf(role) !== -1 && !lastName) {
       if (errorEl) errorEl.textContent = 'Escribe el apellido.';
       return;
@@ -496,7 +496,7 @@ var BdPhone = (function () {
   // apellido(s). Admin se deja libre (a veces es una cuenta de marca,
   // p. ej. "Avante-Admin") — mismo criterio que valida el submit del
   // formulario y el backend.
-  var NAME_REQUIRES_LASTNAME = ['cliente', 'receptionist', 'optometrist', 'employee'];
+  var NAME_REQUIRES_LASTNAME = ['cliente', 'receptionist', 'optometrist', 'employee', 'auxadmin'];
   function updateLastNameRequirement(role) {
     var requires = NAME_REQUIRES_LASTNAME.indexOf(role) !== -1;
     if (lastNameInput) lastNameInput.required = requires;

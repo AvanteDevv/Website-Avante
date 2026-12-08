@@ -100,6 +100,9 @@ func Trabajadores(c *gin.Context) {
 		SELECT id, name, email, created_at, COALESCE(sucursal, 'hermosillo'), 'receptionist' AS role FROM receptionists
 		UNION ALL
 		SELECT id, name, email, created_at, COALESCE(sucursal, 'hermosillo'), 'employee' AS role FROM employees
+		UNION ALL
+		SELECT id, CONVERT(name USING utf8mb4) COLLATE utf8mb4_unicode_ci, CONVERT(email USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+			created_at, CONVERT(COALESCE(sucursal, 'hermosillo') USING utf8mb4) COLLATE utf8mb4_unicode_ci, 'auxadmin' AS role FROM aux_admins
 	`)
 	if err != nil {
 		log.Printf("admin.Trabajadores: error querying staff: %v", err)
@@ -135,7 +138,7 @@ func Trabajadores(c *gin.Context) {
 	for i, s := range models.Sucursales {
 		sucOrder[s.Key] = i
 	}
-	roleOrder := map[string]int{"admin": 0, "receptionist": 1, "optometrist": 2, "employee": 3}
+	roleOrder := map[string]int{"admin": 0, "auxadmin": 1, "receptionist": 2, "optometrist": 3, "employee": 4}
 	sort.SliceStable(usuarios, func(i, j int) bool {
 		a, b := usuarios[i], usuarios[j]
 		if sucOrder[a.Sucursal] != sucOrder[b.Sucursal] {

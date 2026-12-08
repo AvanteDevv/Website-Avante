@@ -75,6 +75,10 @@
     {{/* Cuenta del Blog (blogger@avanteoptics.mx): solo ve Blog. */}}
     <a href="/admin/blogs" class="cuenta-nav-link{{if eq .ActivePage "admin-blogs"}} active{{end}}"><i data-feather="edit-3"></i><span>Blog</span><span class="cuenta-nav-tooltip">Blog</span></a>
     <a href="/blog" class="cuenta-nav-link" target="_blank" rel="noopener"><i data-feather="external-link"></i><span>Ver el blog</span><span class="cuenta-nav-tooltip">Ver el blog</span></a>
+    {{else if and .StaffRoleKey (eq .StaffRoleKey "auxadmin")}}
+    {{/* Auxiliar administrativo: solo Facturación. */}}
+    <a href="/admin/facturacion" class="cuenta-nav-link{{if eq .ActivePage "admin-facturacion"}} active{{end}}"><i data-feather="file-text"></i><span>Facturación</span><span class="cuenta-nav-tooltip">Facturación</span></a>
+    <a href="/facturacion" class="cuenta-nav-link" target="_blank" rel="noopener"><i data-feather="external-link"></i><span>Ver página pública</span><span class="cuenta-nav-tooltip">Ver la página de facturación</span></a>
     {{else}}
     {{/* Agrupado por área: cada grupo se abre con su flechita (acordeón;
          sidebar.js abre el de la página actual). Encogido se ven los íconos. */}}

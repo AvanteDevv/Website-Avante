@@ -64,7 +64,7 @@
     var words = norm(q).split(/\s+/).filter(Boolean);
     var list = items.filter(function (f) {
       if (filtro && f.estado !== filtro) return false;
-      var hay = norm(f.nombre + ' ' + f.rfc + ' ' + f.correo + ' #' + f.id + ' ' + f.id + ' ' + f.regimen + ' ' + f.regimen_nombre);
+      var hay = norm(f.nombre + ' ' + f.rfc + ' ' + f.correo + ' #' + f.id + ' ' + f.id + ' ' + f.regimen + ' ' + f.regimen_nombre + ' ' + (f.forma_label || ''));
       return words.every(function (w) { return hay.indexOf(w) !== -1; });
     });
     if (!list.length) {
@@ -98,10 +98,114 @@
     }).join('');
   }
 
+  var cargado = false;
   function load() {
-    return api('/api/admin/facturacion').then(function (d) { items = d.items || []; render(); })
-      .catch(function (e) { body.innerHTML = '<tr><td colspan="7" class="vac-empty">' + esc(e.message) + '</td></tr>'; $('facSub').textContent = ''; });
+    return api('/api/admin/facturacion').then(function (d) {
+      var antes = {};
+      items.forEach(function (x) { antes[x.id] = true; });
+      var nuevos = (d.items || []).filter(function (x) { return cargado && !antes[x.id]; });
+      // Conserva el objeto del detalle abierto (si sigue existiendo).
+      if (cur) {
+        var same = (d.items || []).filter(function (x) { return x.id === cur.id; })[0];
+        if (same) { for (var k in same) cur[k] = same[k]; d.items = d.items.map(function (x) { return x.id === cur.id ? cur : x; }); if ($('facModal').classList.contains('open')) { segSet(cur.estado); foot(cur); } }
+      }
+      items = d.items || [];
+      render();
+      cargado = true;
+      if (nuevos.length) {
+        toast(nuevos.length === 1 ? 'Nueva solicitud de ' + nuevos[0].nombre : nuevos.length + ' solicitudes nuevas');
+        nuevos.forEach(function (n) {
+          var tr = body.querySelector('tr[data-id="' + n.id + '"]');
+          if (tr) tr.classList.add('is-fresh');
+        });
+      }
+    }).catch(function (e) { if (!cargado) { body.innerHTML = '<tr><td colspan="7" class="vac-empty">' + esc(e.message) + '</td></tr>'; $('facSub').textContent = ''; } });
   }
+
+  /* ---------------- tiempo real ---------------- */
+  // Llega una solicitud nueva (o alguien cambia una) → se actualiza sola.
+  var es = null, lastSync = Date.now();
+  function sync() { lastSync = Date.now(); load(); }
+  function connect() {
+    if (!window.EventSource || es) return;
+    es = new EventSource('/api/admin/facturacion/eventos');
+    es.addEventListener('facturacion', sync);
+    es.addEventListener('hola', function () { if (Date.now() - lastSync > 3000) sync(); });
+    es.onerror = function () { if (es && es.readyState === 2) { es = null; setTimeout(connect, 5000); } };
+  }
+  window.addEventListener('online', function () { if (!es) connect(); sync(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastSync > 20000) sync(); });
+  setInterval(function () {
+    if (!document.hidden && navigator.onLine && Date.now() - lastSync > 60000 && (!es || es.readyState !== 1)) sync();
+  }, 15000);
+  connect();
+
+  /* ---------------- correos que reciben las solicitudes ---------------- */
+  var mail = { correos: [], respaldo: [], max: 5, smtp: true };
+  var mList = $('facMailList'), mForm = $('facMailForm'), mInput = $('facMailInput'), mNote = $('facMailNote'), mTest = $('facMailTest');
+  var MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function mailRender(nuevo) {
+    mList.innerHTML = mail.correos.map(function (c) {
+      return '<li class="fac-mail-chip' + (c === nuevo ? ' is-new' : '') + '" data-c="' + esc(c) + '"><span class="fac-mail-ico" aria-hidden="true">' + esc(c.charAt(0).toUpperCase()) + '</span><span class="fac-mail-addr">' + esc(c) + '</span>' +
+        '<button type="button" class="fac-mail-del" aria-label="Quitar ' + esc(c) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></li>';
+    }).join('') || '<li class="fac-mail-empty">Todavía no agregas correos.</li>';
+    var lleno = mail.correos.length >= mail.max;
+    mInput.disabled = lleno; $('facMailAdd').disabled = lleno;
+    mInput.placeholder = lleno ? 'Máximo ' + mail.max + ' correos' : 'facturacion@ejemplo.com';
+    var destinos = mail.correos.length ? mail.correos : mail.respaldo;
+    mTest.disabled = !mail.smtp || !destinos.length;
+    if (!mail.smtp) {
+      mNote.className = 'fac-mail-note is-warn';
+      mNote.textContent = 'El envío de correos no está configurado en el servidor (SMTP): las solicitudes sí llegan a este panel, pero no por correo.';
+    } else if (!mail.correos.length) {
+      mNote.className = 'fac-mail-note' + (mail.respaldo.length ? '' : ' is-warn');
+      mNote.textContent = mail.respaldo.length
+        ? 'Mientras no agregues ninguno, llegan a ' + mail.respaldo.join(', ') + '.'
+        : 'Agrega al menos un correo para recibirlas también por correo.';
+    } else {
+      mNote.className = 'fac-mail-note';
+      mNote.textContent = 'Hasta ' + mail.max + ' correos. Con “Enviar prueba” confirmas que sí les llegan.';
+    }
+  }
+  function mailSave(list, nuevo) {
+    return api('/api/admin/facturacion/correos', 'PUT', { correos: list }).then(function (d) {
+      mail.correos = d.correos || []; mail.respaldo = d.respaldo || mail.respaldo;
+      mailRender(nuevo);
+    });
+  }
+  api('/api/admin/facturacion/correos').then(function (d) {
+    mail.correos = d.correos || []; mail.respaldo = d.respaldo || []; mail.max = d.max || 5; mail.smtp = !!d.smtp;
+    mailRender();
+  }).catch(function () { mNote.textContent = 'No se pudieron cargar los correos.'; });
+  mForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = mInput.value.trim().toLowerCase();
+    var box = mInput.closest('.search-box');
+    if (!MAIL_RE.test(v)) { box.classList.add('is-bad'); pop(box); toast('Escribe un correo válido.'); mInput.focus(); return; }
+    if (mail.correos.indexOf(v) !== -1) { toast('Ese correo ya está en la lista.'); mInput.select(); return; }
+    var btn = $('facMailAdd'); btn.disabled = true;
+    mailSave(mail.correos.concat(v), v).then(function () { mInput.value = ''; toast('Listo: ' + v + ' recibirá las solicitudes.'); })
+      .catch(function (er) { toast(er.message); }).finally(function () { btn.disabled = mail.correos.length >= mail.max; });
+  });
+  mInput.addEventListener('input', function () { mInput.closest('.search-box').classList.remove('is-bad'); });
+  mList.addEventListener('click', function (e) {
+    var b = e.target.closest('.fac-mail-del');
+    if (!b) return;
+    var li = b.closest('li'), c = li.getAttribute('data-c');
+    li.classList.add('is-out');
+    setTimeout(function () {
+      mailSave(mail.correos.filter(function (x) { return x !== c; })).then(function () { toast('Se quitó ' + c + '.'); })
+        .catch(function (er) { li.classList.remove('is-out'); toast(er.message); });
+    }, reduce ? 0 : 220);
+  });
+  mTest.addEventListener('click', function () {
+    var t = mTest.innerHTML;
+    mTest.disabled = true; mTest.classList.add('is-busy');
+    api('/api/admin/facturacion/correos/prueba', 'POST', {}).then(function (d) {
+      toast('Correo de prueba enviado a ' + (d.enviado_a || []).join(', ') + '. Revisa la bandeja (y spam).');
+    }).catch(function (er) { toast(er.message); })
+      .finally(function () { mTest.classList.remove('is-busy'); mTest.innerHTML = t; mailRender(); });
+  });
 
   $('facSearch').addEventListener('input', function () { q = this.value.trim(); render(); });
   $('facFilters').addEventListener('click', function (e) {
@@ -213,6 +317,7 @@
       dato('Código postal', f.cp) +
       dato('Régimen fiscal', f.regimen + ' · ' + f.regimen_nombre, f.regimen, 'is-wide') +
       dato('Uso del CFDI', f.uso_label, f.uso_cfdi, 'is-wide') +
+      dato('Forma de pago', f.forma_label, f.forma_pago ? f.forma_pago + ' · ' + f.forma_label : f.forma_label) +
       dato('Correo', f.correo, null, 'is-wide');
     var tk = $('facMTicket'), url = '/admin/facturacion/' + f.id + '/ticket';
     if (!f.tiene_ticket) {

@@ -8,8 +8,9 @@
   font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12.5px; font-weight:700; letter-spacing:.04em; color:var(--ink); white-space:nowrap;
 }
 .fac-table .fac-folio{ display:block; margin-top:5px; font-size:11.5px; color:var(--grey); }
-.fac-reg-cell{ min-width:170px; max-width:260px; gap:3px; }
-.fac-reg-cell small{ font-size:12px; color:var(--grey); line-height:1.35; }
+.fac-reg-cell{ min-width:150px; max-width:200px; gap:3px; }
+.fac-reg-cell small{ font-size:12px; color:var(--grey); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.fac-table .post-fecha{ white-space:normal; display:inline-block; min-width:92px; }
 .fac-table td.f-tk .post-cv-btn svg{ width:14px; height:14px; }
 
 .fac-badge.is-pendiente{ background:#fff6e5; color:#a15c00; }
@@ -94,4 +95,75 @@ body.dark .fac-table .fac-rfc-tag{ background:rgba(255,255,255,.08); }
 @media (prefers-reduced-motion:reduce){
   .fac-copy, .fac-copy svg, .fac-ticket-img img{ transition:none; }
   .fac-copy.is-copied{ animation:none; }
+}
+/* ---------- Correos que reciben las solicitudes ---------- */
+.fac-mail-panel{ margin-top:22px; }
+.fac-mail-panel .panel-head{ align-items:flex-start; gap:14px; }
+.fac-mail-panel .panel-head p{ max-width:620px; }
+.fac-mail-test{ flex-shrink:0; display:inline-flex; align-items:center; gap:7px; }
+.fac-mail-test svg{ width:14px; height:14px; transition:transform .35s cubic-bezier(.22,1.4,.36,1); }
+.fac-mail-test:hover:not(:disabled) svg{ transform:translate(2px,-2px) rotate(8deg); }
+.fac-mail-test:disabled{ opacity:.45; cursor:not-allowed; }
+.fac-mail-test.is-busy svg{ animation:facMailFly .9s var(--ease) infinite; }
+@keyframes facMailFly{ 0%{ transform:none; opacity:1; } 60%{ transform:translate(8px,-8px); opacity:0; } 61%{ transform:translate(-6px,6px); opacity:0; } 100%{ transform:none; opacity:1; } }
+.fac-mail-body{ padding:6px 24px 24px; display:flex; flex-direction:column; gap:14px; }
+.fac-mail-list{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
+.fac-mail-chip{
+  display:inline-flex; align-items:center; gap:10px; max-width:100%;
+  padding:6px 6px 6px 6px; border-radius:100px; border:1.5px solid var(--line); background:var(--white);
+  transition:border-color .2s var(--ease), transform .3s cubic-bezier(.22,1.4,.36,1), opacity .22s var(--ease), box-shadow .25s var(--ease);
+}
+.fac-mail-chip:hover{ border-color:var(--blue-300, #9aa6ff); transform:translateY(-2px); box-shadow:0 10px 20px -14px rgba(4,28,255,.5); }
+.fac-mail-chip.is-new{ animation:facMailIn .45s cubic-bezier(.22,1.4,.36,1); }
+@keyframes facMailIn{ 0%{ transform:scale(.7); opacity:0; } 100%{ transform:none; opacity:1; } }
+.fac-mail-chip.is-out{ transform:scale(.7); opacity:0; }
+.fac-mail-ico{
+  width:28px; height:28px; border-radius:50%; flex-shrink:0; display:grid; place-items:center;
+  background:var(--blue-600); color:#fff; font-size:12px; font-weight:800;
+}
+.fac-mail-addr{ font-size:13.5px; font-weight:600; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fac-mail-del{
+  width:28px; height:28px; border-radius:50%; border:0; flex-shrink:0; display:grid; place-items:center; cursor:pointer;
+  background:transparent; color:var(--grey);
+  transition:background .2s var(--ease), color .2s var(--ease), transform .5s cubic-bezier(.22,1.4,.36,1);
+}
+.fac-mail-del svg{ width:14px; height:14px; }
+.fac-mail-del:hover{ background:#fdecec; color:#d93036; transform:rotate(180deg); }
+body.dark .fac-mail-del:hover{ background:rgba(229,72,77,.16); color:#ff8a8e; }
+.fac-mail-empty{ font-size:13px; color:var(--grey); padding:8px 2px; }
+.fac-mail-add{ display:flex; gap:10px; align-items:stretch; max-width:560px; }
+.fac-mail-input{ flex:1; min-width:0; }
+.fac-mail-input.is-bad .search-box-inner{ border-color:#e5484d; }
+.fac-mail-input.is-pop{ animation:facPagoShake .45s cubic-bezier(.36,.07,.19,.97); }
+@keyframes facPagoShake{ 20%,60%{ transform:translateX(-4px); } 40%,80%{ transform:translateX(4px); } }
+.fac-mail-btn{ flex-shrink:0; display:inline-flex; align-items:center; gap:6px; color:#fff; }
+.fac-mail-btn svg{ width:14px; height:14px; transition:transform .35s cubic-bezier(.22,1.4,.36,1); }
+.fac-mail-btn:hover:not(:disabled) svg{ transform:rotate(90deg); }
+.fac-mail-btn:disabled{ opacity:.45; cursor:not-allowed; }
+.fac-mail-note{ font-size:12.5px; color:var(--grey); line-height:1.5; margin:0; }
+.fac-mail-note.is-warn{ color:#a15c00; }
+body.dark .fac-mail-note.is-warn{ color:#ffc46b; }
+body.dark .fac-mail-chip{ background:rgba(255,255,255,.04); }
+
+/* Solicitud recién llegada (en vivo) */
+.fac-table tbody tr.is-fresh td{ animation:facFresh 2.4s var(--ease); }
+@keyframes facFresh{ 0%,30%{ background:rgba(4,28,255,.08); } 100%{ background:transparent; } }
+
+@media (max-width:620px){
+  .fac-mail-panel .panel-head{ flex-direction:column; }
+  .fac-mail-test{ width:100%; justify-content:center; min-height:44px; }
+  .fac-mail-body{ padding:4px 16px 18px; }
+  .fac-mail-add{ flex-direction:column; }
+  .fac-mail-btn{ justify-content:center; min-height:44px; }
+  .fac-mail-chip{ width:100%; }
+  .fac-mail-addr{ flex:1; }
+}
+@media (prefers-reduced-motion:reduce){
+  .fac-mail-chip, .fac-mail-del{ transition:none; }
+  .fac-mail-chip.is-new, .fac-table tbody tr.is-fresh td, .fac-mail-test.is-busy svg{ animation:none; }
+}
+@media (min-width:621px){
+  .users-table.fac-table thead th, .users-table.fac-table tbody td{ padding-left:12px; padding-right:12px; }
+  .users-table.fac-table thead th:first-child, .users-table.fac-table tbody td:first-child{ padding-left:22px; }
+  .post-table.fac-table td.p-fecha{ white-space:normal; }
 }

@@ -32,7 +32,7 @@ type createUserInput struct {
 // porque a veces es una cuenta de marca (p. ej. "Avante-Admin").
 func requiresFullName(role string) bool {
 	switch role {
-	case "cliente", handlers.RoleReceptionist, handlers.RoleOptometrist, handlers.RoleEmployee:
+	case "cliente", handlers.RoleReceptionist, handlers.RoleOptometrist, handlers.RoleEmployee, handlers.RoleAuxAdmin:
 		return true
 	}
 	return false
@@ -135,6 +135,20 @@ func CreateUser(c *gin.Context) {
 		}
 		setSuc()
 		c.JSON(http.StatusCreated, e)
+		return
+
+	case handlers.RoleAuxAdmin:
+		a, err := models.CreateAuxAdmin(input.Name, input.Email, string(hash))
+		if errors.Is(err, models.ErrAuxAdminEmailTaken) {
+			c.JSON(http.StatusConflict, gin.H{"error": "Ya existe un auxiliar administrativo con ese correo."})
+			return
+		}
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear la cuenta de auxiliar administrativo."})
+			return
+		}
+		setSuc()
+		c.JSON(http.StatusCreated, a)
 		return
 	}
 
@@ -252,6 +266,18 @@ func UpdateUser(c *gin.Context) {
 			}
 		}
 
+	case handlers.RoleAuxAdmin:
+		if err := models.UpdateAuxAdmin(id, input.Name, input.Email); err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Cuenta de auxiliar administrativo no encontrada."})
+			return
+		}
+		if passwordHash != "" {
+			if err := models.UpdateAuxAdminPassword(id, passwordHash); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Usuario actualizado, pero no se pudo cambiar la contraseña."})
+				return
+			}
+		}
+
 	default:
 		// "cliente" y cualquier otro valor caen aquí — tabla `users`,
 		// tal como ya funcionaba.
@@ -313,6 +339,11 @@ func DeleteUser(c *gin.Context) {
 			return
 		}
 		purgeComms(handlers.RoleEmployee, id)
+	case handlers.RoleAuxAdmin:
+		if err := models.DeleteAuxAdmin(id); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo eliminar la cuenta de auxiliar administrativo."})
+			return
+		}
 	default:
 		if err := models.DeleteUser(id); err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Usuario no encontrado."})

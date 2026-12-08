@@ -74,9 +74,21 @@
           <div class="bv-field">
             <label for="facUso">Uso del CFDI</label>
             <select name="uso_cfdi" id="facUso">
-              {{range .Usos}}<option value="{{.Key}}"{{if eq .Key "G03"}} selected{{end}}>{{.Label}}</option>
+              {{range .Usos}}<option value="{{.Key}}" data-r="{{.RegimenesCSV}}"{{if eq .Key "G03"}} selected{{end}}>{{.Label}}</option>
               {{end}}
             </select>
+            <small class="fac-help" id="facUsoHelp" hidden></small>
+          </div>
+          <div class="bv-field">
+            <span class="fac-label" id="facFormaLbl">¿Cómo pagaste?</span>
+            <div class="fac-pago" id="facPago" role="radiogroup" aria-labelledby="facFormaLbl">
+              {{range .Formas}}<label class="fac-pago-opt" data-k="{{.Key}}">
+                <input type="radio" name="forma_pago" value="{{.Key}}">
+                <span class="fac-pago-ico" aria-hidden="true">{{if eq .Key "01"}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>{{else if eq .Key "03"}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>{{else}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>{{end}}</span>
+                <span class="fac-pago-txt">{{.Label}}</span>
+              </label>
+              {{end}}
+            </div>
           </div>
 
           <div class="fac-step">

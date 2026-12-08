@@ -45,13 +45,62 @@ var RegimenesFiscales = []RegimenFiscal{
 	{"626", "Régimen Simplificado de Confianza", true, true},
 }
 
-// Usos de CFDI más comunes para una compra en la óptica.
-var UsosCFDI = []Sucursal{
-	{"G03", "G03 · Gastos en general"},
-	{"G01", "G01 · Adquisición de mercancías"},
-	{"D01", "D01 · Honorarios médicos, dentales y gastos hospitalarios"},
-	{"S01", "S01 · Sin efectos fiscales"},
-	{"CP01", "CP01 · Pagos"},
+// Usos de CFDI para una compra en la óptica, con los regímenes fiscales
+// con los que se pueden usar (catálogo c_UsoCFDI del SAT), más las reglas
+// de la óptica:
+//   - Sueldos y salarios (605) no puede ser "Gastos en general".
+//   - Persona física con actividades empresariales y profesionales (612) no
+//     puede ser "Honorarios médicos".
+type UsoCFDI struct {
+	Key       string
+	Label     string
+	Regimenes []string
+}
+
+var UsosCFDI = []UsoCFDI{
+	{"G03", "G03 · Gastos en general", []string{"601", "603", "606", "612", "620", "621", "622", "623", "624", "625", "626"}},
+	{"G01", "G01 · Adquisición de mercancías", []string{"601", "603", "606", "612", "620", "621", "622", "623", "624", "625", "626"}},
+	{"D01", "D01 · Honorarios médicos, dentales y gastos hospitalarios", []string{"605", "606", "607", "608", "611", "614", "615", "625"}},
+	{"S01", "S01 · Sin efectos fiscales", nil}, // todos
+}
+
+// RegimenesCSV: "601,603,…" (vacío = todos) — para el formulario.
+func (u UsoCFDI) RegimenesCSV() string { return strings.Join(u.Regimenes, ",") }
+
+// UsoPermitido: ¿ese uso de CFDI se puede con ese régimen?
+func UsoPermitido(uso, regimen string) bool {
+	for _, u := range UsosCFDI {
+		if u.Key != uso {
+			continue
+		}
+		if len(u.Regimenes) == 0 {
+			return true
+		}
+		for _, r := range u.Regimenes {
+			if r == regimen {
+				return true
+			}
+		}
+		return false
+	}
+	return false
+}
+
+func usoLabel(k string) string {
+	for _, u := range UsosCFDI {
+		if u.Key == k {
+			return u.Label
+		}
+	}
+	return ""
+}
+
+// Forma de pago del ticket (catálogo c_FormaPago del SAT).
+var FormasPagoFactura = []Sucursal{
+	{"01", "Efectivo"},
+	{"28", "Tarjeta de débito"},
+	{"04", "Tarjeta de crédito"},
+	{"03", "Transferencia"},
 }
 
 var FacturaEstados = []Sucursal{
@@ -79,6 +128,8 @@ type SolicitudFactura struct {
 	CP            string `json:"cp"`
 	UsoCFDI       string `json:"uso_cfdi"`
 	UsoLabel      string `json:"uso_label"`
+	FormaPago     string `json:"forma_pago"`
+	FormaLabel    string `json:"forma_label"`
 	Correo        string `json:"correo"`
 	TicketKey     string `json:"-"`
 	TieneTicket   bool   `json:"tiene_ticket"`
@@ -92,12 +143,13 @@ type SolicitudFactura struct {
 }
 
 type FacturaInput struct {
-	Nombre  string
-	RFC     string
-	Regimen string
-	CP      string
-	UsoCFDI string
-	Correo  string
+	Nombre    string
+	RFC       string
+	Regimen   string
+	CP        string
+	UsoCFDI   string
+	FormaPago string
+	Correo    string
 }
 
 var (
@@ -113,6 +165,7 @@ func (in *FacturaInput) Limpiar() string {
 	in.Regimen = strings.TrimSpace(in.Regimen)
 	in.CP = strings.TrimSpace(in.CP)
 	in.UsoCFDI = strings.ToUpper(strings.TrimSpace(in.UsoCFDI))
+	in.FormaPago = strings.TrimSpace(in.FormaPago)
 	in.Correo = strings.ToLower(vacCut(in.Correo, 160))
 	if in.UsoCFDI == "" {
 		in.UsoCFDI = "G03"
@@ -142,8 +195,14 @@ func (in *FacturaInput) Limpiar() string {
 	if !cpRe.MatchString(in.CP) {
 		return "El código postal debe tener 5 dígitos."
 	}
-	if !validKey(UsosCFDI, in.UsoCFDI) {
+	if usoLabel(in.UsoCFDI) == "" {
 		return "Elige el uso del CFDI."
+	}
+	if !UsoPermitido(in.UsoCFDI, in.Regimen) {
+		return "Ese uso del CFDI no se puede con tu régimen fiscal. Elige otro."
+	}
+	if !validKey(FormasPagoFactura, in.FormaPago) {
+		return "Elige cómo pagaste: efectivo, tarjeta de débito, tarjeta de crédito o transferencia."
 	}
 	if a, err := mail.ParseAddress(in.Correo); err != nil || a.Address != in.Correo || !strings.Contains(in.Correo[strings.LastIndex(in.Correo, "@"):], ".") {
 		return "Escribe un correo válido: ahí te enviaremos tu factura."
@@ -151,20 +210,24 @@ func (in *FacturaInput) Limpiar() string {
 	return ""
 }
 
-const facCols = `id, nombre, rfc, regimen, cp, uso_cfdi, correo, ticket_key, ticket_nombre, ticket_tipo, ticket_size,
+const facCols = `id, nombre, rfc, regimen, cp, uso_cfdi, forma_pago, correo, ticket_key, ticket_nombre, ticket_tipo, ticket_size,
 	estado, correo_enviado, IFNULL(DATE_FORMAT(facturada_at, '%Y-%m-%dT%H:%i:%s'), ''), DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s')`
 
 func scanFactura(sc interface{ Scan(...interface{}) error }) (*SolicitudFactura, error) {
 	var f SolicitudFactura
-	if err := sc.Scan(&f.ID, &f.Nombre, &f.RFC, &f.Regimen, &f.CP, &f.UsoCFDI, &f.Correo, &f.TicketKey, &f.TicketNombre,
+	if err := sc.Scan(&f.ID, &f.Nombre, &f.RFC, &f.Regimen, &f.CP, &f.UsoCFDI, &f.FormaPago, &f.Correo, &f.TicketKey, &f.TicketNombre,
 		&f.TicketTipo, &f.TicketSize, &f.Estado, &f.CorreoEnviado, &f.FacturadaAt, &f.CreatedAt); err != nil {
 		return nil, err
 	}
 	f.TieneTicket = f.TicketKey != ""
 	f.RegimenNombre = RegimenNombre(f.Regimen)
-	f.UsoLabel = labelOf(UsosCFDI, f.UsoCFDI)
+	f.UsoLabel = usoLabel(f.UsoCFDI)
 	if f.UsoLabel == "" {
 		f.UsoLabel = f.UsoCFDI
+	}
+	f.FormaLabel = labelOf(FormasPagoFactura, f.FormaPago)
+	if f.FormaLabel == "" {
+		f.FormaLabel = "—"
 	}
 	if !validKey(FacturaEstados, f.Estado) {
 		f.Estado = "pendiente"
@@ -174,10 +237,10 @@ func scanFactura(sc interface{ Scan(...interface{}) error }) (*SolicitudFactura,
 
 func CreateSolicitudFactura(in FacturaInput, key, nombre, tipo string, size int64) (*SolicitudFactura, error) {
 	now := vacNow()
-	res, err := db.DB.Exec(`INSERT INTO solicitudes_factura (nombre, rfc, regimen, cp, uso_cfdi, correo,
+	res, err := db.DB.Exec(`INSERT INTO solicitudes_factura (nombre, rfc, regimen, cp, uso_cfdi, forma_pago, correo,
 		ticket_key, ticket_nombre, ticket_tipo, ticket_size, estado, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)`,
-		in.Nombre, in.RFC, in.Regimen, in.CP, in.UsoCFDI, in.Correo, key, vacCut(nombre, 200), vacCut(tipo, 80), size, now, now)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)`,
+		in.Nombre, in.RFC, in.Regimen, in.CP, in.UsoCFDI, in.FormaPago, in.Correo, key, vacCut(nombre, 200), vacCut(tipo, 80), size, now, now)
 	if err != nil {
 		return nil, err
 	}
@@ -241,4 +304,64 @@ func DeleteSolicitudFactura(id int64) (string, error) {
 		return "", err
 	}
 	return f.TicketKey, nil
+}
+
+/* ---------------- correos que reciben las solicitudes ---------------- */
+
+const settingFacturacionCorreos = "facturacion_correos"
+
+// FacturacionCorreosMax: cuántos correos se pueden poner (caben en la tabla settings).
+const FacturacionCorreosMax = 5
+
+var ErrFacturacionCorreo = errors.New("correo no válido")
+
+// FacturacionCorreos: los correos que puso el admin o el auxiliar
+// administrativo en /admin/facturacion (vacío = usar el de respaldo).
+func FacturacionCorreos() []string {
+	v, err := GetSetting(settingFacturacionCorreos, "")
+	if err != nil {
+		return []string{}
+	}
+	out := []string{}
+	for _, a := range strings.Split(v, ",") {
+		if a = strings.TrimSpace(a); a != "" {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// LimpiarCorreoFactura valida un correo y lo regresa en minúsculas.
+func LimpiarCorreoFactura(s string) (string, bool) {
+	s = strings.ToLower(strings.TrimSpace(s))
+	a, err := mail.ParseAddress(s)
+	if err != nil || a.Address != s || len(s) > 120 || !strings.Contains(s[strings.LastIndex(s, "@"):], ".") {
+		return "", false
+	}
+	return s, true
+}
+
+// SetFacturacionCorreos guarda la lista (sin repetidos, máximo 5).
+func SetFacturacionCorreos(list []string) ([]string, error) {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, a := range list {
+		c, ok := LimpiarCorreoFactura(a)
+		if !ok {
+			return nil, ErrFacturacionCorreo
+		}
+		if !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
+	if len(out) > FacturacionCorreosMax {
+		out = out[:FacturacionCorreosMax]
+	}
+	v := strings.Join(out, ",")
+	for len(v) > 255 && len(out) > 0 { // la columna de settings es de 255
+		out = out[:len(out)-1]
+		v = strings.Join(out, ",")
+	}
+	return out, SetSetting(settingFacturacionCorreos, v)
 }

@@ -23,7 +23,7 @@
     <div class="cuenta-header admin-header-row">
       <div>
         <h1>Trabajadores</h1>
-        <p>Las cuentas del equipo — administración, recepción, optometría y empleados — y la sucursal de cada quien. Los clientes están en <a href="/admin/base-de-datos" class="db-link">Base de datos</a>.</p>
+        <p>Las cuentas del equipo — administración, auxiliares administrativos, recepción, optometría y empleados — y la sucursal de cada quien. Los clientes están en <a href="/admin/base-de-datos" class="db-link">Base de datos</a>.</p>
       </div>
       <button type="button" class="btn thin" id="newUserBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nuevo trabajador</button>
     </div>
@@ -89,7 +89,7 @@
                   </div>
                 </div>
               </td>
-              <td><span class="role-badge {{.Role}}">{{if eq .Role "admin"}}Admin{{else if eq .Role "optometrist"}}Optometrista{{else if eq .Role "receptionist"}}Recepción{{else}}Empleado{{end}}</span></td>
+              <td><span class="role-badge {{.Role}}">{{if eq .Role "admin"}}Admin{{else if eq .Role "auxadmin"}}Aux. administrativo{{else if eq .Role "optometrist"}}Optometrista{{else if eq .Role "receptionist"}}Recepción{{else}}Empleado{{end}}</span></td>
               <td><span class="suc-badge is-{{.Sucursal}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.SucursalLabel}}</span></td>
               <td>{{fechaEs .CreatedAt}}</td>
               <td><span class="status-dot activo">Activo</span></td>
@@ -164,6 +164,7 @@
               <button type="button" class="admin-role-option active" data-value="receptionist">Recepcionista</button>
               <button type="button" class="admin-role-option" data-value="optometrist">Optometrista</button>
               <button type="button" class="admin-role-option" data-value="employee">Empleado</button>
+              <button type="button" class="admin-role-option" data-value="auxadmin">Auxiliar administrativo</button>
               <button type="button" class="admin-role-option" data-value="admin">Administrador</button>
             </div>
           </div>
