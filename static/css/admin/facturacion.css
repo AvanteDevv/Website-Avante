@@ -1,0 +1,97 @@
+/* =========================================================
+   ADMIN — Facturación (/admin/facturacion)
+   Se apoya en base-de-datos.css y vacantes.css (tabla de
+   postulaciones: .post-*, .vac-seg, .vac-toast, .row-menu).
+   ========================================================= */
+.fac-table .fac-rfc-tag{
+  display:inline-block; padding:4px 10px; border-radius:8px; background:var(--blue-50);
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12.5px; font-weight:700; letter-spacing:.04em; color:var(--ink); white-space:nowrap;
+}
+.fac-table .fac-folio{ display:block; margin-top:5px; font-size:11.5px; color:var(--grey); }
+.fac-reg-cell{ min-width:170px; max-width:260px; gap:3px; }
+.fac-reg-cell small{ font-size:12px; color:var(--grey); line-height:1.35; }
+.fac-table td.f-tk .post-cv-btn svg{ width:14px; height:14px; }
+
+.fac-badge.is-pendiente{ background:#fff6e5; color:#a15c00; }
+.fac-badge.is-facturada{ background:#effaf3; color:#1f7a3d; }
+body.dark .fac-badge.is-pendiente{ background:rgba(255,170,40,.14); color:#ffc46b; }
+body.dark .fac-badge.is-facturada{ background:rgba(46,204,113,.14); color:#6fe0a0; }
+.fac-table tbody tr.is-new td:first-child{ box-shadow:inset 3px 0 0 #f0a020; }
+.fac-table tr.is-new .post-avatar{ background:#f0a020; }
+.fac-estado-seg[data-estado="pendiente"] .vac-seg-glow{ background:#f0a020; box-shadow:0 6px 16px -4px rgba(240,160,32,.45); }
+.fac-estado-seg[data-estado="facturada"] .vac-seg-glow{ background:#1f9d55; box-shadow:0 6px 16px -4px rgba(31,157,85,.45); }
+
+/* ---------- Detalle ---------- */
+.fac-modal-card{ max-width:560px; }
+.fac-copy-hint{ font-weight:400; color:var(--grey); margin-left:6px; }
+.fac-data{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+.fac-dato{ min-width:0; }
+.fac-dato.is-wide{ grid-column:1 / -1; }
+.fac-dato dt{ font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--grey); margin:0 0 4px 2px; }
+.fac-copy{
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left;
+  padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--white);
+  font-size:13.5px; font-weight:600; color:var(--ink);
+  transition:border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease);
+}
+.fac-copy span{ min-width:0; overflow-wrap:anywhere; }
+.fac-copy svg{ width:15px; height:15px; flex-shrink:0; color:var(--grey); transition:color .2s var(--ease), transform .35s cubic-bezier(.22,1.4,.36,1); }
+.fac-copy:hover{ border-color:var(--blue-600); background:var(--blue-50); }
+.fac-copy:hover svg{ color:var(--blue-600); transform:rotate(-8deg) scale(1.1); }
+.fac-copy:active{ transform:scale(.98); }
+.fac-copy.is-copied{ border-color:#1f9d55; animation:facCopied .5s cubic-bezier(.22,1.4,.36,1); }
+.fac-copy.is-copied svg{ color:#1f9d55; }
+@keyframes facCopied{ 0%{ transform:scale(.97); } 60%{ transform:scale(1.02); } 100%{ transform:none; } }
+
+.fac-ticket{ display:flex; flex-direction:column; gap:10px; }
+.fac-ticket-img{
+  position:relative; display:block; border-radius:14px; overflow:hidden; border:1.5px solid var(--line);
+  background:var(--blue-50); max-height:260px;
+}
+.fac-ticket-img img{ width:100%; max-height:260px; object-fit:contain; transition:transform .4s var(--ease); }
+.fac-ticket-img span{
+  position:absolute; right:10px; bottom:10px; padding:6px 12px; border-radius:100px; background:rgba(10,14,56,.78); color:#fff;
+  font-size:11.5px; font-weight:700; opacity:0; transform:translateY(4px); transition:opacity .2s var(--ease), transform .25s var(--ease);
+}
+.fac-ticket-img:hover img{ transform:scale(1.03); }
+.fac-ticket-img:hover span{ opacity:1; transform:none; }
+.fac-ticket .post-cv-file > svg{ width:22px; height:22px; color:var(--blue-600); flex-shrink:0; }
+.fac-d-actions{ justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.fac-d-actions .btn svg{ width:14px; height:14px; }
+.fac-d-actions .btn.solid{ color:#fff; }
+body.dark .fac-copy{ background:rgba(255,255,255,.04); }
+body.dark .fac-table .post-cv-btn{ color:#c7ccff; }
+body.dark .fac-table .post-cv-btn:hover{ background:rgba(137,146,255,.14); }
+body.dark .fac-table .fac-rfc-tag{ background:rgba(255,255,255,.08); }
+
+@media (max-width:620px){
+  .fac-filters{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .fac-filters .filter-pill{ min-width:0; justify-content:center; text-align:center; padding:9px 6px; }
+
+  /* Solicitud: [AB] nombre / correo ............ ⋯
+     RFC · folio ........................ [Ver ticket]
+     régimen
+     fecha ................................ estado */
+  .fac-table tbody tr[data-id]{
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"cand act" "rfc tk" "reg reg" "fecha est";
+  }
+  .fac-table td.p-cand{ grid-area:cand; }
+  .fac-table td.p-act{ grid-area:act; justify-self:end; align-self:start; }
+  .fac-table td.f-rfc{ grid-area:rfc; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .fac-table td.f-rfc .fac-folio{ margin:0; }
+  .fac-table td.f-tk{ grid-area:tk; justify-self:end; }
+  .fac-table td.f-reg{ grid-area:reg; }
+  .fac-reg-cell{ min-width:0; max-width:none; flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
+  .fac-table td.p-fecha{ grid-area:fecha; font-size:12px; }
+  .fac-table td.p-est{ grid-area:est; justify-self:end; }
+  .fac-table tbody tr.is-new td:first-child{ box-shadow:none; }
+  .fac-table tbody tr.is-new{ box-shadow:inset 3px 0 0 #f0a020; }
+
+  .fac-data{ grid-template-columns:minmax(0,1fr); }
+  .fac-d-actions .btn{ flex:1 1 100%; justify-content:center; min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .fac-copy, .fac-copy svg, .fac-ticket-img img{ transition:none; }
+  .fac-copy.is-copied{ animation:none; }
+}

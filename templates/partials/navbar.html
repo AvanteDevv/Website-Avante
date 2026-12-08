@@ -11,9 +11,9 @@
       {{if not .OcultarNavTienda}}
       <a href="/eccomerce" class="{{if eq .ActivePage "tienda"}}active{{end}}" data-edit-id="navbar-link-tienda" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Tienda">Tienda</a>
       {{end}}
-      {{/* Blog con submenú: Blog y Bolsa de trabajo */}}
-      <div class="nav-drop{{if or (eq .ActivePage "blog") (eq .ActivePage "bolsa-de-trabajo")}} has-active{{end}}" id="navDropBlog">
-        <a href="/blog" class="{{if or (eq .ActivePage "blog") (eq .ActivePage "bolsa-de-trabajo")}}active{{end}}" data-edit-id="navbar-link-blog" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Blog">Blog</a>
+      {{/* Blog con submenú: Blog, Bolsa de trabajo y Facturación */}}
+      <div class="nav-drop{{if or (eq .ActivePage "blog") (eq .ActivePage "bolsa-de-trabajo") (eq .ActivePage "facturacion")}} has-active{{end}}" id="navDropBlog">
+        <a href="/blog" class="{{if or (eq .ActivePage "blog") (eq .ActivePage "bolsa-de-trabajo") (eq .ActivePage "facturacion")}}active{{end}}" data-edit-id="navbar-link-blog" data-edit-text="true" data-edit-href="true" data-edit-label="Enlace: Blog">Blog</a>
         <button type="button" class="nav-drop-btn" aria-label="Más opciones de Blog" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
         <div class="nav-drop-menu" role="menu">
           <a href="/blog" class="nav-drop-item{{if eq .ActivePage "blog"}} is-active{{end}}" role="menuitem">
@@ -23,6 +23,10 @@
           <a href="/bolsa-de-trabajo" class="nav-drop-item{{if eq .ActivePage "bolsa-de-trabajo"}} is-active{{end}}" role="menuitem">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
             <span><b>Bolsa de trabajo</b><small>Trabaja con nosotros</small></span>
+          </a>
+          <a href="/facturacion" class="nav-drop-item{{if eq .ActivePage "facturacion"}} is-active{{end}}" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2.5-1.5L9 22l3-1.5 3 1.5 2.5-1.5L20 22V2l-2.5 1.5L15 2l-3 1.5L9 2 6.5 3.5Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            <span><b>Facturación</b><small>Pide la factura de tu compra</small></span>
           </a>
         </div>
       </div>
@@ -133,6 +137,7 @@
     {{end}}
     <a href="/blog" class="{{if eq .ActivePage "blog"}}active{{end}}" data-edit-id="navbar-link-blog" data-edit-text="true" data-edit-href="true">Blog</a>
     <a href="/bolsa-de-trabajo" class="nav-sub-link{{if eq .ActivePage "bolsa-de-trabajo"}} active{{end}}">Bolsa de trabajo</a>
+    <a href="/facturacion" class="nav-sub-link{{if eq .ActivePage "facturacion"}} active{{end}}">Facturación</a>
     <a href="/agendar" data-edit-id="navbar-link-agendar" data-edit-text="true" data-edit-href="true">Agendar</a>
     <a href="/clarito-plus" class="{{if eq .ActivePage "clarito-plus"}}active{{end}}">Clarito+</a>
     <a href="/rastreo">Rastreo</a>

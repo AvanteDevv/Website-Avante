@@ -1,0 +1,263 @@
+/* =========================================================
+   ADMIN · FACTURACIÓN — solicitudes que llegan de /facturacion
+     GET    /api/admin/facturacion
+     PATCH  /api/admin/facturacion/:id/estado {estado}
+     DELETE /api/admin/facturacion/:id
+     GET    /admin/facturacion/:id/ticket   (?descargar=1)
+   En el detalle, cada dato fiscal se copia con un toque (para
+   pegarlo en el sistema de facturación).
+   ========================================================= */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pop(el) { if (reduce || !el) return; el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop'); }
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function fecha(s, corta) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || '');
+    if (!m) return '—';
+    var h = +m[4], ap = h < 12 ? 'am' : 'pm';
+    return (+m[3]) + ' ' + MESES[+m[2] - 1] + (corta ? '' : ' ' + m[1]) + ' · ' + ((h % 12) || 12) + ':' + m[5] + ' ' + ap;
+  }
+  function iniciales(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.0', '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  var ESTADOS = { pendiente: 'Pendiente', facturada: 'Facturada' };
+  function esImg(t) { return /^image\/(jpeg|png|webp)$/.test(t || ''); }
+
+  function api(url, method, body) {
+    return fetch(url, {
+      method: method || 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || 'No se pudo completar.');
+        return j;
+      });
+    });
+  }
+  var toastT;
+  function toast(msg) {
+    var t = $('vacToast'); if (!t) return;
+    t.textContent = msg; t.classList.add('is-on');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('is-on'); }, 2600);
+  }
+
+  var items = [], filtro = '', q = '';
+  var body = $('facBody');
+
+  function stats() {
+    var pend = items.filter(function (f) { return f.estado === 'pendiente'; }).length;
+    $('facStatTotal').textContent = items.length;
+    $('facStatPend').textContent = pend;
+    $('facStatFac').textContent = items.length - pend;
+    $('facSub').textContent = (items.length === 1 ? '1 recibida' : items.length + ' recibidas') + (pend ? ' · ' + pend + (pend === 1 ? ' pendiente' : ' pendientes') : '');
+  }
+
+  var ICO_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+  var ICO_PDF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+
+  function render() {
+    stats();
+    var words = norm(q).split(/\s+/).filter(Boolean);
+    var list = items.filter(function (f) {
+      if (filtro && f.estado !== filtro) return false;
+      var hay = norm(f.nombre + ' ' + f.rfc + ' ' + f.correo + ' #' + f.id + ' ' + f.id + ' ' + f.regimen + ' ' + f.regimen_nombre);
+      return words.every(function (w) { return hay.indexOf(w) !== -1; });
+    });
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="7" class="vac-empty">' + (items.length
+        ? 'No hay solicitudes que coincidan.'
+        : 'Todavía no llegan solicitudes. Aparecen aquí cuando un cliente pide su factura desde la página de Facturación.') + '</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(function (f, i) {
+      var pend = f.estado === 'pendiente';
+      return '<tr data-id="' + f.id + '" class="' + (pend ? 'is-new' : '') + '" style="--i:' + i + '">' +
+        '<td class="p-cand"><div class="post-cand"><span class="post-avatar">' + esc(iniciales(f.nombre)) + '</span><div><b>' + esc(f.nombre) + '</b><small>' + esc(f.correo) + '</small></div></div></td>' +
+        '<td class="f-rfc"><span class="fac-rfc-tag">' + esc(f.rfc) + '</span><small class="fac-folio">Folio #' + f.id + '</small></td>' +
+        '<td class="f-reg"><div class="vac-cell-title fac-reg-cell"><b>' + esc(f.regimen) + '</b><small>' + esc(f.regimen_nombre) + '</small></div></td>' +
+        '<td class="f-tk">' + (f.tiene_ticket
+          ? '<a class="post-cv-btn" href="/admin/facturacion/' + f.id + '/ticket" target="_blank" rel="noopener" data-tk>' + (esImg(f.ticket_tipo) ? ICO_IMG : ICO_PDF) + 'Ver ticket</a>'
+          : '<span class="post-cv-none" title="El ticket llegó solo al correo">En el correo</span>') + '</td>' +
+        '<td class="p-est"><span class="post-badge fac-badge is-' + esc(f.estado) + '">' + esc(ESTADOS[f.estado] || f.estado) + '</span></td>' +
+        '<td class="p-fecha"><span class="post-fecha">' + fecha(f.created_at) + '</span></td>' +
+        '<td class="p-act"><div class="row-menu">' +
+          '<button type="button" class="row-menu-btn" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
+          '<div class="row-menu-dropdown">' +
+            '<button type="button" class="row-menu-item" data-act="ver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg> Ver detalle</button>' +
+            (pend
+              ? '<button type="button" class="row-menu-item" data-act="facturada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Marcar como facturada</button>'
+              : '<button type="button" class="row-menu-item" data-act="pendiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Regresar a pendiente</button>') +
+            (f.tiene_ticket ? '<a class="row-menu-item" href="/admin/facturacion/' + f.id + '/ticket?descargar=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Descargar ticket</a>' : '') +
+            '<button type="button" class="row-menu-item delete" data-act="eliminar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg> Eliminar</button>' +
+          '</div></div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function load() {
+    return api('/api/admin/facturacion').then(function (d) { items = d.items || []; render(); })
+      .catch(function (e) { body.innerHTML = '<tr><td colspan="7" class="vac-empty">' + esc(e.message) + '</td></tr>'; $('facSub').textContent = ''; });
+  }
+
+  $('facSearch').addEventListener('input', function () { q = this.value.trim(); render(); });
+  $('facFilters').addEventListener('click', function (e) {
+    var b = e.target.closest('.filter-pill');
+    if (!b) return;
+    this.querySelectorAll('.filter-pill').forEach(function (x) { x.classList.toggle('active', x === b); });
+    pop(b);
+    filtro = b.getAttribute('data-f') || '';
+    render();
+  });
+
+  /* ---------------- menú y filas ---------------- */
+  function closeMenus(except) {
+    body.querySelectorAll('.row-menu.is-open').forEach(function (m) { if (m !== except) { m.classList.remove('is-open'); m.querySelector('.row-menu-btn').setAttribute('aria-expanded', 'false'); } });
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest('#facBody .row-menu')) closeMenus(); });
+  body.addEventListener('click', function (e) {
+    var row = e.target.closest('tr[data-id]');
+    if (!row) return;
+    var f = items.filter(function (x) { return String(x.id) === row.getAttribute('data-id'); })[0];
+    if (!f) return;
+    var mb = e.target.closest('.row-menu-btn');
+    if (mb) {
+      var m = mb.parentNode, open = !m.classList.contains('is-open');
+      closeMenus(m); m.classList.toggle('is-open', open); mb.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
+    if (e.target.closest('[data-tk]') || e.target.closest('a.row-menu-item')) { closeMenus(); return; }
+    var act = e.target.closest('[data-act]');
+    closeMenus();
+    if (act) {
+      var a = act.getAttribute('data-act');
+      if (a === 'eliminar') { openDel(f); return; }
+      if (a === 'facturada' || a === 'pendiente') { setEstado(f, a); return; }
+    }
+    if (e.target.closest('.row-menu')) return;
+    openDetail(f);
+  });
+
+  /* ---------------- estado ---------------- */
+  function setEstado(f, estado) {
+    if (f.estado === estado) return Promise.resolve();
+    var prev = f.estado;
+    f.estado = estado; render();
+    if (cur === f) segSet(estado);
+    return api('/api/admin/facturacion/' + f.id + '/estado', 'PATCH', { estado: estado })
+      .then(function (d) {
+        if (d.item) { f.facturada_at = d.item.facturada_at; if (cur === f) foot(f); }
+        toast(estado === 'facturada' ? 'Marcada como facturada.' : 'Regresó a pendiente.');
+      })
+      .catch(function (er) { f.estado = prev; render(); if (cur === f) segSet(prev); toast(er.message); });
+  }
+
+  /* ---------------- detalle ---------------- */
+  function openModal(m) { m.classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeModal(m) { m.classList.remove('open'); if (!document.querySelector('.admin-modal-overlay.open')) document.body.style.overflow = ''; }
+  [$('facModal'), $('facDelModal')].forEach(function (m) {
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) closeModal(m); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if ($('facDelModal').classList.contains('open')) { closeModal($('facDelModal')); return; }
+    if ($('facModal').classList.contains('open')) closeModal($('facModal'));
+  });
+
+  var segEl = $('facMEstado'), segGlow = segEl.querySelector('.vac-seg-glow');
+  function segMove(instant) {
+    var on = segEl.querySelector('button.is-on');
+    if (!on || !on.offsetWidth) { segGlow.style.opacity = '0'; return; }
+    if (instant) segGlow.style.transition = 'none';
+    segGlow.style.width = on.offsetWidth + 'px'; segGlow.style.height = on.offsetHeight + 'px';
+    segGlow.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    segGlow.style.opacity = '1';
+    if (instant) { void segGlow.offsetWidth; segGlow.style.transition = ''; }
+  }
+  function segSet(v, instant) {
+    segEl.setAttribute('data-estado', v);
+    segEl.querySelectorAll('button[data-v]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-v') === v); });
+    segMove(instant);
+  }
+  segEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]');
+    if (!b || !cur) return;
+    pop(b);
+    setEstado(cur, b.getAttribute('data-v'));
+  });
+  window.addEventListener('resize', function () { if ($('facModal').classList.contains('open')) segMove(true); });
+
+  function foot(f) {
+    $('facMFoot').textContent = 'Recibida el ' + fecha(f.created_at) +
+      (f.estado === 'facturada' && f.facturada_at ? ' · facturada el ' + fecha(f.facturada_at) : '') +
+      (f.correo_enviado ? ' · el ticket también llegó al correo' : '');
+  }
+
+  var cur = null;
+  var COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  function dato(label, val, copy, extra) {
+    return '<div class="fac-dato' + (extra ? ' ' + extra : '') + '"><dt>' + label + '</dt><dd><button type="button" class="fac-copy" data-copy="' + esc(copy == null ? val : copy) + '"><span>' + esc(val) + '</span>' + COPY + '</button></dd></div>';
+  }
+  function openDetail(f) {
+    cur = f;
+    $('facMFolio').textContent = '#' + f.id;
+    $('facMAvatar').textContent = iniciales(f.nombre);
+    $('facMName').textContent = f.nombre;
+    $('facMMail').textContent = f.correo;
+    $('facMData').innerHTML =
+      dato('Nombre o razón social', f.nombre, null, 'is-wide') +
+      dato('RFC', f.rfc) +
+      dato('Código postal', f.cp) +
+      dato('Régimen fiscal', f.regimen + ' · ' + f.regimen_nombre, f.regimen, 'is-wide') +
+      dato('Uso del CFDI', f.uso_label, f.uso_cfdi, 'is-wide') +
+      dato('Correo', f.correo, null, 'is-wide');
+    var tk = $('facMTicket'), url = '/admin/facturacion/' + f.id + '/ticket';
+    if (!f.tiene_ticket) {
+      tk.innerHTML = '<p class="post-cv-missing">El ticket no se guardó en el panel; revísalo en el correo de la solicitud.</p>';
+    } else {
+      tk.innerHTML = (esImg(f.ticket_tipo)
+          ? '<a class="fac-ticket-img" href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="Ticket de ' + esc(f.nombre) + '" loading="lazy"><span>Abrir en grande</span></a>'
+          : '') +
+        '<div class="post-cv"><span class="post-cv-file">' + (esImg(f.ticket_tipo) ? ICO_IMG : ICO_PDF) + '<span><b>' + esc(f.ticket_nombre) + '</b><small>' + kb(f.ticket_size) + '</small></span></span>' +
+        '<span class="post-cv-actions"><a class="btn small" href="' + url + '" target="_blank" rel="noopener">Ver</a><a class="btn small" href="' + url + '?descargar=1">Descargar</a></span></div>';
+    }
+    $('facMSend').href = 'mailto:' + f.correo + '?subject=' + encodeURIComponent('Tu factura — Avante Optics (folio #' + f.id + ')') +
+      '&body=' + encodeURIComponent('Hola, ' + f.nombre + ':\n\nTe compartimos tu factura (PDF y XML) adjunta.\n\nGracias por tu compra.\nAvante Optics');
+    foot(f);
+    openModal($('facModal'));
+    requestAnimationFrame(function () { segSet(f.estado, true); });
+  }
+  $('facMData').addEventListener('click', function (e) {
+    var b = e.target.closest('.fac-copy');
+    if (!b) return;
+    var txt = b.getAttribute('data-copy');
+    function ok() { b.classList.remove('is-copied'); void b.offsetWidth; b.classList.add('is-copied'); toast('Copiado: ' + txt); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { toast('No se pudo copiar.'); });
+    else {
+      var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch (x) { toast('No se pudo copiar.'); }
+      ta.remove();
+    }
+  });
+  $('facMDel').addEventListener('click', function () { if (cur) openDel(cur); });
+
+  /* ---------------- eliminar ---------------- */
+  var delF = null;
+  function openDel(f) { delF = f; $('facDelName').textContent = f.nombre; openModal($('facDelModal')); }
+  $('facDelOk').addEventListener('click', function () {
+    if (!delF) return;
+    var btn = this; btn.disabled = true;
+    api('/api/admin/facturacion/' + delF.id, 'DELETE').then(function () {
+      closeModal($('facDelModal'));
+      if (cur === delF) closeModal($('facModal'));
+      items = items.filter(function (x) { return x !== delF; });
+      render();
+      toast('Solicitud eliminada.');
+    }).catch(function (er) { toast(er.message); }).finally(function () { btn.disabled = false; });
+  });
+
+  load();
+})();

@@ -1,0 +1,96 @@
+/* =========================================================
+   FACTURACIÓN (pública) — /facturacion
+   Se apoya en bolsa-de-trabajo.css (.bv-hero, .bv-card, .bv-form,
+   .bv-field, .bv-drop, .bv-submit, .bv-done) y en av-select.css.
+   ========================================================= */
+.fac-page{ max-width:1040px; }
+.fac-hero{ margin-top:8px; }
+.fac-eyebrow{
+  display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:100px;
+  background:var(--white); border:1.5px solid var(--line); color:var(--blue-600);
+  font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+}
+.fac-eyebrow svg{ width:15px; height:15px; }
+.fac-lead{ max-width:560px; font-size:15px; line-height:1.6; color:var(--grey); }
+
+.fac-grid{ display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:22px; align-items:start; }
+.fac-card{ box-shadow:0 26px 50px -34px rgba(4,28,255,.45); scroll-margin-top:110px; }
+.fac-form{ gap:14px; }
+
+/* Pasos 1 · 2 · 3 */
+.fac-step{ display:flex; align-items:flex-start; gap:12px; margin-top:10px; }
+.fac-step:first-child{ margin-top:0; }
+.fac-step-n{
+  width:30px; height:30px; border-radius:50%; flex-shrink:0; display:grid; place-items:center;
+  background:var(--blue-600); color:#fff; font-size:13px; font-weight:800;
+  box-shadow:0 8px 18px -8px rgba(4,28,255,.7);
+}
+.fac-step h2{ font-size:19px !important; margin:0 0 2px !important; line-height:1.2; }
+.fac-step p{ font-size:12.5px; color:var(--grey); line-height:1.45; }
+.fac-step + .bv-field, .fac-step + .fac-drop{ margin-top:2px; }
+
+/* Ticket con miniatura de la foto */
+.fac-drop-ico{ overflow:hidden; transition:transform .35s cubic-bezier(.22,1.4,.36,1); }
+.fac-drop:hover .fac-drop-ico{ transform:translateY(-2px) rotate(-4deg); }
+.fac-drop-ico.has-thumb{ width:52px; height:52px; padding:0; border:2px solid #fff; box-shadow:0 6px 14px -6px rgba(10,14,56,.35); }
+.fac-drop-ico img{ width:100%; height:100%; object-fit:cover; }
+.fac-drop.has-file .fac-drop-ico.has-thumb{ background:#fff; }
+
+.fac-row{ display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px; }
+.fac-rfc input{ text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+.fac-rfc input::placeholder{ letter-spacing:.02em; font-weight:400; }
+.fac-help{ font-size:11.5px !important; color:var(--grey); line-height:1.45; }
+
+/* Dropdowns (AvSelect) con el mismo tamaño que los inputs */
+.fac-form .av-select{ width:100%; min-width:0; }
+.fac-form .av-select-btn{ min-height:49px; padding:12px 14px; border-radius:14px; font-size:15px; font-weight:500; }
+.fac-form .av-select-btn.is-bad{ border-color:#e5484d; box-shadow:0 0 0 4px rgba(229,72,77,.12); }
+.fac-form .av-select-menu{ width:100%; max-height:300px; }
+.fac-form .av-select-option{ white-space:normal; line-height:1.35; text-align:left; }
+.fac-form .av-select-option:disabled{ display:none; }
+
+.fac-submit{ margin-top:4px; }
+.fac-submit svg{ transition:transform .35s cubic-bezier(.22,1.4,.36,1); }
+.fac-submit:hover svg{ transform:translate(2px,-2px) rotate(8deg); }
+.fac-submit.is-busy{ cursor:wait; }
+.fac-done{ padding:30px 6px; }
+.fac-done .bv-done-link{ background:none; cursor:pointer; font-family:inherit; }
+
+/* Consejos */
+.fac-aside{ position:sticky; top:110px; animation-delay:.2s; background:linear-gradient(180deg, var(--blue-50), #fff 60%); }
+.fac-aside h2{ font-size:20px !important; }
+.fac-tips{ display:flex; flex-direction:column; gap:16px; }
+.fac-tips li{ display:flex; gap:12px; align-items:flex-start; }
+.fac-tip-ico{
+  width:36px; height:36px; border-radius:12px; flex-shrink:0; display:grid; place-items:center;
+  background:var(--white); border:1.5px solid var(--line); color:var(--blue-600);
+  transition:transform .35s cubic-bezier(.22,1.4,.36,1), background .2s var(--ease), color .2s var(--ease);
+}
+.fac-tips li:hover .fac-tip-ico{ transform:rotate(-8deg) scale(1.06); background:var(--blue-600); color:#fff; border-color:var(--blue-600); }
+.fac-tip-ico svg{ width:17px; height:17px; }
+.fac-tips b{ display:block; font-size:13.5px; color:var(--ink); margin-bottom:3px; }
+.fac-tips small{ display:block; font-size:12.5px; color:var(--grey); line-height:1.5; }
+.fac-aside-foot{ margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--grey); }
+.fac-aside-foot a{ color:#1FAF5A; font-weight:700; text-decoration:underline; }
+
+@media (max-width:900px){
+  .fac-grid{ grid-template-columns:minmax(0,1fr); }
+  .fac-aside{ position:static; }
+}
+@media (max-width:720px){
+  .fac-form .av-select-btn{ font-size:16px; }
+}
+@media (max-width:620px){
+  .fac-hero{ text-align:left; align-items:flex-start; }
+  .fac-hero h1{ font-size:30px; }
+  .fac-lead{ font-size:14px; }
+  .fac-grid{ gap:16px; }
+  .fac-step h2{ font-size:17px !important; }
+  .fac-row{ grid-template-columns:minmax(0,1fr) 120px; gap:10px; }
+  .fac-drop{ padding:12px 14px; }
+  .fac-aside{ padding:20px 18px; }
+  .fac-tips{ gap:12px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .fac-drop-ico, .fac-submit svg, .fac-tip-ico{ transition:none; }
+}

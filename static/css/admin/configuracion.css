@@ -97,3 +97,78 @@
   .settings-actions .btn{ width:100%; justify-content:center; min-height:46px; }
   .settings-status{ text-align:center; }
 }
+
+/* =========================================================
+   Logo del panel — vista previa en claro / oscuro + subir
+   ========================================================= */
+.cuenta-main > .panel + .panel{ margin-top:22px; }
+.logo-tag{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:100px;
+  background:var(--blue-50); color:var(--blue-700); font-size:11.5px; font-weight:700;
+}
+.logo-tag::before{ content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+body.dark .logo-tag{ color:#c7ccff; }
+.logo-body{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:24px; padding:24px; align-items:start; }
+.logo-previews{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+.logo-prev{
+  position:relative; display:flex; flex-direction:column; gap:14px; padding:38px 16px 16px;
+  border-radius:18px; border:1.5px solid #DDE3FA; background:#fff; color:#0A0E38; overflow:hidden;
+}
+.logo-prev.is-dark{ background:#161616; border-color:#2B2B2B; color:#fff; }
+.logo-prev-label{
+  position:absolute; top:12px; left:16px; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#6670A6;
+}
+.logo-prev.is-dark .logo-prev-label{ color:rgba(255,255,255,.55); }
+.logo-prev-brand{ display:flex; align-items:center; gap:10px; padding-bottom:14px; border-bottom:1px solid #DDE3FA; min-width:0; }
+.logo-prev.is-dark .logo-prev-brand{ border-color:#2B2B2B; }
+.logo-prev-brand b{ font-size:15px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.logo-prev-login{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:6px 0 2px; }
+.logo-prev-login small{ font-size:11.5px; font-weight:600; color:#6670A6; }
+.logo-prev.is-dark .logo-prev-login small{ color:rgba(255,255,255,.6); }
+.logo-prev-img{ width:36px; height:36px; object-fit:contain; flex-shrink:0; transition:transform .35s cubic-bezier(.22,1.4,.36,1), opacity .25s var(--ease); }
+.logo-prev-login .logo-prev-img{ width:44px; height:44px; }
+.logo-prev:hover .logo-prev-img{ transform:rotate(-6deg) scale(1.06); }
+.logo-prev-img.is-swap{ animation:logoSwap .5s cubic-bezier(.22,1.4,.36,1); }
+@keyframes logoSwap{ 0%{ transform:scale(.6); opacity:0; } 100%{ transform:none; opacity:1; } }
+
+.logo-drop{
+  display:flex; align-items:center; gap:14px; padding:18px; cursor:pointer;
+  border:1.5px dashed var(--blue-300); border-radius:18px; background:var(--blue-50);
+  transition:border-color .25s var(--ease), background .25s var(--ease), transform .3s cubic-bezier(.22,1.4,.36,1);
+}
+.logo-drop:hover, .logo-drop:focus-visible{ border-color:var(--blue-600); outline:none; }
+.logo-drop.is-over{ border-color:var(--blue-600); border-style:solid; transform:scale(1.02); }
+.logo-drop.has-file{ border-style:solid; border-color:var(--blue-600); }
+.logo-drop-ico{
+  width:44px; height:44px; border-radius:14px; flex-shrink:0; display:grid; place-items:center;
+  background:var(--blue-600); color:#fff; transition:transform .35s cubic-bezier(.22,1.4,.36,1);
+}
+.logo-drop-ico svg{ width:20px; height:20px; }
+.logo-drop:hover .logo-drop-ico, .logo-drop.is-over .logo-drop-ico{ transform:translateY(-3px); }
+.logo-drop-text{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.logo-drop-text b{ font-size:13.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.logo-drop-text small{ font-size:12px; color:var(--grey); }
+.logo-hint{ margin-top:12px; }
+.logo-actions{ flex-wrap:wrap; gap:10px 12px; margin-top:18px; }
+.logo-btn-ghost{ border-color:var(--line); }
+.logo-btn-ghost:hover{ border-color:var(--ink); }
+.logo-actions .btn:disabled{ opacity:.45; cursor:not-allowed; }
+.logo-panel [hidden]{ display:none !important; }
+
+@media (max-width:900px){
+  .logo-body{ grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:620px){
+  .logo-panel .panel-head{ flex-direction:column; align-items:flex-start; gap:10px; }
+  .logo-body{ padding:18px; gap:18px; }
+  .logo-previews{ gap:10px; }
+  .logo-prev{ padding:34px 12px 14px; }
+  .logo-prev-brand{ gap:8px; }
+  .logo-prev-brand b{ font-size:13px; }
+  .logo-actions{ flex-direction:column; align-items:stretch; }
+  .logo-actions .btn{ width:100%; justify-content:center; min-height:46px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .logo-prev-img, .logo-drop, .logo-drop-ico{ transition:none; }
+  .logo-prev-img.is-swap{ animation:none; }
+}

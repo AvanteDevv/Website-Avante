@@ -26,6 +26,46 @@
       <p>Preferencias generales del panel de administración.</p>
     </div>
 
+    <section class="panel logo-panel" id="logoPanel">
+      <div class="panel-head">
+        <div>
+          <h2>Logo del panel</h2>
+          <p>Se ve en el menú lateral de todos los roles del equipo y en el inicio de sesión del panel. El logo del sitio público se cambia desde Elementor.</p>
+        </div>
+        <span class="logo-tag" id="logoTag" hidden>Personalizado</span>
+      </div>
+
+      <div class="logo-body">
+        <div class="logo-previews" aria-label="Vista previa">
+          <div class="logo-prev is-light">
+            <span class="logo-prev-label">Modo claro</span>
+            <div class="logo-prev-brand"><img src="/marca/logo-panel" alt="" class="logo-prev-img" width="36" height="36"><b>Avante Optics</b></div>
+            <div class="logo-prev-login"><img src="/marca/logo-panel" alt="" class="logo-prev-img" width="44" height="44"><small>Inicio de sesión</small></div>
+          </div>
+          <div class="logo-prev is-dark">
+            <span class="logo-prev-label">Modo oscuro</span>
+            <div class="logo-prev-brand"><img src="/marca/logo-panel" alt="" class="logo-prev-img" width="36" height="36"><b>Avante Optics</b></div>
+            <div class="logo-prev-login"><img src="/marca/logo-panel" alt="" class="logo-prev-img" width="44" height="44"><small>Inicio de sesión</small></div>
+          </div>
+        </div>
+
+        <div class="logo-side">
+          <label class="logo-drop" id="logoDrop" tabindex="0">
+            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden>
+            <span class="logo-drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+            <span class="logo-drop-text"><b id="logoDropTitle">Arrastra tu logo o elige un archivo</b><small id="logoDropSub">PNG, JPG o WEBP · máximo 2 MB</small></span>
+          </label>
+          <p class="settings-hint logo-hint">Recomendado: imagen cuadrada de al menos 256 × 256 px con fondo transparente (PNG), para que se vea bien en modo claro y oscuro.</p>
+          <div class="settings-actions logo-actions">
+            <button type="button" class="btn solid" id="logoSave" disabled>Guardar logo</button>
+            <button type="button" class="btn logo-btn-ghost" id="logoCancel" hidden>Cancelar</button>
+            <button type="button" class="btn logo-btn-ghost" id="logoReset" hidden>Restaurar el original</button>
+            <span class="settings-status" id="logoStatus"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <div>
@@ -64,6 +104,7 @@
   </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
 <script src="/static/js/admin/sidebar.js"></script>
 <script src="/static/js/admin/userbar.js"></script>
 <script src="/static/js/admin/configuracion.js"></script>

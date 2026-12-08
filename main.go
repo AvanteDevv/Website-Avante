@@ -303,6 +303,9 @@ func main() {
 	// Bolsa de trabajo: vacantes (/admin/vacantes y /bolsa-de-trabajo).
 	db.EnsureVacantesTable()
 	db.EnsureAvisosHTMLColumn()
+	// Logo del panel (Configuración) y solicitudes de factura (/facturacion).
+	db.EnsureMarcaTable()
+	db.EnsureFacturacionTable()
 
 	storage.Connect()
 	// Clarito: sube una sola vez los 3 formatos de static/pdf/clarito al
@@ -562,6 +565,8 @@ func main() {
 		adminGroup.PUT("/citas/:id", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentByStaff)
 		adminGroup.DELETE("/citas/:id", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.DeleteAppointment)
 		adminGroup.GET("/configuracion", onlyAdmin, adminHandlers.Settings)
+		adminGroup.GET("/facturacion", onlyAdmin, handlers.AdminFacturacionPage)
+		adminGroup.GET("/facturacion/:id/ticket", onlyAdmin, handlers.AdminFacturaTicket)
 		adminGroup.POST("/configuracion/horarios", onlyAdmin, adminHandlers.UpdateAgendaHours)
 		// Días cerrados (día inhábil, inventario…): no se agendan y en los
 		// calendarios de los clientes salen como «Cerrado».
@@ -1049,6 +1054,16 @@ func main() {
 		apiAdmin.PATCH("/postulaciones/:id/estado", onlyAdmin, handlers.AdminPostulacionEstado)
 		apiAdmin.DELETE("/postulaciones/:id", onlyAdmin, handlers.AdminDeletePostulacion)
 
+		// Logo del panel (sidebar de todos los roles + inicio de sesión)
+		apiAdmin.GET("/configuracion/logo", onlyAdmin, handlers.AdminGetLogo)
+		apiAdmin.POST("/configuracion/logo", onlyAdmin, handlers.AdminSubirLogo)
+		apiAdmin.DELETE("/configuracion/logo", onlyAdmin, handlers.AdminBorrarLogo)
+
+		// Solicitudes de factura (/facturacion)
+		apiAdmin.GET("/facturacion", onlyAdmin, handlers.AdminListFacturas)
+		apiAdmin.PATCH("/facturacion/:id/estado", onlyAdmin, handlers.AdminFacturaEstado)
+		apiAdmin.DELETE("/facturacion/:id", onlyAdmin, handlers.AdminDeleteFactura)
+
 		// Comunicación interna (avisos + grupos de chat)
 		apiAdmin.GET("/comunicacion/directorio", onlyAdmin, adminHandlers.CommsDirectory)
 		apiAdmin.GET("/avisos", onlyAdmin, adminHandlers.ListAnnouncements)
@@ -1136,6 +1151,7 @@ func main() {
 	router.GET("/api/ticket/:folio/:sig", handlers.PublicTicketData)
 	router.GET("/media/productos/*key", handlers.ServeProductImage)
 	router.GET("/media/logos/*key", handlers.ServeLogoImage)
+	router.GET("/marca/logo-panel", handlers.LogoPanel)
 	router.GET("/media/clarito-logos/:key", handlers.ServeClaritoLogo)
 	router.GET("/media/carrusel/*key", handlers.ServeCarouselImage)
 	router.GET("/media/probador/*key", handlers.ServeTryonImage)
@@ -1183,6 +1199,8 @@ func main() {
 	router.GET("/bolsa-de-trabajo/:slug", handlers.VacanteDetalle)
 	router.POST("/api/bolsa-de-trabajo/:id/postular", handlers.PostularVacante)
 	router.GET("/cv/:token", handlers.CVPublico)
+	router.GET("/facturacion", handlers.FacturacionPage)
+	router.POST("/api/facturacion", handlers.SolicitarFactura)
 	router.GET("/agendar", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "agendar.html", handlers.WithUser(c, gin.H{
 			"ActivePage": "agendar",

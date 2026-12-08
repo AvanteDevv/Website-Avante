@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Facturación — Admin · Avante Optics</title>
+<link rel="icon" type="image/png" href="/static/images/avante-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/admin/userbar.css">
+<link rel="stylesheet" href="/static/css/admin/sidebar.css">
+<link rel="stylesheet" href="/static/css/admin/base-de-datos.css">
+<link rel="stylesheet" href="/static/css/admin/vacantes.css">
+<link rel="stylesheet" href="/static/css/admin/facturacion.css">
+</head>
+<body class="cuenta-body">
+
+{{template "admin-userbar" .}}
+
+<div class="cuenta-shell">
+  {{template "admin-sidebar" .}}
+
+  <main class="cuenta-main vac-page fac-admin" id="facPage">
+    <div class="cuenta-header admin-header-row">
+      <div>
+        <h1>Facturación</h1>
+        <p>Las solicitudes de factura que llegan desde la página pública. También llegan al correo con el ticket adjunto.</p>
+      </div>
+      <div class="vac-head-actions">
+        <a href="/facturacion" target="_blank" rel="noopener" class="btn thin vac-btn-ghost" id="facVerPagina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg> Ver página de facturación</a>
+      </div>
+    </div>
+
+    <div class="admin-stats">
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="facStatTotal">—</div><div class="label">Solicitudes</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="facStatPend">—</div><div class="label">Pendientes</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="facStatFac">—</div><div class="label">Facturadas</div></div></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Solicitudes de factura</h2>
+          <p id="facSub">Cargando…</p>
+        </div>
+      </div>
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <div class="search-box-glow"></div>
+          <div class="search-box-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="facSearch" placeholder="Buscar por nombre, RFC, correo o folio…">
+          </div>
+        </div>
+        <div class="filter-pills fac-filters" id="facFilters">
+          <button type="button" class="filter-pill active" data-f="">Todas</button>
+          <button type="button" class="filter-pill" data-f="pendiente">Pendientes</button>
+          <button type="button" class="filter-pill" data-f="facturada">Facturadas</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="users-table post-table fac-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>RFC</th>
+              <th>Régimen</th>
+              <th>Ticket</th>
+              <th>Estado</th>
+              <th>Recibida</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="facBody">
+            <tr><td colspan="7" class="vac-empty">Cargando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= Detalle ================= -->
+<div class="admin-modal-overlay" id="facModal">
+  <div class="admin-modal-card post-modal-card fac-modal-card" role="dialog" aria-modal="true" aria-labelledby="facMName">
+    <div class="admin-modal-head">
+      <h3>Solicitud <span id="facMFolio"></span></h3>
+      <button type="button" class="admin-modal-close" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body post-detail">
+      <div class="post-d-head">
+        <span class="post-avatar" id="facMAvatar" aria-hidden="true"></span>
+        <div>
+          <b id="facMName"></b>
+          <small id="facMMail"></small>
+        </div>
+      </div>
+      <div class="post-d-block">
+        <span class="vac-label">Datos fiscales <small class="fac-copy-hint">toca un dato para copiarlo</small></span>
+        <dl class="fac-data" id="facMData"></dl>
+      </div>
+      <div class="post-d-block">
+        <span class="vac-label">Ticket</span>
+        <div class="fac-ticket" id="facMTicket"></div>
+      </div>
+      <div class="post-d-block">
+        <span class="vac-label">Estado</span>
+        <div class="vac-seg vac-seg--2 fac-estado-seg" id="facMEstado" role="tablist" aria-label="Estado de la solicitud">
+          <span class="vac-seg-glow" aria-hidden="true"></span>
+          <button type="button" data-v="pendiente">Pendiente</button>
+          <button type="button" data-v="facturada">Facturada</button>
+        </div>
+      </div>
+      <p class="post-d-foot" id="facMFoot"></p>
+      <div class="admin-confirm-actions post-d-actions fac-d-actions">
+        <a class="btn small solid" id="facMSend" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg> Enviar factura por correo</a>
+        <button type="button" class="btn small danger" id="facMDel">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Eliminar ================= -->
+<div class="admin-modal-overlay" id="facDelModal">
+  <div class="admin-modal-card admin-modal-card--sm" role="dialog" aria-modal="true">
+    <div class="admin-modal-head">
+      <h3>Eliminar solicitud</h3>
+      <button type="button" class="admin-modal-close" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="admin-confirm-text">¿Eliminar la solicitud de <strong id="facDelName"></strong>? También se borra la foto del ticket y no se puede deshacer.</p>
+      <div class="admin-confirm-actions">
+        <button type="button" class="btn small" data-close>Cancelar</button>
+        <button type="button" class="btn small danger" id="facDelOk">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="vac-toast" id="vacToast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+<script src="/static/js/admin/sidebar.js"></script>
+<script src="/static/js/admin/userbar.js"></script>
+<script src="/static/js/admin/facturacion.js"></script>
+</body>
+</html>
