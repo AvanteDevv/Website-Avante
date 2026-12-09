@@ -336,7 +336,12 @@ func main() {
 	// Si faltan, el botón "mándamelo por correo" responde con error pero
 	// el resto del sitio sigue funcionando.
 	if !mailer.Enabled() {
-		log.Println("[mailer] faltan SMTP_USER/SMTP_PASS — envío de códigos por correo deshabilitado")
+		log.Println("[mailer] sin RESEND_API_KEY / BREVO_API_KEY / SMTP_USER+SMTP_PASS — envío de correos deshabilitado")
+	} else {
+		log.Printf("[mailer] correos por %s, desde %s", mailer.Provider(), mailer.From())
+		if mailer.Provider() == "smtp" {
+			log.Println("[mailer] OJO: Railway bloquea el SMTP en Free/Trial/Hobby; si los correos no llegan, usa RESEND_API_KEY o BREVO_API_KEY")
+		}
 	}
 
 	// Cache de reseñas reales de Google (Places API New). Si faltan las

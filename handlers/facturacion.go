@@ -298,8 +298,10 @@ func enviarSolicitudFactura(f models.SolicitudFactura, ctype string, ticket []by
 			"Solicitud de factura #"+strconv.FormatInt(f.ID, 10)+" — "+f.RFC, body, adj)
 		if err != nil {
 			log.Printf("facturación: correo a la óptica (%d): %v", f.ID, err)
+			facMailEstado(err)
 		} else {
 			models.MarcarFacturaCorreo(f.ID)
+			facMailEstado(nil)
 		}
 	}
 
@@ -330,14 +332,41 @@ var facEvents = &pushBroker{subs: map[chan struct{}]bool{}, event: "facturacion"
 // FacturacionEventos — GET /api/admin/facturacion/eventos (text/event-stream)
 func FacturacionEventos(c *gin.Context) { facEvents.serve(c) }
 
+// Último resultado de un envío a la óptica (para avisar en el panel si
+// los correos no están saliendo).
+var facMail = struct {
+	sync.Mutex
+	err string
+	at  time.Time
+	ok  time.Time
+}{}
+
+func facMailEstado(err error) {
+	facMail.Lock()
+	defer facMail.Unlock()
+	if err != nil {
+		facMail.err, facMail.at = mailer.Explain(err), time.Now()
+	} else {
+		facMail.err, facMail.ok = "", time.Now()
+	}
+}
+
 // AdminGetFacturaCorreos — GET /api/admin/facturacion/correos
 func AdminGetFacturaCorreos(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"correos":  models.FacturacionCorreos(),
-		"respaldo": facturacionRespaldo(),
-		"max":      models.FacturacionCorreosMax,
-		"smtp":     mailer.Enabled(),
-	})
+	out := gin.H{
+		"correos":   models.FacturacionCorreos(),
+		"respaldo":  facturacionRespaldo(),
+		"max":       models.FacturacionCorreosMax,
+		"smtp":      mailer.Enabled(),
+		"proveedor": mailer.Provider(),
+	}
+	facMail.Lock()
+	if facMail.err != "" {
+		out["ultimo_error"] = facMail.err
+		out["ultimo_error_at"] = facMail.at.Format(time.RFC3339)
+	}
+	facMail.Unlock()
+	c.JSON(http.StatusOK, out)
 }
 
 // AdminSetFacturaCorreos — PUT /api/admin/facturacion/correos {correos: [...]}
@@ -371,7 +400,7 @@ func AdminSetFacturaCorreos(c *gin.Context) {
 // Manda un correo de prueba a los destinos para confirmar que sí llegan.
 func AdminPruebaFacturaCorreos(c *gin.Context) {
 	if !mailer.Enabled() {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "El envío de correos no está configurado en el servidor (SMTP)."})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "El envío de correos no está configurado en el servidor."})
 		return
 	}
 	to := facturacionDestinos()
@@ -392,10 +421,12 @@ func AdminPruebaFacturaCorreos(c *gin.Context) {
 	}() + `.</span></td></tr>
 </table></td></tr></table></body></html>`
 	if err := mailer.SendWithAttachmentsReplyTo(to, nil, "", "Prueba · Solicitudes de factura — Avante Optics", body, nil); err != nil {
-		log.Printf("facturación: correo de prueba: %v", err)
-		c.JSON(http.StatusBadGateway, gin.H{"error": "No se pudo enviar el correo de prueba. Revisa la configuración de correo del servidor."})
+		log.Printf("facturación: correo de prueba (%s): %v", mailer.Provider(), err)
+		facMailEstado(err)
+		c.JSON(http.StatusBadGateway, gin.H{"error": mailer.Explain(err)})
 		return
 	}
+	facMailEstado(nil)
 	c.JSON(http.StatusOK, gin.H{"ok": true, "enviado_a": to})
 }
 

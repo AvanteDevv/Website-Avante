@@ -1,33 +1,57 @@
 package mailer
 
 import (
+	"bytes"
+	"crypto/tls"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"mime"
+	"net"
+	"net/http"
 	"net/smtp"
 	"os"
 	"strings"
 	"time"
 )
 
-// Envío de correos por SMTP de Gmail (cuenta personal + contraseña de
-// aplicación). Variables de entorno:
+// Envío de correos. Tres formas, en este orden de preferencia:
 //
+//  1. Resend (API por HTTPS) — RESEND_API_KEY + MAIL_FROM
+//  2. Brevo  (API por HTTPS) — BREVO_API_KEY  + MAIL_FROM
+//  3. SMTP (Gmail)           — SMTP_USER + SMTP_PASS
+//
+// IMPORTANTE: Railway bloquea el SMTP (puertos 25/465/587/2525) en los
+// planes Free, Trial y Hobby; solo lo deja en Pro. Ahí el correo por Gmail
+// nunca sale (la conexión se queda esperando). Con una API por HTTPS
+// (Resend o Brevo) sí sale en cualquier plan.
+//
+// Variables:
+//
+//	RESEND_API_KEY  — clave de https://resend.com (re_...)
+//	BREVO_API_KEY   — clave de https://brevo.com (xkeysib-...)
+//	MAIL_FROM       — correo que envía con Resend/Brevo, ej. avisos@avanteopticsmx.com
+//	                  (Resend: de un dominio verificado; Brevo: remitente verificado).
+//	                  Si falta, usa SMTP_USER.
 //	SMTP_USER       — la cuenta de Gmail que envía, ej. avanteoptics@gmail.com
 //	SMTP_PASS       — contraseña de aplicación de 16 letras (NO la contraseña normal)
 //	SMTP_FROM_NAME  — opcional, nombre que ve el cliente (default "Avante Optics")
 //	SMTP_HOST       — opcional, default smtp.gmail.com
 //	SMTP_PORT       — opcional, default 587
 //
-// Si faltan SMTP_USER/SMTP_PASS, Enabled() regresa false y los envíos
-// fallan con ErrNotConfigured en vez de tumbar el servidor.
+// Si no hay ninguna, Enabled() regresa false y los envíos fallan con
+// ErrNotConfigured en vez de tumbar el servidor.
 
-var ErrNotConfigured = errors.New("mailer: faltan SMTP_USER / SMTP_PASS")
+var ErrNotConfigured = errors.New("mailer: no hay forma de enviar correo configurada (RESEND_API_KEY, BREVO_API_KEY o SMTP_USER/SMTP_PASS)")
 
 type config struct {
+	provider                         string // "resend", "brevo" o "smtp"
+	apiKey                           string
 	user, pass, fromName, host, port string
+	from                             string // correo que envía
 }
 
 func load() (config, error) {
@@ -38,12 +62,25 @@ func load() (config, error) {
 		host:     strings.TrimSpace(os.Getenv("SMTP_HOST")),
 		port:     strings.TrimSpace(os.Getenv("SMTP_PORT")),
 	}
-	if c.user == "" || c.pass == "" {
-		return c, ErrNotConfigured
-	}
 	if c.fromName == "" {
 		c.fromName = "Avante Optics"
 	}
+	c.from = strings.TrimSpace(os.Getenv("MAIL_FROM"))
+	if c.from == "" {
+		c.from = c.user
+	}
+	if k := strings.TrimSpace(os.Getenv("RESEND_API_KEY")); k != "" && c.from != "" {
+		c.provider, c.apiKey = "resend", k
+		return c, nil
+	}
+	if k := strings.TrimSpace(os.Getenv("BREVO_API_KEY")); k != "" && c.from != "" {
+		c.provider, c.apiKey = "brevo", k
+		return c, nil
+	}
+	if c.user == "" || c.pass == "" {
+		return c, ErrNotConfigured
+	}
+	c.provider, c.from = "smtp", c.user
 	if c.host == "" {
 		c.host = "smtp.gmail.com"
 	}
@@ -53,35 +90,28 @@ func load() (config, error) {
 	return c, nil
 }
 
-// Enabled indica si hay credenciales SMTP configuradas.
+// Enabled indica si hay alguna forma de enviar correo configurada.
 func Enabled() bool {
 	_, err := load()
 	return err == nil
 }
 
-// Send manda un correo HTML. smtp.SendMail hace STARTTLS solo en el 587.
-func Send(to, subject, htmlBody string) error {
+// Provider: "resend", "brevo", "smtp" o "" si no hay.
+func Provider() string {
 	c, err := load()
 	if err != nil {
-		return err
+		return ""
 	}
+	return c.provider
+}
+
+// Send manda un correo HTML a una persona.
+func Send(to, subject, htmlBody string) error {
 	to = strings.TrimSpace(to)
 	if to == "" || strings.ContainsAny(to, "\r\n") {
 		return errors.New("mailer: destinatario inválido")
 	}
-
-	from := fmt.Sprintf("%s <%s>", mime.QEncoding.Encode("utf-8", c.fromName), c.user)
-	headers := []string{
-		"From: " + from,
-		"To: " + to,
-		"Subject: " + mime.QEncoding.Encode("utf-8", subject),
-		"MIME-Version: 1.0",
-		"Content-Type: text/html; charset=UTF-8",
-	}
-	msg := strings.Join(headers, "\r\n") + "\r\n\r\n" + htmlBody
-
-	auth := smtp.PlainAuth("", c.user, c.pass, c.host)
-	return smtp.SendMail(c.host+":"+c.port, auth, c.user, []string{to}, []byte(msg))
+	return SendWithAttachmentsReplyTo([]string{to}, nil, "", subject, htmlBody, nil)
 }
 
 // SendVerificationCode manda el código de 4 dígitos con el mismo estilo
@@ -123,7 +153,7 @@ func From() string {
 	if err != nil {
 		return ""
 	}
-	return c.user
+	return c.from
 }
 
 // SendWithAttachments manda un correo HTML a varios destinatarios (Para y
@@ -153,13 +183,31 @@ func SendWithAttachmentsReplyTo(to, bcc []string, replyTo, subject, htmlBody str
 	if len(to) == 0 {
 		return errors.New("mailer: destinatario inválido")
 	}
+	replyTo = strings.TrimSpace(replyTo)
+	if strings.ContainsAny(replyTo, "\r\n,;<>") || !strings.Contains(replyTo, "@") {
+		replyTo = ""
+	}
+	switch c.provider {
+	case "resend":
+		return sendResend(c, to, bcc, replyTo, subject, htmlBody, atts)
+	case "brevo":
+		return sendBrevo(c, to, bcc, replyTo, subject, htmlBody, atts)
+	}
+	return sendSMTP(c, to, bcc, replyTo, subject, htmlBody, atts)
+}
+
+/* ---------------- SMTP ---------------- */
+
+const smtpTimeout = 15 * time.Second
+
+func sendSMTP(c config, to, bcc []string, replyTo, subject, htmlBody string, atts []Attachment) error {
 	boundary := fmt.Sprintf("avante-%x", time.Now().UnixNano())
 	from := fmt.Sprintf("%s <%s>", mime.QEncoding.Encode("utf-8", c.fromName), c.user)
 	var b strings.Builder
 	b.WriteString("From: " + from + "\r\n")
 	b.WriteString("To: " + strings.Join(to, ", ") + "\r\n")
-	if rt := strings.TrimSpace(replyTo); rt != "" && !strings.ContainsAny(rt, "\r\n,;<>") && strings.Contains(rt, "@") {
-		b.WriteString("Reply-To: " + rt + "\r\n")
+	if replyTo != "" {
+		b.WriteString("Reply-To: " + replyTo + "\r\n")
 	}
 	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", subject) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
@@ -167,12 +215,7 @@ func SendWithAttachmentsReplyTo(to, bcc []string, replyTo, subject, htmlBody str
 	b.WriteString("--" + boundary + "\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
 	b.WriteString(wrap76(base64.StdEncoding.EncodeToString([]byte(htmlBody))))
 	for _, a := range atts {
-		name := strings.Map(func(r rune) rune {
-			if r == '"' || r == '\r' || r == '\n' {
-				return '_'
-			}
-			return r
-		}, a.Name)
+		name := cleanName(a.Name)
 		ct := a.Type
 		if ct == "" || strings.ContainsAny(ct, "\r\n") {
 			ct = "application/octet-stream"
@@ -184,8 +227,212 @@ func SendWithAttachmentsReplyTo(to, bcc []string, replyTo, subject, htmlBody str
 		b.WriteString(wrap76(base64.StdEncoding.EncodeToString(a.Data)))
 	}
 	b.WriteString("\r\n--" + boundary + "--\r\n")
-	auth := smtp.PlainAuth("", c.user, c.pass, c.host)
-	return smtp.SendMail(c.host+":"+c.port, auth, c.user, append(append([]string{}, to...), bcc...), []byte(b.String()))
+	return smtpSend(c, append(append([]string{}, to...), bcc...), []byte(b.String()))
+}
+
+// smtpSend es smtp.SendMail con tiempo límite: si el puerto está bloqueado
+// (Railway Hobby), falla en segundos en vez de quedarse colgado minutos.
+func smtpSend(c config, rcpts []string, msg []byte) error {
+	addr := net.JoinHostPort(c.host, c.port)
+	conn, err := net.DialTimeout("tcp", addr, smtpTimeout)
+	if err != nil {
+		return err
+	}
+	conn.SetDeadline(time.Now().Add(2 * time.Minute))
+	var cl *smtp.Client
+	if c.port == "465" { // TLS directo
+		tc := tls.Client(conn, &tls.Config{ServerName: c.host})
+		if cl, err = smtp.NewClient(tc, c.host); err != nil {
+			conn.Close()
+			return err
+		}
+	} else {
+		if cl, err = smtp.NewClient(conn, c.host); err != nil {
+			conn.Close()
+			return err
+		}
+		if ok, _ := cl.Extension("STARTTLS"); ok {
+			if err = cl.StartTLS(&tls.Config{ServerName: c.host}); err != nil {
+				cl.Close()
+				return err
+			}
+		}
+	}
+	defer cl.Close()
+	if ok, _ := cl.Extension("AUTH"); ok {
+		if err = cl.Auth(smtp.PlainAuth("", c.user, c.pass, c.host)); err != nil {
+			return err
+		}
+	}
+	if err = cl.Mail(c.user); err != nil {
+		return err
+	}
+	for _, r := range rcpts {
+		if err = cl.Rcpt(r); err != nil {
+			return err
+		}
+	}
+	w, err := cl.Data()
+	if err != nil {
+		return err
+	}
+	if _, err = w.Write(msg); err != nil {
+		return err
+	}
+	if err = w.Close(); err != nil {
+		return err
+	}
+	return cl.Quit()
+}
+
+/* ---------------- APIs por HTTPS ---------------- */
+
+var (
+	httpClient = &http.Client{Timeout: 30 * time.Second}
+	resendURL  = "https://api.resend.com/emails"
+	brevoURL   = "https://api.brevo.com/v3/smtp/email"
+)
+
+func postJSON(url string, headers map[string]string, body interface{}) error {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequest("POST", url, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	res, err := httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode >= 200 && res.StatusCode < 300 {
+		return nil
+	}
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
+	var e struct {
+		Message string `json:"message"`
+		Code    string `json:"code"`
+		Name    string `json:"name"`
+	}
+	json.Unmarshal(raw, &e)
+	msg := strings.TrimSpace(e.Message)
+	if msg == "" {
+		msg = strings.TrimSpace(string(raw))
+	}
+	return &APIError{Status: res.StatusCode, Message: msg}
+}
+
+// APIError: la API del proveedor rechazó el envío.
+type APIError struct {
+	Status  int
+	Message string
+}
+
+func (e *APIError) Error() string { return fmt.Sprintf("mailer: API %d: %s", e.Status, e.Message) }
+
+func sendResend(c config, to, bcc []string, replyTo, subject, htmlBody string, atts []Attachment) error {
+	body := map[string]interface{}{
+		"from":    fmt.Sprintf("%s <%s>", c.fromName, c.from),
+		"to":      to,
+		"subject": subject,
+		"html":    htmlBody,
+	}
+	if len(bcc) > 0 {
+		body["bcc"] = bcc
+	}
+	if replyTo != "" {
+		body["reply_to"] = replyTo
+	}
+	if len(atts) > 0 {
+		list := []map[string]string{}
+		for _, a := range atts {
+			list = append(list, map[string]string{"filename": cleanName(a.Name), "content": base64.StdEncoding.EncodeToString(a.Data)})
+		}
+		body["attachments"] = list
+	}
+	return postJSON(resendURL, map[string]string{"Authorization": "Bearer " + c.apiKey}, body)
+}
+
+func sendBrevo(c config, to, bcc []string, replyTo, subject, htmlBody string, atts []Attachment) error {
+	emails := func(l []string) []map[string]string {
+		out := []map[string]string{}
+		for _, a := range l {
+			out = append(out, map[string]string{"email": a})
+		}
+		return out
+	}
+	body := map[string]interface{}{
+		"sender":      map[string]string{"name": c.fromName, "email": c.from},
+		"to":          emails(to),
+		"subject":     subject,
+		"htmlContent": htmlBody,
+	}
+	if len(bcc) > 0 {
+		body["bcc"] = emails(bcc)
+	}
+	if replyTo != "" {
+		body["replyTo"] = map[string]string{"email": replyTo}
+	}
+	if len(atts) > 0 {
+		list := []map[string]string{}
+		for _, a := range atts {
+			list = append(list, map[string]string{"name": cleanName(a.Name), "content": base64.StdEncoding.EncodeToString(a.Data)})
+		}
+		body["attachment"] = list
+	}
+	return postJSON(brevoURL, map[string]string{"api-key": c.apiKey}, body)
+}
+
+func cleanName(n string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '"' || r == '\r' || r == '\n' {
+			return '_'
+		}
+		return r
+	}, n)
+}
+
+/* ---------------- explicar errores ---------------- */
+
+// Explain traduce un error de envío a algo que se pueda mostrar en el panel.
+func Explain(err error) string {
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, ErrNotConfigured) {
+		return "No hay forma de enviar correos configurada en el servidor."
+	}
+	var api *APIError
+	if errors.As(err, &api) {
+		switch {
+		case api.Status == 401 || api.Status == 403:
+			return "El servicio de correo rechazó la clave o el remitente (" + api.Message + "). Revisa la clave y que el correo que envía (MAIL_FROM) esté verificado."
+		case api.Status == 422 || api.Status == 400:
+			return "El servicio de correo no aceptó el envío: " + api.Message
+		case api.Status == 429:
+			return "Se alcanzó el límite de envíos del servicio de correo. Intenta más tarde."
+		}
+		return "El servicio de correo respondió con un error: " + api.Message
+	}
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return "El servidor no pudo conectarse al correo (SMTP): se quedó esperando. Railway bloquea el SMTP en los planes Free/Trial/Hobby; usa Resend o Brevo (RESEND_API_KEY o BREVO_API_KEY) o cambia a Railway Pro."
+	}
+	m := err.Error()
+	switch {
+	case strings.Contains(m, "connection refused"), strings.Contains(m, "network is unreachable"), strings.Contains(m, "no route to host"):
+		return "El servidor no puede conectarse al correo (SMTP). Railway bloquea el SMTP en los planes Free/Trial/Hobby; usa Resend o Brevo o cambia a Railway Pro."
+	case strings.Contains(m, "535"), strings.Contains(m, "Username and Password not accepted"), strings.Contains(m, "BadCredentials"):
+		return "Gmail rechazó el usuario o la contraseña de aplicación (SMTP_USER / SMTP_PASS)."
+	}
+	return "No se pudo enviar el correo: " + m
 }
 
 func wrap76(s string) string {

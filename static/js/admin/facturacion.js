@@ -156,7 +156,10 @@
     mInput.placeholder = lleno ? 'Máximo ' + mail.max + ' correos' : 'facturacion@ejemplo.com';
     var destinos = mail.correos.length ? mail.correos : mail.respaldo;
     mTest.disabled = !mail.smtp || !destinos.length;
-    if (!mail.smtp) {
+    if (mail.err) {
+      mNote.className = 'fac-mail-note is-warn is-error';
+      mNote.textContent = 'Los correos no están saliendo. ' + mail.err + ' Las solicitudes sí llegan a este panel.';
+    } else if (!mail.smtp) {
       mNote.className = 'fac-mail-note is-warn';
       mNote.textContent = 'El envío de correos no está configurado en el servidor (SMTP): las solicitudes sí llegan a este panel, pero no por correo.';
     } else if (!mail.correos.length) {
@@ -176,7 +179,7 @@
     });
   }
   api('/api/admin/facturacion/correos').then(function (d) {
-    mail.correos = d.correos || []; mail.respaldo = d.respaldo || []; mail.max = d.max || 5; mail.smtp = !!d.smtp;
+    mail.correos = d.correos || []; mail.respaldo = d.respaldo || []; mail.max = d.max || 5; mail.smtp = !!d.smtp; mail.err = d.ultimo_error || '';
     mailRender();
   }).catch(function () { mNote.textContent = 'No se pudieron cargar los correos.'; });
   mForm.addEventListener('submit', function (e) {
@@ -204,8 +207,9 @@
     var t = mTest.innerHTML;
     mTest.disabled = true; mTest.classList.add('is-busy');
     api('/api/admin/facturacion/correos/prueba', 'POST', {}).then(function (d) {
+      mail.err = '';
       toast('Correo de prueba enviado a ' + (d.enviado_a || []).join(', ') + '. Revisa la bandeja (y spam).');
-    }).catch(function (er) { toast(er.message); })
+    }).catch(function (er) { mail.err = er.message; toast('No se pudo enviar la prueba.'); })
       .finally(function () { mTest.classList.remove('is-busy'); mTest.innerHTML = t; mailRender(); });
   });
 

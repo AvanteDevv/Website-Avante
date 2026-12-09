@@ -176,3 +176,7 @@ body.dark .fac-mail-chip{ background:rgba(255,255,255,.04); }
 .fac-num-tag svg{ width:13px; height:13px; }
 body.dark .fac-num-tag{ background:rgba(255,170,40,.14); color:#ffc46b; }
 .fac-num-note b{ font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing:.04em; }
+.fac-mail-note.is-error{
+  padding:10px 12px; border-radius:12px; background:#fff6e5; border:1px solid #f3d29a; line-height:1.5;
+}
+body.dark .fac-mail-note.is-error{ background:rgba(255,170,40,.1); border-color:rgba(255,170,40,.3); }
