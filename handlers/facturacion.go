@@ -144,9 +144,28 @@ func SolicitarFactura(c *gin.Context) {
 		return
 	}
 
+	// Ticket: la foto o el PDF, o —si no lo tiene a la mano— el número.
+	in.TicketFolio = c.PostForm("ticket_folio")
+	in.LimpiarFolio()
 	file, fh, err := c.Request.FormFile("ticket")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Sube la foto o el PDF de tu ticket."})
+		if in.TicketFolio == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Sube la foto o el PDF de tu ticket, o escribe el número de ticket."})
+			return
+		}
+		if !facPermitido(c.ClientIP()) {
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "Ya recibimos varias solicitudes desde aquí. Intenta más tarde."})
+			return
+		}
+		f, err := models.CreateSolicitudFactura(in, "", "", "", 0)
+		if err != nil {
+			log.Printf("facturación: guardar (solo número): %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo enviar tu solicitud. Intenta de nuevo."})
+			return
+		}
+		facEvents.broadcast(400 * time.Millisecond)
+		go enviarSolicitudFactura(*f, "", nil, baseURL(c)+"/admin/facturacion")
+		c.JSON(http.StatusCreated, gin.H{"ok": true, "folio": f.ID})
 		return
 	}
 	defer file.Close()
@@ -243,9 +262,20 @@ func enviarSolicitudFactura(f models.SolicitudFactura, ctype string, ticket []by
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #DDE3FA;border-radius:20px;">
 <tr><td style="background:#041cff;border-radius:20px 20px 0 0;padding:22px 28px;color:#ffffff;font-size:18px;font-weight:bold;">Nueva solicitud de factura</td></tr>
-<tr><td style="padding:24px 28px 6px;font-size:15px;line-height:1.5;">Un cliente pidió su factura desde el sitio. El ticket va adjunto.</td></tr>
+<tr><td style="padding:24px 28px 6px;font-size:15px;line-height:1.5;">Un cliente pidió su factura desde el sitio. ` + func() string {
+		if len(ticket) == 0 {
+			return "No subió foto del ticket: escribió el número de ticket (abajo)."
+		}
+		return "El ticket va adjunto."
+	}() + `</td></tr>
 <tr><td style="padding:8px 28px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">` +
 		fila("Folio", "#"+strconv.FormatInt(f.ID, 10)) +
+		func() string {
+			if f.TicketFolio == "" {
+				return ""
+			}
+			return fila("Número de ticket", e(f.TicketFolio))
+		}() +
 		fila("Nombre", e(f.Nombre)) +
 		fila("RFC", e(f.RFC)) +
 		fila("Régimen fiscal", e(f.Regimen+" · "+f.RegimenNombre)) +
@@ -260,9 +290,12 @@ func enviarSolicitudFactura(f models.SolicitudFactura, ctype string, ticket []by
 </td></tr></table></body></html>`
 
 	if to := facturacionDestinos(); len(to) > 0 {
+		var adj []mailer.Attachment
+		if len(ticket) > 0 {
+			adj = []mailer.Attachment{{Name: f.TicketNombre, Type: ctype, Data: ticket}}
+		}
 		err := mailer.SendWithAttachmentsReplyTo(to, nil, f.Correo,
-			"Solicitud de factura #"+strconv.FormatInt(f.ID, 10)+" — "+f.RFC, body,
-			[]mailer.Attachment{{Name: f.TicketNombre, Type: ctype, Data: ticket}})
+			"Solicitud de factura #"+strconv.FormatInt(f.ID, 10)+" — "+f.RFC, body, adj)
 		if err != nil {
 			log.Printf("facturación: correo a la óptica (%d): %v", f.ID, err)
 		} else {

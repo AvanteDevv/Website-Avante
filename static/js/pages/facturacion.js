@@ -88,6 +88,7 @@
     regHelp.textContent = t === 'm' ? 'RFC de empresa: te mostramos los regímenes de persona moral.'
       : t === 'f' ? 'RFC de persona física: te mostramos los regímenes que te aplican.' : HELP;
     if (reg._av) reg._av.sync();
+    if (typeof filtrarUso === 'function') filtrarUso();
   }
   rfc.addEventListener('input', function () {
     var pos = rfc.selectionStart;
@@ -96,18 +97,110 @@
     filtrarRegimen();
   });
   cp.addEventListener('input', function () { var v = cp.value.replace(/\D/g, '').slice(0, 5); if (v !== cp.value) cp.value = v; });
-  reg.addEventListener('change', function () { var b = reg.parentNode.querySelector('.av-select-btn'); if (b) b.classList.remove('is-bad'); });
+  reg.addEventListener('change', function () {
+    var b = reg.parentNode.querySelector('.av-select-btn'); if (b) b.classList.remove('is-bad');
+    filtrarUso();
+  });
+
+  /* ---------- Régimen → usos del CFDI que se pueden ---------- */
+  // Reglas del SAT y de la óptica (p. ej. sueldos y salarios no puede ser
+  // "Gastos en general"; persona física con actividades no puede ser
+  // "Honorarios médicos"). El servidor también lo revisa.
+  var uso = $('facUso'), usoHelp = $('facUsoHelp');
+  function usoOk(o, r) {
+    var lista = o.getAttribute('data-r') || '';
+    return !r || !lista || (',' + lista + ',').indexOf(',' + r + ',') !== -1;
+  }
+  function filtrarUso() {
+    var r = reg.value, antes = uso.value;
+    Array.prototype.forEach.call(uso.options, function (o) { o.disabled = !usoOk(o, r); });
+    var cur = uso.selectedOptions[0];
+    if (!cur || cur.disabled) {
+      var first = Array.prototype.filter.call(uso.options, function (o) { return !o.disabled; })[0];
+      if (first) uso.value = first.value;
+    }
+    if (uso._av) uso._av.sync();
+    var cambio = r && antes && uso.value !== antes;
+    usoHelp.hidden = !cambio;
+    if (cambio) {
+      usoHelp.textContent = 'Con tu régimen no se puede “' + (uso.querySelector('option[value="' + antes + '"]') || {}).textContent + '”; lo cambiamos a “' + uso.selectedOptions[0].textContent + '”.';
+      pop(usoHelp);
+    }
+  }
+
+  /* ---------- Forma de pago ---------- */
+  var pago = $('facPago');
+  pago.addEventListener('change', function (e) {
+    pago.querySelectorAll('.fac-pago-opt').forEach(function (l) { l.classList.toggle('is-on', l.querySelector('input').checked); });
+    pago.classList.remove('is-bad');
+    var on = pago.querySelector('.fac-pago-opt.is-on'); pop(on);
+    if (/pagaste/i.test(err.textContent)) setError('');
+  });
+
+  /* ---------- Ticket: foto/PDF o número ---------- */
+  // Si no tiene la foto del ticket, escribe el número. Solo se manda uno:
+  // el campo del modo que no se usa queda deshabilitado (no viaja en el form).
+  var modo = 'foto', modoEl = $('facModo'), modoGlow = modoEl.querySelector('.fac-modo-glow');
+  var folioBox = $('facFolioBox'), folio = $('facFolio'), ticketSub = $('facTicketSub');
+  var SUB_FOTO = ticketSub.textContent;
+  function moveModo(instant) {
+    var on = modoEl.querySelector('button.is-on');
+    if (!on || !on.offsetWidth) return;
+    if (instant) modoGlow.style.transition = 'none';
+    modoGlow.style.width = on.offsetWidth + 'px';
+    modoGlow.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    modoGlow.style.opacity = '1';
+    if (instant) { void modoGlow.offsetWidth; modoGlow.style.transition = ''; }
+  }
+  function setModo(m, focus) {
+    modo = m;
+    modoEl.querySelectorAll('button[data-modo]').forEach(function (b) {
+      var on = b.getAttribute('data-modo') === m;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    drop.hidden = m !== 'foto'; fileIn.disabled = m !== 'foto';
+    folioBox.hidden = m !== 'numero'; folio.disabled = m !== 'numero';
+    ticketSub.textContent = m === 'foto' ? SUB_FOTO : 'Si no tienes la foto a la mano, escribe el número de tu ticket.';
+    pop(m === 'foto' ? drop : folioBox);
+    moveModo();
+    if (/ticket/i.test(err.textContent)) setError('');
+    if (focus && m === 'numero') setTimeout(function () { folio.focus(); }, 60);
+  }
+  modoEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-modo]');
+    if (!b || b.classList.contains('is-on')) return;
+    pop(b);
+    setModo(b.getAttribute('data-modo'), true);
+  });
+  folio.disabled = true;
+  folio.addEventListener('input', function () {
+    var v = folio.value.toUpperCase().replace(/[^A-Z0-9\-\/ ]/g, '').slice(0, 40);
+    if (v !== folio.value) folio.value = v;
+  });
+  requestAnimationFrame(function () { moveModo(true); });
+  window.addEventListener('resize', function () { moveModo(true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveModo(true); });
 
   function validar() {
-    var f = fileIn.files && fileIn.files[0];
-    if (!f) return setError('Sube la foto o el PDF de tu ticket.', drop), false;
-    if (!OK.test(f.name)) return setError('El ticket debe ser una foto (JPG, PNG, WEBP o HEIC) o un PDF.', drop), false;
-    if (f.size > MAX) return setError('Tu ticket pesa más de 10 MB. Sube una foto más ligera.', drop), false;
+    if (modo === 'numero') {
+      if (folio.value.trim().length < 2) return setError('Escribe el número de tu ticket (o sube la foto).', folio), false;
+    } else {
+      var f = fileIn.files && fileIn.files[0];
+      if (!f) return setError('Sube la foto o el PDF de tu ticket. Si no la tienes, elige “Número de ticket”.', drop), false;
+      if (!OK.test(f.name)) return setError('El ticket debe ser una foto (JPG, PNG, WEBP o HEIC) o un PDF.', drop), false;
+      if (f.size > MAX) return setError('Tu ticket pesa más de 10 MB. Sube una foto más ligera.', drop), false;
+    }
     var nombre = $('facNombre');
     if (!nombre.value.trim()) return setError('Escribe tu nombre completo o razón social.', nombre), false;
     if (!RFC_RE.test(rfc.value)) return setError('Revisa tu RFC: son 13 caracteres (persona física) o 12 (empresa).', rfc), false;
     if (!/^\d{5}$/.test(cp.value)) return setError('El código postal debe tener 5 dígitos.', cp), false;
     if (!reg.value) return setError('Elige tu régimen fiscal.', reg), false;
+    if (!pago.querySelector('input:checked')) {
+      setError('Elige cómo pagaste: efectivo, tarjeta de débito, tarjeta de crédito o transferencia.');
+      pago.classList.add('is-bad'); pop(pago);
+      pago.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      return false;
+    }
     var correo = $('facCorreo');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.value.trim())) return setError('Escribe un correo válido: ahí te enviaremos tu factura.', correo), false;
     return true;
@@ -152,7 +245,7 @@
 
   // "Facturar otro ticket": mismos datos fiscales, solo cambia el ticket.
   $('facOtra').addEventListener('click', function () {
-    fileIn.value = ''; showFile();
+    fileIn.value = ''; showFile(); folio.value = '';
     $('facDone').hidden = true;
     var box = $('facBox'); box.hidden = false; pop(box);
     drop.focus && drop.focus();

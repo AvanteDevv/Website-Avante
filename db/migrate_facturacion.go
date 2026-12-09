@@ -34,5 +34,9 @@ func EnsureFacturacionTable() {
 	if err := addColumnIfMissing("solicitudes_factura", "forma_pago", "VARCHAR(2) NOT NULL DEFAULT '' AFTER uso_cfdi"); err != nil {
 		log.Printf("facturación: columna forma_pago: %v", err)
 	}
+	// Número de ticket: cuando el cliente no tiene la foto, lo escribe.
+	if err := addColumnIfMissing("solicitudes_factura", "ticket_folio", "VARCHAR(40) NOT NULL DEFAULT '' AFTER ticket_size"); err != nil {
+		log.Printf("facturación: columna ticket_folio: %v", err)
+	}
 	log.Println("facturación: tabla lista")
 }

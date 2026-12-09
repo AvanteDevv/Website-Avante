@@ -136,6 +136,7 @@ type SolicitudFactura struct {
 	TicketNombre  string `json:"ticket_nombre"`
 	TicketTipo    string `json:"ticket_tipo"`
 	TicketSize    int64  `json:"ticket_size"`
+	TicketFolio   string `json:"ticket_folio"` // número de ticket (si no subió foto)
 	Estado        string `json:"estado"`
 	CorreoEnviado bool   `json:"correo_enviado"`
 	FacturadaAt   string `json:"facturada_at"`
@@ -143,13 +144,27 @@ type SolicitudFactura struct {
 }
 
 type FacturaInput struct {
-	Nombre    string
-	RFC       string
-	Regimen   string
-	CP        string
-	UsoCFDI   string
-	FormaPago string
-	Correo    string
+	Nombre      string
+	RFC         string
+	Regimen     string
+	CP          string
+	UsoCFDI     string
+	FormaPago   string
+	Correo      string
+	TicketFolio string
+}
+
+var folioLimpio = regexp.MustCompile(`[^A-Z0-9\-/ ]`)
+
+// LimpiarFolio: número de ticket en mayúsculas, solo letras, números, - y /.
+func (in *FacturaInput) LimpiarFolio() {
+	f := strings.ToUpper(strings.TrimSpace(in.TicketFolio))
+	f = folioLimpio.ReplaceAllString(f, "")
+	f = strings.Join(strings.Fields(f), " ")
+	if len(f) > 40 {
+		f = f[:40]
+	}
+	in.TicketFolio = f
 }
 
 var (
@@ -210,13 +225,13 @@ func (in *FacturaInput) Limpiar() string {
 	return ""
 }
 
-const facCols = `id, nombre, rfc, regimen, cp, uso_cfdi, forma_pago, correo, ticket_key, ticket_nombre, ticket_tipo, ticket_size,
+const facCols = `id, nombre, rfc, regimen, cp, uso_cfdi, forma_pago, correo, ticket_key, ticket_nombre, ticket_tipo, ticket_size, ticket_folio,
 	estado, correo_enviado, IFNULL(DATE_FORMAT(facturada_at, '%Y-%m-%dT%H:%i:%s'), ''), DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s')`
 
 func scanFactura(sc interface{ Scan(...interface{}) error }) (*SolicitudFactura, error) {
 	var f SolicitudFactura
 	if err := sc.Scan(&f.ID, &f.Nombre, &f.RFC, &f.Regimen, &f.CP, &f.UsoCFDI, &f.FormaPago, &f.Correo, &f.TicketKey, &f.TicketNombre,
-		&f.TicketTipo, &f.TicketSize, &f.Estado, &f.CorreoEnviado, &f.FacturadaAt, &f.CreatedAt); err != nil {
+		&f.TicketTipo, &f.TicketSize, &f.TicketFolio, &f.Estado, &f.CorreoEnviado, &f.FacturadaAt, &f.CreatedAt); err != nil {
 		return nil, err
 	}
 	f.TieneTicket = f.TicketKey != ""
@@ -238,9 +253,9 @@ func scanFactura(sc interface{ Scan(...interface{}) error }) (*SolicitudFactura,
 func CreateSolicitudFactura(in FacturaInput, key, nombre, tipo string, size int64) (*SolicitudFactura, error) {
 	now := vacNow()
 	res, err := db.DB.Exec(`INSERT INTO solicitudes_factura (nombre, rfc, regimen, cp, uso_cfdi, forma_pago, correo,
-		ticket_key, ticket_nombre, ticket_tipo, ticket_size, estado, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)`,
-		in.Nombre, in.RFC, in.Regimen, in.CP, in.UsoCFDI, in.FormaPago, in.Correo, key, vacCut(nombre, 200), vacCut(tipo, 80), size, now, now)
+		ticket_key, ticket_nombre, ticket_tipo, ticket_size, ticket_folio, estado, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)`,
+		in.Nombre, in.RFC, in.Regimen, in.CP, in.UsoCFDI, in.FormaPago, in.Correo, key, vacCut(nombre, 200), vacCut(tipo, 80), size, in.TicketFolio, now, now)
 	if err != nil {
 		return nil, err
 	}

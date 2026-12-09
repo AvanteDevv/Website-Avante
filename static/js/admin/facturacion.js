@@ -64,7 +64,7 @@
     var words = norm(q).split(/\s+/).filter(Boolean);
     var list = items.filter(function (f) {
       if (filtro && f.estado !== filtro) return false;
-      var hay = norm(f.nombre + ' ' + f.rfc + ' ' + f.correo + ' #' + f.id + ' ' + f.id + ' ' + f.regimen + ' ' + f.regimen_nombre + ' ' + (f.forma_label || ''));
+      var hay = norm(f.nombre + ' ' + f.rfc + ' ' + f.correo + ' #' + f.id + ' ' + f.id + ' ' + f.regimen + ' ' + f.regimen_nombre + ' ' + (f.forma_label || '') + ' ' + (f.ticket_folio || ''));
       return words.every(function (w) { return hay.indexOf(w) !== -1; });
     });
     if (!list.length) {
@@ -81,7 +81,9 @@
         '<td class="f-reg"><div class="vac-cell-title fac-reg-cell"><b>' + esc(f.regimen) + '</b><small>' + esc(f.regimen_nombre) + '</small></div></td>' +
         '<td class="f-tk">' + (f.tiene_ticket
           ? '<a class="post-cv-btn" href="/admin/facturacion/' + f.id + '/ticket" target="_blank" rel="noopener" data-tk>' + (esImg(f.ticket_tipo) ? ICO_IMG : ICO_PDF) + 'Ver ticket</a>'
-          : '<span class="post-cv-none" title="El ticket llegó solo al correo">En el correo</span>') + '</td>' +
+          : f.ticket_folio
+            ? '<span class="fac-num-tag" title="No subió foto: escribió el número de ticket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>' + esc(f.ticket_folio) + '</span>'
+            : '<span class="post-cv-none" title="El ticket llegó solo al correo">En el correo</span>') + '</td>' +
         '<td class="p-est"><span class="post-badge fac-badge is-' + esc(f.estado) + '">' + esc(ESTADOS[f.estado] || f.estado) + '</span></td>' +
         '<td class="p-fecha"><span class="post-fecha">' + fecha(f.created_at) + '</span></td>' +
         '<td class="p-act"><div class="row-menu">' +
@@ -318,10 +320,13 @@
       dato('Régimen fiscal', f.regimen + ' · ' + f.regimen_nombre, f.regimen, 'is-wide') +
       dato('Uso del CFDI', f.uso_label, f.uso_cfdi, 'is-wide') +
       dato('Forma de pago', f.forma_label, f.forma_pago ? f.forma_pago + ' · ' + f.forma_label : f.forma_label) +
+      (f.ticket_folio ? dato('Número de ticket', f.ticket_folio) : '') +
       dato('Correo', f.correo, null, 'is-wide');
     var tk = $('facMTicket'), url = '/admin/facturacion/' + f.id + '/ticket';
     if (!f.tiene_ticket) {
-      tk.innerHTML = '<p class="post-cv-missing">El ticket no se guardó en el panel; revísalo en el correo de la solicitud.</p>';
+      tk.innerHTML = f.ticket_folio
+        ? '<p class="post-cv-missing fac-num-note">No subió foto del ticket. Escribió el número: <b>' + esc(f.ticket_folio) + '</b></p>'
+        : '<p class="post-cv-missing">El ticket no se guardó en el panel; revísalo en el correo de la solicitud.</p>';
     } else {
       tk.innerHTML = (esImg(f.ticket_tipo)
           ? '<a class="fac-ticket-img" href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="Ticket de ' + esc(f.nombre) + '" loading="lazy"><span>Abrir en grande</span></a>'

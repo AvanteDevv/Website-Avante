@@ -33,8 +33,24 @@
         <form class="bv-form fac-form" id="facForm" action="/api/facturacion" method="post" enctype="multipart/form-data" novalidate>
           <div class="fac-step">
             <span class="fac-step-n">1</span>
-            <div><h2>Tu ticket</h2><p>Una foto clara donde se lea el folio y el total, o el PDF.</p></div>
+            <div><h2>Tu ticket</h2><p id="facTicketSub">Una foto clara donde se lea el folio y el total, o el PDF.</p></div>
           </div>
+          <div class="fac-modo" id="facModo" role="tablist" aria-label="Cómo nos das tu ticket">
+            <span class="fac-modo-glow" aria-hidden="true"></span>
+            <button type="button" role="tab" data-modo="foto" class="is-on" aria-selected="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Foto o PDF
+            </button>
+            <button type="button" role="tab" data-modo="numero" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+              Número de ticket
+            </button>
+          </div>
+          <label class="bv-field fac-folio" id="facFolioBox" hidden>
+            <span>Número de ticket</span>
+            <input type="text" name="ticket_folio" id="facFolio" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej. 000123 o A-4567">
+            <small class="fac-help">Lo encuentras arriba en tu ticket, junto a la palabra “Folio” o “Ticket”.</small>
+          </label>
           <label class="bv-drop fac-drop" id="facDrop">
             <input type="file" name="ticket" id="facTicket" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf" required>
             <span class="bv-drop-ico fac-drop-ico" id="facDropIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>

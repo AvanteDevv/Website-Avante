@@ -137,3 +137,36 @@
   .fac-pago-opt, .fac-pago-ico{ transition:none; }
   .fac-pago-opt.is-pop, .fac-pago.is-pop{ animation:none; }
 }
+
+/* ---------- Ticket: "Foto o PDF" / "Número de ticket" ---------- */
+.fac-modo{
+  position:relative; display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px;
+  border-radius:100px; background:var(--blue-50); border:1.5px solid var(--line);
+}
+.fac-modo-glow{
+  position:absolute; top:4px; bottom:4px; left:0; width:0; border-radius:100px; opacity:0;
+  background:var(--blue-600); box-shadow:0 8px 18px -8px rgba(4,28,255,.7);
+  transition:transform .38s cubic-bezier(.22,1.2,.36,1), width .38s cubic-bezier(.22,1.2,.36,1), opacity .2s var(--ease);
+}
+.fac-modo button{
+  position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:40px; padding:8px 12px; border:0; border-radius:100px; background:none; cursor:pointer;
+  font-family:inherit; font-size:13px; font-weight:700; color:var(--grey);
+  transition:color .25s var(--ease), transform .3s cubic-bezier(.22,1.4,.36,1);
+}
+.fac-modo button svg{ width:16px; height:16px; transition:transform .35s cubic-bezier(.22,1.4,.36,1); }
+.fac-modo button:hover:not(.is-on){ color:var(--ink); }
+.fac-modo button:hover:not(.is-on) svg{ transform:rotate(-8deg) scale(1.1); }
+.fac-modo button.is-on{ color:#fff; }
+.fac-modo button.is-pop{ animation:facPagoPop .42s cubic-bezier(.22,1.4,.36,1); }
+.fac-folio input{ text-transform:uppercase; letter-spacing:.06em; font-weight:700; font-size:17px; }
+.fac-folio input::placeholder{ letter-spacing:.02em; font-weight:400; font-size:15px; text-transform:none; }
+.fac-folio.is-pop, .fac-drop.is-pop{ animation:facPagoPop .42s cubic-bezier(.22,1.4,.36,1); }
+@media (max-width:620px){
+  .fac-modo button{ font-size:12.5px; padding:8px 6px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .fac-modo-glow, .fac-modo button{ transition:none; }
+  .fac-modo button.is-pop{ animation:none; }
+}
+.fac-drop[hidden], .fac-folio[hidden]{ display:none !important; }
