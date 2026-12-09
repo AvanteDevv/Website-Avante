@@ -166,6 +166,12 @@
       var y = m ? +m[1] : t.getFullYear(), mo = m ? +m[2] - 1 : t.getMonth();
       return { desde: iso(new Date(y, mo, 1)), hasta: iso(new Date(y, mo + 1, 0)), titulo: 'Reporte de citas del mes', sub: MESES_L[mo] + ' de ' + y };
     }
+    if (tipo === 'todas') {
+      // Todas: desde la primera cita registrada hasta la última.
+      var all = rows().map(function (r) { return r.date; }).filter(Boolean).sort();
+      var p = all[0] || iso(t), u = all[all.length - 1] || iso(t);
+      return { desde: p, hasta: u, titulo: 'Reporte de todas las citas', sub: p === u ? fechaLarga(p) : 'del ' + fechaLarga(p) + ' al ' + fechaLarga(u), todas: true, n: all.length };
+    }
     var b = window.CitasFiltro && window.CitasFiltro.bounds ? window.CitasFiltro.bounds() : ['', ''];
     var a = b[0], z = b[1];
     if (!a || !z) {
@@ -176,6 +182,8 @@
     return { desde: a, hasta: z, titulo: 'Reporte de citas', sub: a === z ? fechaLarga(a) : 'del ' + fechaLarga(a) + ' al ' + fechaLarga(z) };
   }
   function prevRange(r) {
+    // "Todas" no tiene periodo anterior con qué comparar.
+    if (r.todas) return { desde: '9999-12-31', hasta: '0000-01-01' };
     var a = parseISO(r.desde), z = parseISO(r.hasta);
     if (tipo === 'mes') return { desde: iso(new Date(a.getFullYear(), a.getMonth() - 1, 1)), hasta: iso(new Date(a.getFullYear(), a.getMonth(), 0)) };
     var days = Math.round((z - a) / 864e5) + 1;
@@ -189,7 +197,13 @@
     modal.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== tipo; });
     var lbl = window.CitasFiltro && window.CitasFiltro.label ? window.CitasFiltro.label() : '';
     $('ceExpActual').textContent = 'Lo que está filtrado arriba en "Periodo": ' + lbl + '.';
-    $('ceExpRange').innerHTML = 'Se exporta: <b>' + esc(cap(expRange().sub)) + '</b>';
+    var rg = expRange();
+    if (tipo === 'todas') {
+      $('ceExpTodas').textContent = rg.n
+        ? 'Todas las citas registradas, desde la primera hasta la última (' + rg.n + (rg.n === 1 ? ' cita' : ' citas') + ').'
+        : 'Todavía no hay citas registradas.';
+    }
+    $('ceExpRange').innerHTML = 'Se exporta: <b>' + esc(cap(rg.sub)) + '</b>';
     moveExp();
   }
   $('ceExportBtn').addEventListener('click', function () {
@@ -401,12 +415,24 @@
     return '<span class="' + (p >= 0 ? 'cr-up' : 'cr-down') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(0) + '%</span> vs. periodo anterior';
   }
 
+  // Fecha corta para las tablas ("5 jun"); si el reporte abarca más de un
+  // año (p. ej. "Todas"), con el año: "5 jun 25".
+  function fechaCorta(list) {
+    var ys = {};
+    list.forEach(function (r) { if (r.date) ys[r.date.slice(0, 4)] = 1; });
+    var conAnio = Object.keys(ys).length > 1;
+    return function (x) {
+      var p = parseISO(x);
+      return p ? p.getDate() + ' ' + MESES[p.getMonth()] + (conAnio ? ' ' + String(p.getFullYear()).slice(2) : '') : '—';
+    };
+  }
+
   // Lista de pacientes que asistieron, con si compraron.
   function pacientesHTML(list) {
     var asis = list.filter(function (r) { return r.status === 'asistio'; })
       .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
     if (!asis.length) return '';
-    var d = function (x) { var p = parseISO(x); return p ? p.getDate() + ' ' + MESES[p.getMonth()] : '—'; };
+    var d = fechaCorta(list);
     return '<div class="cr-sec"><h2>Pacientes que asistieron</h2><p class="cr-note">Si compraron y cuándo les toca su próxima revisión.</p>' +
       '<table><thead><tr><th class="cr-l">Fecha</th><th class="cr-l">Hora</th><th class="cr-l">Paciente</th><th class="cr-l">¿Compró?</th><th class="cr-l">Próxima revisión</th></tr></thead><tbody>' +
       asis.map(function (r) {
@@ -425,7 +451,7 @@
     if (!pend.length) return '';
     var today = iso(new Date());
     var pasadas = pend.filter(function (r) { return r.date < today; }).length;
-    var d = function (x) { var p = parseISO(x); return p ? p.getDate() + ' ' + MESES[p.getMonth()] : '—'; };
+    var d = fechaCorta(list);
     var nota = pasadas
       ? (pasadas === 1 ? '1 ya pasó' : pasadas + ' ya pasaron') + ' y ' + (pasadas === 1 ? 'quedó' : 'quedaron') + ' sin marcar: hay que ' + (pasadas === 1 ? 'marcarla' : 'marcarlas') + ' en el panel como Asistió, No asistió o Cancelada.'
       : 'Confirmadas que todavía no llega su día u hora.';
@@ -594,54 +620,73 @@
     });
     return libP[src];
   }
+  // Arma el PDF: mide el reporte, decide dónde cortar cada hoja (antes de
+  // una sección o un renglón) y lo dibuja por TRAMOS. Un solo canvas gigante
+  // sale en blanco cuando el reporte es muy largo (p. ej. "Todas" con miles
+  // de citas): los navegadores no dibujan canvas de más de ~32,000 px.
   function makePdf(html, name) {
     return Promise.all([loadLib(LIBS.h2c), loadLib(LIBS.jspdf)]).then(function () {
       if (!$('crCss')) { var st = document.createElement('style'); st.id = 'crCss'; st.textContent = REPORT_CSS; document.head.appendChild(st); }
       var host = document.createElement('div');
-      host.style.cssText = 'position:fixed;left:-12000px;top:0;background:#fff;';
+      host.style.cssText = 'position:absolute;left:-12000px;top:0;background:#fff;';
       host.innerHTML = html;
       document.body.appendChild(host);
       var el = host.firstChild;
+      function done() { if (host.parentNode) host.remove(); }
       return Promise.all(Array.prototype.map.call(el.querySelectorAll('img'), function (im) { return im.complete ? null : new Promise(function (r) { im.onload = im.onerror = r; }); }))
         .then(function () { return document.fonts && document.fonts.ready; })
         .then(function () {
+          var W = 816, H = 1056, MARGIN = 34, SCALE = 2, SLICE = 6000; // SLICE: css px por tramo (12,000 px de canvas)
+          var box = el.getBoundingClientRect(), total = Math.ceil(el.offsetHeight);
           // Puntos donde se puede cortar la hoja: inicio de cada sección y de cada renglón de tabla.
-          var top0 = el.getBoundingClientRect().top;
-          el._cuts = Array.prototype.map.call(el.querySelectorAll('.cr-sec, tbody tr:nth-child(n+3), tfoot tr'), function (n) { return n.getBoundingClientRect().top - top0 - 6; });
-          return window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false });
-        })
-        .then(function (cv) {
-          host.remove();
-          var W = 816, H = 1056, k = cv.width / W, margin = Math.round(34 * k), pageH = Math.floor(H * k), y = 0, first = true;
-          var pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W, H], orientation: 'portrait', hotfixes: ['px_scaling'] });
-          var src = cv.getContext('2d');
-          var cuts = (el._cuts || []).map(function (c) { return Math.round(c * k); });
-          function cutAt(limit) {
-            if (limit >= cv.height) return cv.height;
-            // Primero: cortar justo antes de una sección o renglón, para no dejar un título solo.
-            var best = -1;
-            cuts.forEach(function (c) { if (c <= limit && c > y + pageH * 0.45 && c > best) best = c; });
-            if (best > 0) return best;
-            for (var yy = limit; yy > limit - Math.round(90 * k); yy--) {
-              var row = src.getImageData(0, yy, cv.width, 1).data, blank = true;
-              for (var i = 0; i < row.length; i += 16) { if (row[i] < 240 || row[i + 1] < 240 || row[i + 2] < 240) { blank = false; break; } }
-              if (blank) return yy;
+          var cuts = Array.prototype.map.call(el.querySelectorAll('.cr-sec, tbody tr:nth-child(n+3), tfoot tr'), function (n) {
+            return Math.round(n.getBoundingClientRect().top - box.top - 6);
+          });
+          // Hojas: { y, h (alto del contenido), top (margen arriba) }.
+          var pages = [], y = 0, first = true;
+          while (y < total - 1) {
+            var avail = first ? H : H - 2 * MARGIN, limit = y + avail, end;
+            if (limit >= total) end = total;
+            else {
+              var best = -1;
+              cuts.forEach(function (c) { if (c <= limit && c > y + avail * 0.45 && c > best) best = c; });
+              end = best > 0 ? best : limit;
             }
-            return limit;
+            pages.push({ y: y, h: end - y, top: first ? 0 : MARGIN });
+            y = end; first = false;
           }
-          while (y < cv.height - 2) {
-            var top = first ? 0 : margin;
-            var end = cutAt(y + pageH - top - (first ? 0 : margin)), hh = end - y;
-            if (hh <= 0) break;
-            var part = document.createElement('canvas'); part.width = cv.width; part.height = hh;
-            var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
-            ctx.drawImage(cv, 0, y, cv.width, hh, 0, 0, cv.width, hh);
-            if (!first) pdf.addPage([W, H], 'portrait');
-            pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, top / k, W, hh / k);
-            first = false; y = end;
-          }
-          pdf.save(name);
-        }, function (err) { host.remove(); throw err; });
+          // Tramos: varias hojas seguidas, sin pasar de SLICE.
+          var slices = [], cur = null;
+          pages.forEach(function (pg) {
+            if (!cur || pg.y + pg.h - cur.y > SLICE) { cur = { y: pg.y, h: 0, pages: [] }; slices.push(cur); }
+            cur.pages.push(pg); cur.h = pg.y + pg.h - cur.y;
+          });
+          var pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W, H], orientation: 'portrait', hotfixes: ['px_scaling'] });
+          var firstPage = true;
+          // Al copiar la página, html2canvas se salta todo lo que no es el reporte (mucho más rápido).
+          var ignore = function (n) { return !(n === host || host.contains(n) || n.contains(host) || (document.head && document.head.contains(n))); };
+          return slices.reduce(function (chain, sl) {
+            return chain.then(function () {
+              return window.html2canvas(el, {
+                scale: SCALE, backgroundColor: '#ffffff', logging: false, ignoreElements: ignore,
+                x: 0, y: sl.y, width: W, height: sl.h // recorte relativo al reporte
+              }).then(function (cv) {
+                var k = cv.width / W;
+                sl.pages.forEach(function (pg) {
+                  var hh = Math.min(Math.round(pg.h * k), cv.height - Math.round((pg.y - sl.y) * k));
+                  if (hh <= 0) return;
+                  var part = document.createElement('canvas'); part.width = cv.width; part.height = hh;
+                  var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
+                  ctx.drawImage(cv, 0, Math.round((pg.y - sl.y) * k), cv.width, hh, 0, 0, cv.width, hh);
+                  if (!firstPage) pdf.addPage([W, H], 'portrait');
+                  pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, pg.top, W, hh / k);
+                  firstPage = false;
+                });
+              });
+            });
+          }, Promise.resolve()).then(function () { done(); pdf.save(name); });
+        })
+        .catch(function (err) { done(); throw err; });
     });
   }
 

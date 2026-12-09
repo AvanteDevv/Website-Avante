@@ -766,12 +766,14 @@
         <button type="button" data-tipo="dia" class="is-on">Día</button>
         <button type="button" data-tipo="semana">Semana</button>
         <button type="button" data-tipo="mes">Mes</button>
+        <button type="button" data-tipo="todas">Todas</button>
         <button type="button" data-tipo="actual">Periodo filtrado</button>
       </div>
       <div class="ce-export-pick">
         <label data-for="dia"><span>Día</span><input type="date" id="ceExpDia"></label>
         <label data-for="semana" hidden><span>Cualquier día de la semana</span><input type="date" id="ceExpSemana"></label>
         <label data-for="mes" hidden><span>Mes</span><input type="month" id="ceExpMes"></label>
+        <p data-for="todas" hidden class="ce-export-actual" id="ceExpTodas"></p>
         <p data-for="actual" hidden class="ce-export-actual" id="ceExpActual"></p>
       </div>
       <p class="ce-export-range" id="ceExpRange"></p>
