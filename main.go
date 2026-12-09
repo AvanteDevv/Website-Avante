@@ -340,7 +340,7 @@ func main() {
 	} else {
 		log.Printf("[mailer] correos por %s, desde %s", mailer.Provider(), mailer.From())
 		if mailer.Provider() == "smtp" {
-			log.Println("[mailer] OJO: Railway bloquea el SMTP en Free/Trial/Hobby; si los correos no llegan, usa RESEND_API_KEY o BREVO_API_KEY")
+			log.Println("[mailer] OJO: Railway bloquea el SMTP en Free/Trial/Hobby; si los correos no llegan, usa ZEPTOMAIL_TOKEN, RESEND_API_KEY o BREVO_API_KEY")
 		}
 	}
 

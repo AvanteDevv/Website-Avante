@@ -18,11 +18,14 @@ import (
 	"time"
 )
 
-// Envío de correos. Tres formas, en este orden de preferencia:
+// Envío de correos. Cuatro formas, en este orden de preferencia:
 //
-//  1. Resend (API por HTTPS) — RESEND_API_KEY + MAIL_FROM
-//  2. Brevo  (API por HTTPS) — BREVO_API_KEY  + MAIL_FROM
-//  3. SMTP (Gmail)           — SMTP_USER + SMTP_PASS
+//  1. Zoho ZeptoMail (API por HTTPS) — ZEPTOMAIL_TOKEN + MAIL_FROM
+//     (Zoho, el mismo proveedor de Attomos; Attomos usa Zoho Mail por SMTP,
+//     que aquí no sirve porque Railway Hobby bloquea el SMTP)
+//  2. Resend (API por HTTPS) — RESEND_API_KEY + MAIL_FROM
+//  3. Brevo  (API por HTTPS) — BREVO_API_KEY  + MAIL_FROM
+//  4. SMTP (Gmail)           — SMTP_USER + SMTP_PASS
 //
 // IMPORTANTE: Railway bloquea el SMTP (puertos 25/465/587/2525) en los
 // planes Free, Trial y Hobby; solo lo deja en Pro. Ahí el correo por Gmail
@@ -31,6 +34,9 @@ import (
 //
 // Variables:
 //
+//	ZEPTOMAIL_TOKEN — "Send Mail Token" del Mail Agent de ZeptoMail (con o sin
+//	                  el "Zoho-enczapikey " al inicio)
+//	ZEPTOMAIL_URL   — opcional, default https://api.zeptomail.com/v1.1/email
 //	RESEND_API_KEY  — clave de https://resend.com (re_...)
 //	BREVO_API_KEY   — clave de https://brevo.com (xkeysib-...)
 //	MAIL_FROM       — correo que envía con Resend/Brevo, ej. avisos@avanteopticsmx.com
@@ -68,6 +74,11 @@ func load() (config, error) {
 	c.from = strings.TrimSpace(os.Getenv("MAIL_FROM"))
 	if c.from == "" {
 		c.from = c.user
+	}
+	if k := strings.TrimSpace(os.Getenv("ZEPTOMAIL_TOKEN")); k != "" && c.from != "" {
+		k = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(k, "Zoho-enczapikey"), "zoho-enczapikey"))
+		c.provider, c.apiKey = "zeptomail", k
+		return c, nil
 	}
 	if k := strings.TrimSpace(os.Getenv("RESEND_API_KEY")); k != "" && c.from != "" {
 		c.provider, c.apiKey = "resend", k
@@ -188,6 +199,8 @@ func SendWithAttachmentsReplyTo(to, bcc []string, replyTo, subject, htmlBody str
 		replyTo = ""
 	}
 	switch c.provider {
+	case "zeptomail":
+		return sendZepto(c, to, bcc, replyTo, subject, htmlBody, atts)
 	case "resend":
 		return sendResend(c, to, bcc, replyTo, subject, htmlBody, atts)
 	case "brevo":
@@ -290,6 +303,7 @@ func smtpSend(c config, rcpts []string, msg []byte) error {
 var (
 	httpClient = &http.Client{Timeout: 30 * time.Second}
 	resendURL  = "https://api.resend.com/emails"
+	zeptoURL   = "https://api.zeptomail.com/v1.1/email"
 	brevoURL   = "https://api.brevo.com/v3/smtp/email"
 )
 
@@ -317,12 +331,29 @@ func postJSON(url string, headers map[string]string, body interface{}) error {
 	}
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
 	var e struct {
-		Message string `json:"message"`
-		Code    string `json:"code"`
-		Name    string `json:"name"`
+		Message string   `json:"message"`
+		Code    string   `json:"code"`
+		Name    string   `json:"name"`
+		Error   struct { // ZeptoMail: {"error":{"code","message","details":[{"message"}]}}
+			Code    string `json:"code"`
+			Message string `json:"message"`
+			Details []struct {
+				Message string `json:"message"`
+				Target  string `json:"target"`
+			} `json:"details"`
+		} `json:"error"`
 	}
 	json.Unmarshal(raw, &e)
 	msg := strings.TrimSpace(e.Message)
+	if msg == "" && e.Error.Message != "" {
+		msg = e.Error.Message
+		if len(e.Error.Details) > 0 && e.Error.Details[0].Message != "" {
+			msg += ": " + e.Error.Details[0].Message
+		}
+		if e.Error.Code != "" {
+			msg += " (" + e.Error.Code + ")"
+		}
+	}
 	if msg == "" {
 		msg = strings.TrimSpace(string(raw))
 	}
@@ -336,6 +367,44 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string { return fmt.Sprintf("mailer: API %d: %s", e.Status, e.Message) }
+
+func sendZepto(c config, to, bcc []string, replyTo, subject, htmlBody string, atts []Attachment) error {
+	addrs := func(l []string) []map[string]interface{} {
+		out := []map[string]interface{}{}
+		for _, a := range l {
+			out = append(out, map[string]interface{}{"email_address": map[string]string{"address": a}})
+		}
+		return out
+	}
+	body := map[string]interface{}{
+		"from":     map[string]string{"address": c.from, "name": c.fromName},
+		"to":       addrs(to),
+		"subject":  subject,
+		"htmlbody": htmlBody,
+	}
+	if len(bcc) > 0 {
+		body["bcc"] = addrs(bcc)
+	}
+	if replyTo != "" {
+		body["reply_to"] = []map[string]string{{"address": replyTo}}
+	}
+	if len(atts) > 0 {
+		list := []map[string]string{}
+		for _, a := range atts {
+			ct := a.Type
+			if ct == "" {
+				ct = "application/octet-stream"
+			}
+			list = append(list, map[string]string{"name": cleanName(a.Name), "mime_type": ct, "content": base64.StdEncoding.EncodeToString(a.Data)})
+		}
+		body["attachments"] = list
+	}
+	u := strings.TrimSpace(os.Getenv("ZEPTOMAIL_URL"))
+	if u == "" {
+		u = zeptoURL
+	}
+	return postJSON(u, map[string]string{"Authorization": "Zoho-enczapikey " + c.apiKey}, body)
+}
 
 func sendResend(c config, to, bcc []string, replyTo, subject, htmlBody string, atts []Attachment) error {
 	body := map[string]interface{}{
@@ -423,12 +492,12 @@ func Explain(err error) string {
 	}
 	var ne net.Error
 	if errors.As(err, &ne) && ne.Timeout() {
-		return "El servidor no pudo conectarse al correo (SMTP): se quedó esperando. Railway bloquea el SMTP en los planes Free/Trial/Hobby; usa Resend o Brevo (RESEND_API_KEY o BREVO_API_KEY) o cambia a Railway Pro."
+		return "El servidor no pudo conectarse al correo (SMTP): se quedó esperando. Railway bloquea el SMTP en los planes Free/Trial/Hobby; usa ZeptoMail de Zoho (ZEPTOMAIL_TOKEN), Resend o Brevo, o cambia a Railway Pro."
 	}
 	m := err.Error()
 	switch {
 	case strings.Contains(m, "connection refused"), strings.Contains(m, "network is unreachable"), strings.Contains(m, "no route to host"):
-		return "El servidor no puede conectarse al correo (SMTP). Railway bloquea el SMTP en los planes Free/Trial/Hobby; usa Resend o Brevo o cambia a Railway Pro."
+		return "El servidor no puede conectarse al correo (SMTP). Railway bloquea el SMTP en los planes Free/Trial/Hobby; usa ZeptoMail de Zoho (ZEPTOMAIL_TOKEN), Resend o Brevo, o cambia a Railway Pro."
 	case strings.Contains(m, "535"), strings.Contains(m, "Username and Password not accepted"), strings.Contains(m, "BadCredentials"):
 		return "Gmail rechazó el usuario o la contraseña de aplicación (SMTP_USER / SMTP_PASS)."
 	}
