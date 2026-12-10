@@ -1888,6 +1888,26 @@ body.dark .admin-badge.verificada.recepcion{ background:rgba(137,81,41,.32); col
 .av-date .cb-datepicker-grid.av-date-months{ grid-template-columns:repeat(3, 1fr); gap:6px; padding-top:4px; }
 .av-date .cb-datepicker-day.av-date-month{ aspect-ratio:auto; height:38px; width:auto; border-radius:10px; font-size:13px; font-weight:600; text-transform:capitalize; }
 .av-date--month .av-date-label{ font-variant-numeric:tabular-nums; }
+/* AvDate "typed": se escribe dd/mm/aaaa o se elige en el calendario
+   (Clarito+ → fecha de nacimiento). Tocar "mes año" → lista de años. */
+.av-date--typed .cb-datepicker-trigger{ cursor:text; }
+.av-date--typed .cf-dp-caret{ cursor:pointer; }
+.av-date--typed input.av-date-typed,
+.av-date--typed input.av-date-typed:focus{
+  border:0 !important; padding:0 !important; box-shadow:none !important; background:transparent !important; outline:none !important;
+  height:auto !important; min-height:0 !important; border-radius:0 !important; width:auto !important;
+  flex:1 1 auto; min-width:0; font:inherit; font-size:14px; font-weight:600; color:var(--ink); letter-spacing:.02em;
+}
+.av-date--typed input.av-date-typed::placeholder{ color:var(--muted); font-weight:500; }
+.av-date--typed .cb-datepicker-trigger:focus-within{ border-color:var(--blue-600); box-shadow:0 0 0 5px var(--blue-100); }
+.av-date--typed.is-bad .cb-datepicker-trigger{ border-color:#d92d20; box-shadow:0 0 0 4px rgba(217,45,32,.12); }
+.av-date-yearbtn{
+  border:0; background:transparent; cursor:pointer; padding:5px 10px; border-radius:8px; white-space:nowrap;
+  font-family:inherit; transition:background .2s var(--ease), color .2s var(--ease);
+}
+.av-date-yearbtn:hover, .av-date.is-years .av-date-yearbtn{ background:var(--accent-soft); color:var(--accent); }
+.av-date .cb-datepicker-day.av-date-year{ font-variant-numeric:tabular-nums; }
+body.dark .av-date--typed .cb-datepicker-trigger:focus-within{ box-shadow:0 0 0 5px rgba(137,146,255,.18); }
 @media (prefers-reduced-motion:reduce){
   .av-date .cb-datepicker-day, .av-date .cb-datepicker-grid, .av-date .cb-datepicker-trigger{ animation:none !important; }
 }

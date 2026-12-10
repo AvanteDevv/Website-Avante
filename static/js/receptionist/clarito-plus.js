@@ -954,7 +954,12 @@
       return '<section class="cp-sec" data-sec="' + esc(s) + '" style="--i:' + i + '"><h4>' + esc(s) + '</h4><div class="cp-grid">' + bySec[s].map(function (f) { return fieldHTML(f, d); }).join('') + '</div></section>';
     }).join('');
     // Fechas con el calendario del panel (el mismo de Citas).
-    if (window.AvDate) Array.prototype.forEach.call($('cpFields').querySelectorAll('input[type="date"]'), function (el) { AvDate.enhance(el); });
+    // La fecha de nacimiento también se escribe a mano (dd/mm/aaaa), como en
+    // "Crear cita"; no puede ser en el futuro.
+    if (window.AvDate) Array.prototype.forEach.call($('cpFields').querySelectorAll('input[type="date"]'), function (el) {
+      if (el.getAttribute('data-k') === 'nacimiento') { el.max = iso(today()); AvDate.enhance(el, { typed: true }); }
+      else AvDate.enhance(el);
+    });
     // Notas con formato: se pinta lo guardado (limpio).
     Array.prototype.forEach.call($('cpFields').querySelectorAll('[data-rich]'), function (el) {
       var k = el.getAttribute('data-rich');
