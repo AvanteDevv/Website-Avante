@@ -17,7 +17,8 @@
 window.InvLabels = (function () {
   var AGENT = 'http://127.0.0.1:17771';
   var KEY = 'avante.etiquetadora';
-  var DEF = { printer: '', lang: 'tspl', w: 50, h: 25, gap: 2, enabled: true, priceImg: true };
+  // Medida de la etiqueta de Avante (la misma del formato 57x40 de SICAR).
+  var DEF = { printer: '', lang: 'tspl', w: 57, h: 40, gap: 2, enabled: true, priceImg: true };
 
   function config() {
     var c = {};
@@ -25,6 +26,8 @@ window.InvLabels = (function () {
     var out = {};
     Object.keys(DEF).forEach(function (k) { out[k] = c[k] != null ? c[k] : DEF[k]; });
     out.w = Number(out.w) || DEF.w; out.h = Number(out.h) || DEF.h; out.gap = Number(out.gap); if (isNaN(out.gap)) out.gap = DEF.gap;
+    // 50 × 25 era la medida de fábrica anterior: se pasa a la real (57 × 40).
+    if (out.w === 50 && out.h === 25) { out.w = DEF.w; out.h = DEF.h; }
     return out;
   }
   function setConfig(c) {
@@ -89,15 +92,12 @@ window.InvLabels = (function () {
     return '$' + n.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 });
   }
 
-  // Dibuja el precio en negritas, lo más grande que quepa en (ancho × alto)
-  // puntos, y lo convierte a la imagen de 1 bit que entiende TSPL (BITMAP):
-  // bit 0 = punto negro, bit 1 = blanco. Regresa {x, wb, h, data} o null.
-  // maxW: ancho máximo del número (default: casi toda la etiqueta).
-  // El ancho en bytes se redondea a múltiplo de 4: con anchos "nones" (35
-  // bytes, p. ej. "$1,250") la EVA58 desfasaba cada renglón y el precio
-  // salía como rayas chuecas; con 28 bytes ("$877") salía bien.
-  function priceBitmap(text, W, maxH, maxW) {
-    maxW = Math.min(maxW || (W - 12), W - 12);
+  // Dibuja el precio en negritas (lo más grande que quepa en maxW × maxH
+  // puntos) y lo convierte en RECTÁNGULOS negros (comando BAR de TSPL).
+  // Antes se mandaba como imagen (BITMAP), pero la EVA58 la imprimía como
+  // rayas verticales; BAR es texto simple y sale igual en cualquier TSPL.
+  // Regresa {w, h, bars:[[x, y, ancho, alto]…]} o null.
+  function priceBars(text, maxW, maxH) {
     try {
       if (typeof document === 'undefined') return null;
       var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
@@ -110,27 +110,31 @@ window.InvLabels = (function () {
         th = Math.ceil((m.actualBoundingBoxAscent || size * 0.75) + (m.actualBoundingBoxDescent || size * 0.18)) + 4;
         if (tw <= maxW && th <= maxH) break;
       }
-      var wb = Math.ceil(tw / 32) * 4, w = wb * 8, h = th;
-      if (w > W) { wb = Math.floor(W / 32) * 4; w = wb * 8; }
+      var w = tw, h = th;
       cv.width = w; cv.height = h;
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
       ctx.font = font(size); ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, Math.round(size / 28));
-      // centrado dentro del ancho redondeado
-      var bx = Math.round((w - tw) / 2) + 2 + (m.actualBoundingBoxLeft || 0), by = 2 + (m.actualBoundingBoxAscent || size * 0.75);
+      var bx = 2 + (m.actualBoundingBoxLeft || 0), by = 2 + (m.actualBoundingBoxAscent || size * 0.75);
       ctx.fillText(text, bx, by); ctx.strokeText(text, bx, by);
-      var px = ctx.getImageData(0, 0, w, h).data, out = '';
-      for (var y = 0; y < h; y++) {
-        for (var xb = 0; xb < wb; xb++) {
-          var byte = 0;
-          for (var bit = 0; bit < 8; bit++) {
-            var i = (y * w + xb * 8 + bit) * 4;
-            var dark = (px[i] + px[i + 1] + px[i + 2]) / 3 < 140;
-            if (!dark) byte |= (0x80 >> bit);
+      var px = ctx.getImageData(0, 0, w, h).data, bars = [], open = {};
+      var dark = function (x, y) { var i = (y * w + x) * 4; return (px[i] + px[i + 1] + px[i + 2]) / 3 < 140; };
+      for (var y = 0; y <= h; y++) {
+        // tramos negros de este renglón
+        var runs = {};
+        if (y < h) {
+          for (var x = 0; x < w; x++) {
+            if (!dark(x, y)) continue;
+            var x0 = x; while (x + 1 < w && dark(x + 1, y)) x++;
+            runs[x0 + ',' + x] = [x0, x];
           }
-          out += String.fromCharCode(byte);
         }
+        // si el tramo es igual al del renglón de arriba, alarga ese rectángulo
+        Object.keys(open).forEach(function (k) {
+          if (runs[k]) { open[k][3]++; delete runs[k]; } else { bars.push(open[k]); delete open[k]; }
+        });
+        Object.keys(runs).forEach(function (k) { open[k] = [runs[k][0], y, runs[k][1] - runs[k][0] + 1, 1]; });
       }
-      return { x: Math.max(0, Math.round((W - w) / 2)), wb: wb, h: h, data: out };
+      return { w: w, h: h, bars: bars };
     } catch (e) { return null; }
   }
 
@@ -194,37 +198,35 @@ window.InvLabels = (function () {
     }
     // TSPL (SICAR EVA58, TSC, Xprinter, 3nStar…)
     // Muchas TSPL económicas (como la EVA58) NO agrandan su letra interna
-    // aunque se les pida: por eso el precio se manda como IMAGEN (BITMAP),
-    // dibujado en negritas del tamaño que quepa. Descripción, código de
+    // aunque se les pida: por eso el precio se dibuja en negritas y se manda
+    // como rectángulos negros (BAR). Descripción, código de
     // barras y clave siguen con los comandos normales (salen nítidos).
     out += 'SIZE ' + cfg.w + ' mm,' + cfg.h + ' mm\r\nGAP ' + cfg.gap + ' mm,0 mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\nCODEPAGE 1252\r\n';
     labels.map(norm).forEach(function (l) {
-      // Todo pegado de arriba hacia abajo (antes el código de barras iba
-      // contra la orilla de abajo y la clave se cortaba):
-      //   descripción · PRECIO (máx. ~7 mm de alto y 60% del ancho, igual
-      //   para $877 que para $1,250) · código de barras (~6 mm) · clave.
-      var codeH = 22, bh = Math.max(44, Math.min(52, Math.round(H * 0.24)));
-      var pTop = descY + 24;
-      var pH = Math.max(24, Math.min(Math.round(H * 0.28), H - pTop - 8 - bh - 3 - codeH - 6));
+      // Bloque centrado en la etiqueta, de arriba hacia abajo:
+      //   descripción · PRECIO (máx. 8 mm de alto y 60% del ancho) ·
+      //   código de barras (~7 mm) · clave.
+      var descH = 22, codeH = 22, bh = Math.max(40, Math.min(56, Math.round(H * 0.18)));
+      var pH = Math.max(24, Math.min(64, H - descH - bh - codeH - 40));
       var narrow = c128Width(l.code, 2) <= W - 16 ? 2 : 1;
       var x = Math.max(0, Math.round((W - c128Width(l.code, narrow)) / 2));
       var d = cut(l.desc, maxChars), c = cut(l.code + (l.sub ? '  ' + l.sub : ''), maxChars + 4);
-      var price = '', priceBottom = pTop;
-      if (l.price) {
-        var bmp = cfg.priceImg !== false ? priceBitmap(l.price, W, pH, Math.round(W * 0.6)) : null;
-        if (bmp) {
-          price = 'BITMAP ' + bmp.x + ',' + pTop + ',' + bmp.wb + ',' + bmp.h + ',0,' + bmp.data + '\r\n';
-          priceBottom = pTop + bmp.h;
-        } else {
-          // Sin imagen: letra interna más grande (fuente 5) por si la impresora sí la escala.
-          var pw = l.price.length * 32, px = Math.max(4, Math.round((W - pw) / 2));
-          price = 'TEXT ' + px + ',' + pTop + ',"5",0,1,1,"' + l.price + '"\r\nTEXT ' + (px + 1) + ',' + pTop + ',"5",0,1,1,"' + l.price + '"\r\n';
-          priceBottom = pTop + 48;
-        }
+      var pr = l.price && cfg.priceImg !== false ? priceBars(l.price, Math.round(W * 0.6), pH) : null;
+      var priceH = l.price ? (pr ? pr.h : 48) : 0;
+      var total = descH + 6 + priceH + (l.price ? 8 : 0) + bh + 3 + codeH;
+      var top = Math.max(4, Math.round((H - total) / 2));
+      var pTop = top + descH + 6, bcY = pTop + priceH + (l.price ? 8 : 0);
+      var price = '';
+      if (pr) {
+        var ox = Math.max(0, Math.round((W - pr.w) / 2));
+        price = pr.bars.map(function (r) { return 'BAR ' + (ox + r[0]) + ',' + (pTop + r[1]) + ',' + r[2] + ',' + r[3] + '\r\n'; }).join('');
+      } else if (l.price) {
+        // Sin dibujo: letra interna más grande (fuente 5) por si la impresora sí la escala.
+        var pw = l.price.length * 32, px = Math.max(4, Math.round((W - pw) / 2));
+        price = 'TEXT ' + px + ',' + pTop + ',"5",0,1,1,"' + l.price + '"\r\nTEXT ' + (px + 1) + ',' + pTop + ',"5",0,1,1,"' + l.price + '"\r\n';
       }
-      var bcY = Math.min(priceBottom + 8, H - 4 - codeH - bh);
       out += 'CLS\r\n' +
-        'TEXT ' + Math.max(4, Math.round((W - d.length * 12) / 2)) + ',' + descY + ',"2",0,1,1,"' + d + '"\r\n' +
+        'TEXT ' + Math.max(4, Math.round((W - d.length * 12) / 2)) + ',' + top + ',"2",0,1,1,"' + d + '"\r\n' +
         price +
         'BARCODE ' + x + ',' + bcY + ',"128",' + bh + ',0,0,' + narrow + ',' + narrow + ',"' + l.code + '"\r\n' +
         'TEXT ' + Math.max(4, Math.round((W - c.length * 12) / 2)) + ',' + (bcY + bh + 3) + ',"2",0,1,1,"' + c + '"\r\n' +
@@ -260,5 +262,5 @@ window.InvLabels = (function () {
     return print([{ code: 'PRUEBA01', desc: 'Prueba de etiqueta Avante', price: 1250 }], cfg);
   }
 
-  return { config: config, setConfig: setConfig, status: status, print: print, test: test, guess: guess, looksLikeLabel: looksLikeLabel, isEva: isEva, build: build, priceText: priceText, priceBitmap: priceBitmap };
+  return { config: config, setConfig: setConfig, status: status, print: print, test: test, guess: guess, looksLikeLabel: looksLikeLabel, isEva: isEva, build: build, priceText: priceText, priceBars: priceBars };
 })();

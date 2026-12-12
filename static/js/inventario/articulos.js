@@ -1606,7 +1606,7 @@
     $('etqAll').hidden = !(etqMax > 1);
     $('etqAll').textContent = 'Una por pieza (' + I.num(etqMax) + ')';
     $('etqError').textContent = '';
-    var c = L ? L.config() : { w: 50, h: 25 };
+    var c = L ? L.config() : { w: 57, h: 40 };
     var lbl = $('etqLbl');
     lbl.style.aspectRatio = c.w + ' / ' + c.h;
     $('etqSize').textContent = 'Etiqueta de ' + c.w + ' × ' + c.h + ' mm';
@@ -1666,7 +1666,7 @@
     if (v && L) {
       lblLang = L.guess(v);
       // SICAR EVA58: el rollo es de 58 mm como máximo.
-      if (L.isEva(v) && (parseFloat($('lblW').value) || 0) > 58) $('lblW').value = 50;
+      if (L.isEva(v) && (parseFloat($('lblW').value) || 0) > 58) $('lblW').value = 57;
       syncLang();
     }
   } });
@@ -1715,8 +1715,8 @@
   function readLblForm() {
     return {
       printer: lblSel.get(), lang: lblLang,
-      w: Math.min(L && L.isEva(lblSel.get()) ? 58 : 110, Math.max(20, parseFloat($('lblW').value) || 50)),
-      h: Math.min(100, Math.max(10, parseFloat($('lblH').value) || 25)),
+      w: Math.min(L && L.isEva(lblSel.get()) ? 58 : 110, Math.max(20, parseFloat($('lblW').value) || 57)),
+      h: Math.min(100, Math.max(10, parseFloat($('lblH').value) || 40)),
       gap: Math.min(10, Math.max(0, parseFloat($('lblGap').value) || 0)),
       enabled: $('lblDirect').checked,
       priceImg: $('lblPriceImg').checked
@@ -1746,7 +1746,7 @@
     if (!labels.length) return;
     var w = window.open('', '_blank', 'width=900,height=700');
     if (!w) { I.toast('Permite las ventanas emergentes para imprimir las etiquetas.', 'error'); return; }
-    var c = L ? L.config() : { w: 50, h: 25 };
+    var c = L ? L.config() : { w: 57, h: 40 };
     var title = esc(labels[0].desc);
     var pt = function (v) { return L ? L.priceText(v) : mxn.format(v); };
     w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Etiquetas · ' + title + '</title>' +
@@ -1754,7 +1754,7 @@
       '.grid{display:grid;grid-template-columns:repeat(auto-fill,' + c.w + 'mm);gap:3mm}' +
       '.lbl{width:' + c.w + 'mm;height:' + c.h + 'mm;box-sizing:border-box;border:1px dashed #bbb;padding:1mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;page-break-inside:avoid}' +
       '.d{font-size:7pt;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}' +
-      '.p{font-size:' + Math.max(14, Math.round(c.h * 0.7)) + 'pt;font-weight:900;line-height:1;letter-spacing:-.5px;max-width:62%;white-space:nowrap}' +
+      '.p{font-size:' + Math.max(14, Math.min(22, Math.round(c.h * 0.7))) + 'pt;font-weight:900;line-height:1;letter-spacing:-.5px;max-width:62%;white-space:nowrap}' +
       '.c{font-family:monospace;font-size:7.5pt;font-weight:bold;letter-spacing:.5px;line-height:1}svg{width:100%;height:' + Math.max(5, Math.round(c.h * 0.24)) + 'mm}' +
       '@media print{.lbl{border-color:transparent}.bar{display:none}}' +
       '.bar{padding:10px;font-size:13px;display:flex;gap:10px;align-items:center}.bar button{padding:8px 14px;font-size:13px;cursor:pointer}</style></head><body>' +
