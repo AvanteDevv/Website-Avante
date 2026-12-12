@@ -92,7 +92,12 @@ window.InvLabels = (function () {
   // Dibuja el precio en negritas, lo más grande que quepa en (ancho × alto)
   // puntos, y lo convierte a la imagen de 1 bit que entiende TSPL (BITMAP):
   // bit 0 = punto negro, bit 1 = blanco. Regresa {x, wb, h, data} o null.
-  function priceBitmap(text, W, maxH) {
+  // maxW: ancho máximo del número (default: casi toda la etiqueta).
+  // El ancho en bytes se redondea a múltiplo de 4: con anchos "nones" (35
+  // bytes, p. ej. "$1,250") la EVA58 desfasaba cada renglón y el precio
+  // salía como rayas chuecas; con 28 bytes ("$877") salía bien.
+  function priceBitmap(text, W, maxH, maxW) {
+    maxW = Math.min(maxW || (W - 12), W - 12);
     try {
       if (typeof document === 'undefined') return null;
       var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
@@ -103,13 +108,15 @@ window.InvLabels = (function () {
         m = ctx.measureText(text);
         tw = Math.ceil((m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || m.width)) + 4;
         th = Math.ceil((m.actualBoundingBoxAscent || size * 0.75) + (m.actualBoundingBoxDescent || size * 0.18)) + 4;
-        if (tw <= W - 12 && th <= maxH) break;
+        if (tw <= maxW && th <= maxH) break;
       }
-      var wb = Math.ceil(tw / 8), w = wb * 8, h = th;
+      var wb = Math.ceil(tw / 32) * 4, w = wb * 8, h = th;
+      if (w > W) { wb = Math.floor(W / 32) * 4; w = wb * 8; }
       cv.width = w; cv.height = h;
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
       ctx.font = font(size); ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, Math.round(size / 28));
-      var bx = 2 + (m.actualBoundingBoxLeft || 0), by = 2 + (m.actualBoundingBoxAscent || size * 0.75);
+      // centrado dentro del ancho redondeado
+      var bx = Math.round((w - tw) / 2) + 2 + (m.actualBoundingBoxLeft || 0), by = 2 + (m.actualBoundingBoxAscent || size * 0.75);
       ctx.fillText(text, bx, by); ctx.strokeText(text, bx, by);
       var px = ctx.getImageData(0, 0, w, h).data, out = '';
       for (var y = 0; y < h; y++) {
@@ -192,24 +199,30 @@ window.InvLabels = (function () {
     // barras y clave siguen con los comandos normales (salen nítidos).
     out += 'SIZE ' + cfg.w + ' mm,' + cfg.h + ' mm\r\nGAP ' + cfg.gap + ' mm,0 mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\nCODEPAGE 1252\r\n';
     labels.map(norm).forEach(function (l) {
-      // Código de barras de ~6.5 mm de alto (52 puntos en 25 mm): fácil para escáneres económicos.
-      var codeH = 22, bh = Math.max(48, Math.round(H * 0.26));
-      var bcY = H - 4 - codeH - bh;
-      var pTop = descY + 24, pH = Math.max(24, bcY - 6 - pTop);
+      // Todo pegado de arriba hacia abajo (antes el código de barras iba
+      // contra la orilla de abajo y la clave se cortaba):
+      //   descripción · PRECIO (máx. ~7 mm de alto y 60% del ancho, igual
+      //   para $877 que para $1,250) · código de barras (~6 mm) · clave.
+      var codeH = 22, bh = Math.max(44, Math.min(52, Math.round(H * 0.24)));
+      var pTop = descY + 24;
+      var pH = Math.max(24, Math.min(Math.round(H * 0.28), H - pTop - 8 - bh - 3 - codeH - 6));
       var narrow = c128Width(l.code, 2) <= W - 16 ? 2 : 1;
       var x = Math.max(0, Math.round((W - c128Width(l.code, narrow)) / 2));
       var d = cut(l.desc, maxChars), c = cut(l.code + (l.sub ? '  ' + l.sub : ''), maxChars + 4);
-      var price = '';
+      var price = '', priceBottom = pTop;
       if (l.price) {
-        var bmp = cfg.priceImg !== false ? priceBitmap(l.price, W, pH) : null;
+        var bmp = cfg.priceImg !== false ? priceBitmap(l.price, W, pH, Math.round(W * 0.6)) : null;
         if (bmp) {
           price = 'BITMAP ' + bmp.x + ',' + pTop + ',' + bmp.wb + ',' + bmp.h + ',0,' + bmp.data + '\r\n';
+          priceBottom = pTop + bmp.h;
         } else {
           // Sin imagen: letra interna más grande (fuente 5) por si la impresora sí la escala.
           var pw = l.price.length * 32, px = Math.max(4, Math.round((W - pw) / 2));
           price = 'TEXT ' + px + ',' + pTop + ',"5",0,1,1,"' + l.price + '"\r\nTEXT ' + (px + 1) + ',' + pTop + ',"5",0,1,1,"' + l.price + '"\r\n';
+          priceBottom = pTop + 48;
         }
       }
+      var bcY = Math.min(priceBottom + 8, H - 4 - codeH - bh);
       out += 'CLS\r\n' +
         'TEXT ' + Math.max(4, Math.round((W - d.length * 12) / 2)) + ',' + descY + ',"2",0,1,1,"' + d + '"\r\n' +
         price +

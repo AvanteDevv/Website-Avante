@@ -1754,7 +1754,7 @@
       '.grid{display:grid;grid-template-columns:repeat(auto-fill,' + c.w + 'mm);gap:3mm}' +
       '.lbl{width:' + c.w + 'mm;height:' + c.h + 'mm;box-sizing:border-box;border:1px dashed #bbb;padding:1mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;page-break-inside:avoid}' +
       '.d{font-size:7pt;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}' +
-      '.p{font-size:' + Math.max(16, Math.round(c.h * 0.95)) + 'pt;font-weight:900;line-height:1;letter-spacing:-.5px}' +
+      '.p{font-size:' + Math.max(14, Math.round(c.h * 0.7)) + 'pt;font-weight:900;line-height:1;letter-spacing:-.5px;max-width:62%;white-space:nowrap}' +
       '.c{font-family:monospace;font-size:7.5pt;font-weight:bold;letter-spacing:.5px;line-height:1}svg{width:100%;height:' + Math.max(5, Math.round(c.h * 0.24)) + 'mm}' +
       '@media print{.lbl{border-color:transparent}.bar{display:none}}' +
       '.bar{padding:10px;font-size:13px;display:flex;gap:10px;align-items:center}.bar button{padding:8px 14px;font-size:13px;cursor:pointer}</style></head><body>' +
