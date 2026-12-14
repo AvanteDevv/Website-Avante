@@ -24,7 +24,7 @@
     <div class="cuenta-header admin-header-row">
       <div>
         <h1>Dashboard</h1>
-        <p>Las estadísticas de Recepción, Inventario y Punto de venta del periodo que elijas, comparadas contra el periodo anterior.</p>
+        <p>Las estadísticas de Recepción, Optometría, Inventario y Punto de venta del periodo que elijas, comparadas contra el periodo anterior.</p>
       </div>
     </div>
 
@@ -60,6 +60,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
         <span>Recepción</span>
       </button>
+      <button type="button" role="tab" data-tab="optometria" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Optometría</span>
+      </button>
       <button type="button" role="tab" data-tab="inventario" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>
         <span>Inventario</span>
@@ -72,6 +76,7 @@
 
     <div class="db-stage" id="dbStage" aria-live="polite">
       <section class="db-pane is-on" data-pane="recepcion" role="tabpanel"></section>
+      <section class="db-pane" data-pane="optometria" role="tabpanel" hidden></section>
       <section class="db-pane" data-pane="inventario" role="tabpanel" hidden></section>
       <section class="db-pane" data-pane="pos" role="tabpanel" hidden></section>
     </div>

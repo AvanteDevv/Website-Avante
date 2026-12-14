@@ -11,8 +11,8 @@ import (
 	"avante-optics/models"
 )
 
-// Dashboard (solo admin): estadísticas de Recepción, Inventario y Punto
-// de venta en una sola página con tres pestañas. Antes "Resumen".
+// Dashboard (solo admin): estadísticas de Recepción, Optometría, Inventario y Punto
+// de venta en una sola página con pestañas. Antes "Resumen".
 
 // Dashboard — GET /admin/dashboard
 func Dashboard(c *gin.Context) {

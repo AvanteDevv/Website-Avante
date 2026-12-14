@@ -125,6 +125,7 @@ type Dashboard struct {
 	Modo       string         `json:"modo"` // hora | dia | mes
 	Hoy        string         `json:"hoy"`
 	Recepcion  DashRecepcion  `json:"recepcion"`
+	Optometria DashOptometria `json:"optometria"`
 	Inventario DashInventario `json:"inventario"`
 	Pos        DashPos        `json:"pos"`
 }
@@ -276,6 +277,9 @@ func GetDashboard(desde, hasta string) (*Dashboard, error) {
 	modo, pd, ph := DashboardPeriodo(desde, hasta)
 	d := &Dashboard{Desde: desde, Hasta: hasta, PrevDesde: pd, PrevHasta: ph, Modo: modo, Hoy: PosToday()}
 	if err := dashRecepcion(d); err != nil {
+		return nil, err
+	}
+	if err := dashOptometria(d); err != nil {
 		return nil, err
 	}
 	if err := dashInventario(d); err != nil {

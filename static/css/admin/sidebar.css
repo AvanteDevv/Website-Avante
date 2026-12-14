@@ -404,3 +404,18 @@ body .cuenta-shell{
 @media (max-width:900px){
   .cuenta-nav-section{ padding:16px 14px 4px; }
 }
+
+/* Globito de ventas por hacer orden en "Optometría · Orden de laboratorio" */
+.cuenta-nav-link .cuenta-nav-badge{
+  margin-left:auto; min-width:20px; height:20px; padding:0 6px; border-radius:100px; flex-shrink:0;
+  background:#e2554a; color:#fff; font-size:10.5px; font-weight:700; line-height:20px; text-align:center;
+  position:relative; z-index:1; animation:admNavBadgeIn .35s cubic-bezier(.22,1.4,.36,1);
+}
+.cuenta-nav-link .cuenta-nav-badge[hidden]{ display:none; }
+/* el texto se recorta para que el globito quepa dentro del enlace */
+.cuenta-nav-link > span:not(.cuenta-nav-badge):not(.cuenta-nav-tooltip){ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cuenta-sidebar.shrink .cuenta-nav-link span.cuenta-nav-badge:not([hidden]){
+  position:absolute; top:3px; right:3px; width:auto; height:17px; min-width:17px; line-height:17px; font-size:9.5px; padding:0 4px; overflow:visible; clip:auto;
+}
+@keyframes admNavBadgeIn{ from{ transform:scale(.4); opacity:0; } to{ transform:none; opacity:1; } }
+@media (prefers-reduced-motion:reduce){ .cuenta-nav-link .cuenta-nav-badge{ animation:none; } }

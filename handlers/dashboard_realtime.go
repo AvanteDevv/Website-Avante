@@ -106,7 +106,8 @@ func BroadcastDashboardChanged() { dashEvents.broadcast(1500 * time.Millisecond)
 
 // Rutas que cambian números del Dashboard y no pasan por los avisos de
 // citas ni de inventario (caja, abonos y créditos del punto de venta).
-var dashPaths = []string{"/caja/", "/abonos", "/creditos/", "/pos/"}
+// También exámenes de la vista y órdenes de laboratorio (pestaña Optometría).
+var dashPaths = []string{"/caja/", "/abonos", "/creditos/", "/pos/", "/api/optometrist/examenes", "/api/optometrist/ordenes-lab", "/sin-orden"}
 
 // NotifyDashboardChanged — middleware global: si una petición que cambia
 // algo (no GET) en esas rutas salió bien, avisa al Dashboard y/o al

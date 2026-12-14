@@ -466,7 +466,8 @@
    globito en "Orden de laboratorio" + aviso al momento de la venta.
    ========================================================= */
 (function () {
-  if (!document.querySelector('[data-lab-pend]')) return;
+  // (también en el sidebar del admin y en la lista de Orden de laboratorio)
+  if (!document.querySelector('[data-lab-pend], #vpPanel')) return;
   var last = null;
   function load() {
     return fetch('/api/optometrist/ventas-pendientes', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })

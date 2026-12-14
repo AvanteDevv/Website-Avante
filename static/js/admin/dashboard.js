@@ -12,7 +12,7 @@
   function $(id) { return document.getElementById(id); }
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var TABS = ['recepcion', 'inventario', 'pos'];
+  var TABS = ['recepcion', 'optometria', 'inventario', 'pos'];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -279,8 +279,6 @@
       kpi({ label: 'No asistieron', value: r.no_asistio, tone: 'grey' }) +
       kpi({ label: 'Canceladas', value: r.cancelada, tone: 'red' }) +
       kpi({ label: 'Por atender', value: r.por_atender, tone: 'amber' }) +
-      kpi({ label: 'Exámenes de la vista', value: r.examenes, delta: delta(r.examenes, r.examenes_prev) }) +
-      kpi({ label: 'Órdenes de laboratorio', value: r.ordenes_lab, sub: r.garantias ? plural(r.garantias, 'garantía', 'garantías') : 'sin garantías' }) +
     '</div>';
 
     var serie = (r.serie || []).map(function (x) { return { label: x.label, asis: x.b, no: x.c, canc: x.d, pend: Math.max(0, x.a - x.b - x.c - x.d) }; });
@@ -324,6 +322,48 @@
         hbars((r.caja_conceptos || []).map(function (x) {
           return { label: x.label, n: x.n, sub: plural(x.m, 'movimiento', 'movimientos'), color: x.extra === 'entrada' ? C.green : C.red };
         }), { money: true, empty: 'Sin movimientos de caja en este periodo.' })) +
+    '</div>';
+    return html;
+  }
+
+  /* =======================================================
+     OPTOMETRÍA
+     ======================================================= */
+  function paneOptometria(d) {
+    var o = d.optometria, u = UNIDAD[d.modo];
+    var vinieron = o.nuevos + o.recurrentes;
+    var html = '<div class="db-kpis">' +
+      kpi({ label: 'Exámenes de la vista', value: o.examenes, delta: delta(o.examenes, o.examenes_prev), big: true,
+        sub: o.examenes ? plural(o.con_cita, 'con cita', 'con cita') + ' · ' + (o.examenes - o.con_cita) + ' sin cita' : '' }) +
+      kpi({ label: 'Órdenes de laboratorio', value: o.ordenes_lab, delta: delta(o.ordenes_lab, o.ordenes_prev), tone: 'blue', big: true }) +
+      kpi({ label: 'Garantías', value: o.garantias, tone: o.garantias ? 'amber' : '', sub: o.garantias ? '' : 'sin garantías' }) +
+      kpi({ label: 'Pacientes nuevos', value: o.nuevos, tone: 'green', sub: 'su primer examen' }) +
+      kpi({ label: 'Recurrentes', value: o.recurrentes, sub: 'ya tenían examen' }) +
+      kpi({ label: 'Ventas por hacer orden', value: o.pendientes, tone: o.pendientes ? 'amber' : '', sub: 'hoy, esperan su orden' }) +
+      kpi({ label: 'No llevaron orden', value: o.sin_orden, tone: 'grey', sub: 'ventas que pasaron sin hoja' }) +
+      kpi({ label: 'Revisión vencida', value: o.vencidas, tone: o.vencidas ? 'red' : '', sub: 'hoy · ya les tocaba volver' }) +
+      kpi({ label: 'Revisión por vencer', value: o.por_vencer, tone: o.por_vencer ? 'amber' : '', sub: 'en los próximos 30 días' }) +
+      kpi({ label: 'Pacientes', value: o.pacientes, sub: 'con al menos un examen (total)' }) +
+    '</div>';
+
+    var serie = (o.serie || []).map(function (x) { return { label: x.label, ex: x.a, ord: x.b, gar: x.c }; });
+    html += card('Exámenes y órdenes por ' + u, 'Exámenes de la vista, órdenes de laboratorio y garantías del periodo.',
+      columns(serie, [{ key: 'ex', label: 'Exámenes', color: C.blue }, { key: 'ord', label: 'Órdenes de laboratorio', color: C.teal },
+        { key: 'gar', label: 'Garantías', color: C.amber }]), 'is-wide');
+
+    html += '<div class="db-grid-2">' +
+      card('Por optometrista', 'Exámenes y órdenes de laboratorio que hizo cada quien.',
+        table([{ t: 'Optometrista' }, { t: 'Exámenes', num: true }, { t: 'Órdenes', num: true }], (o.optometristas || []).map(function (x) {
+          return ['<b>' + esc(x.label) + '</b>', num(x.n), num(x.m || 0)];
+        }), { empty: 'Nadie hizo exámenes ni órdenes en este periodo.' })) +
+      card('Pacientes del periodo', 'Los que se hicieron examen: primera vez o ya venían.',
+        donut([{ label: 'Nuevos', n: o.nuevos, color: C.green }, { label: 'Recurrentes', n: o.recurrentes, color: C.blue }],
+          '<b>' + num(vinieron) + '</b><small>pacientes</small>', { empty: 'Nadie se hizo examen en este periodo.' })) +
+      card('¿Vinieron con cita?', 'Exámenes ligados a una cita de recepción contra los que no.',
+        donut([{ label: 'Con cita', n: o.con_cita, color: C.violet }, { label: 'Sin cita', n: o.examenes - o.con_cita, color: C.grey }],
+          '<b>' + num(o.examenes) + '</b><small>exámenes</small>', { empty: 'Sin exámenes en este periodo.' })) +
+      card('Horas con más exámenes', 'Exámenes de la vista por hora del día.',
+        hbars((o.horas || []).map(function (x) { return { label: x.label, n: x.n }; }), { empty: 'Sin exámenes en este periodo.' })) +
     '</div>';
     return html;
   }
@@ -415,7 +455,7 @@
     return html;
   }
 
-  var RENDER = { recepcion: paneRecepcion, inventario: paneInventario, pos: panePos };
+  var RENDER = { recepcion: paneRecepcion, optometria: paneOptometria, inventario: paneInventario, pos: panePos };
 
   /* ---------------- animación de entrada ---------------- */
   function countUp(el) {

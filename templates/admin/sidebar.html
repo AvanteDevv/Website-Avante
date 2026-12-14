@@ -95,6 +95,18 @@
       </div>
     </div>
     <div class="cuenta-nav-sub cuenta-nav-area">
+      <button type="button" class="cuenta-nav-link cuenta-nav-parent" aria-expanded="false"><i data-feather="eye"></i><span>Optometría</span><svg class="cuenta-nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+      <div class="cuenta-nav-children">
+        <div class="cuenta-nav-children-inner">
+          <a href="/optometrist/examen-vista" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "optometrist-examen"}} active{{end}}"><i data-feather="eye"></i><span>Examen de la vista</span><span class="cuenta-nav-tooltip">Optometría · Examen de la vista</span></a>
+          <a href="/optometrist/historial-clinico" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "optometrist-historial"}} active{{end}}"><i data-feather="file-text"></i><span>Historial clínico</span><span class="cuenta-nav-tooltip">Optometría · Historial clínico</span></a>
+          <a href="/optometrist/ordenes-lab" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "optometrist-ordenes"}} active{{end}}"><i data-feather="clipboard"></i><span>Orden de laboratorio</span><span class="cuenta-nav-badge" data-lab-pend hidden></span><span class="cuenta-nav-tooltip">Optometría · Orden de laboratorio</span></a>
+          <a href="/optometrist/garantias" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "optometrist-garantias"}} active{{end}}"><i data-feather="shield"></i><span>Garantía</span><span class="cuenta-nav-tooltip">Optometría · Garantía</span></a>
+          <a href="/optometrist/plantilla-examen" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "optometrist-plantilla"}} active{{end}}"><i data-feather="layout"></i><span>Plantilla de examen</span><span class="cuenta-nav-tooltip">Optometría · Plantilla de examen</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="cuenta-nav-sub cuenta-nav-area">
       <button type="button" class="cuenta-nav-link cuenta-nav-parent" aria-expanded="false"><i data-feather="package"></i><span>Inventario</span><svg class="cuenta-nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
       <div class="cuenta-nav-children">
         <div class="cuenta-nav-children-inner">
