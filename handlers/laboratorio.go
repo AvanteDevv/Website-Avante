@@ -39,6 +39,20 @@ func LaboratorioPage(vista string) gin.HandlerFunc {
 	}
 }
 
+// LabHistorialClinicoPage — GET /laboratorio/historial-clinico: el
+// Historial clínico en solo consulta (con el sidebar del laboratorio, o
+// el del admin si entra el admin).
+func LabHistorialClinicoPage(c *gin.Context) {
+	panel, active := "laboratorio", "lab-historial"
+	if c.GetString("staff_role") == RoleAdmin {
+		panel, active = "admin", "admin-laboratorio"
+	}
+	c.HTML(http.StatusOK, "historial-clinico-recepcion.html", WithStaff(c, gin.H{
+		"ActivePage": active,
+		"Panel":      panel,
+	}))
+}
+
 // AdminLaboratorioPage — GET /admin/laboratorio: el mismo tablero de
 // trabajos con el sidebar del admin (ve todo y puede eliminar trabajos).
 func AdminLaboratorioPage(c *gin.Context) {
@@ -432,6 +446,32 @@ func LabGetHoja(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"hoja": h, "plantilla": t})
+}
+
+// LabPatientFile — GET /api/laboratorio/pedidos/:id/historia-clinica?hoja=
+// El historial clínico del cliente del trabajo (sus exámenes de la vista y
+// antecedentes), además de la orden de laboratorio. Solo consulta.
+func LabPatientFile(c *gin.Context) {
+	id, ok := labParamID(c)
+	if !ok {
+		return
+	}
+	hoja, _ := strconv.ParseInt(c.Query("hoja"), 10, 64)
+	key, err := models.FindPatientKeyForLabOrder(id, hoja)
+	if errors.Is(err, models.ErrOrderNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ese trabajo ya no existe."})
+		return
+	}
+	if err != nil {
+		log.Println("laboratorio.PatientFile:", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo cargar el historial clínico."})
+		return
+	}
+	if key == "" {
+		c.JSON(http.StatusOK, gin.H{"patient": nil, "exams": []any{}})
+		return
+	}
+	writePatientFile(c, key)
 }
 
 // LabSearchHojas — GET /api/laboratorio/hojas?q=

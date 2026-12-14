@@ -283,6 +283,12 @@ func GetPatientFile(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Paciente inválido."})
 		return
 	}
+	writePatientFile(c, key)
+}
+
+// writePatientFile responde la ficha del paciente (también la usa el
+// laboratorio: GET /api/laboratorio/pedidos/:id/historia-clinica).
+func writePatientFile(c *gin.Context, key string) {
 	p, exams, err := models.GetPatientFile(key)
 	if errors.Is(err, models.ErrPatientNotFound) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "No se encontró al paciente."})

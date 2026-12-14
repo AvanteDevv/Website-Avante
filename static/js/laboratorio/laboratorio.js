@@ -73,6 +73,9 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    // Con la hoja o el examen abiertos encima, Esc cierra solo esa ventana
+    // (antes se cerraba también el detalle del trabajo).
+    if (document.querySelector('.exm-overlay.open')) return;
     closeStatusMenu();
     ['labNewModal', 'labDetailModal'].forEach(function (id) { if ($(id).classList.contains('open')) closeModal(id); });
   });
@@ -623,6 +626,8 @@
           '<div class="lab-hoja-actions"><button type="button" class="btn small" id="labHojaPick">Ligar una orden</button></div>') +
         '<div class="lab-hoja-picker" id="labHojaPicker" hidden><input type="search" id="labHojaQ" placeholder="Buscar por paciente o celular…" autocomplete="off"><div class="lab-hoja-list" id="labHojaList"></div></div>' +
       '</div>' +
+      '<div class="lab-hc-box" id="labHcBox"><div class="lab-hc-head">' + HC_ICON + '<div><strong>Historial clínico</strong><small id="labHcSub">Buscando los exámenes del cliente…</small></div></div>' +
+        '<div class="lab-hc-list" id="labHcList"></div></div>' +
       '<div class="lab-conv-box"><span class="lab-conv-title">Convenio</span><div class="lab-conv-chips" id="labConvChips">' +
         '<button type="button" data-conv="" class="' + (!o.convenio ? 'is-on' : '') + '">Ninguno</button>' +
         '<button type="button" data-conv="unison" class="' + (o.convenio === 'unison' ? 'is-on' : '') + '">Unison</button>' +
@@ -643,6 +648,7 @@
     });
     if ($('labCopyTrack')) $('labCopyTrack').addEventListener('click', function () { copyText(trackURL(o.orderCode), 'Link de rastreo copiado.'); });
     wireHojaBox(o);
+    loadHc(o);
     $('labConvChips').addEventListener('click', function (e) {
       var b = e.target.closest('[data-conv]');
       if (!b || b.classList.contains('is-on')) return;
@@ -744,6 +750,51 @@
       historyCache[id] = list || [];
       if (detailId === id) paintHistory(historyCache[id]);
     }).catch(function () {});
+  }
+
+  /* ---------- historial clínico del cliente (sus exámenes de la vista) ----------
+     Además de la orden de laboratorio, el laboratorio ve los exámenes del
+     cliente (solo consulta). Se busca por la historia clínica de la orden,
+     la cuenta, el nombre o el celular. */
+  var HC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var hcCache = {};
+  function hcKey(o) { return o.id + ':' + (o.hoja ? o.hoja.id : 0); }
+  function loadHc(o) {
+    var k = hcKey(o);
+    if (hcCache[k]) return paintHc(o, hcCache[k]);
+    api('/api/laboratorio/pedidos/' + o.id + '/historia-clinica' + (o.hoja ? '?hoja=' + o.hoja.id : '')).then(function (d) {
+      hcCache[k] = d;
+      if (detailId === String(o.id)) paintHc(o, d);
+    }).catch(function (err) {
+      if (detailId === String(o.id) && $('labHcSub')) $('labHcSub').textContent = err.message;
+    });
+  }
+  function paintHc(o, d) {
+    var sub = $('labHcSub'), list = $('labHcList');
+    if (!sub || !list) return;
+    var exams = (d && d.exams) || [];
+    if (!d || !d.patient) {
+      sub.textContent = 'No se encontraron exámenes de la vista de este cliente.';
+      list.innerHTML = '';
+      $('labHcBox').classList.add('is-none');
+      return;
+    }
+    $('labHcBox').classList.remove('is-none');
+    sub.textContent = (d.patient.name || 'Cliente') + ' · ' + (exams.length === 1 ? '1 examen' : exams.length + ' exámenes');
+    list.innerHTML = exams.slice(0, 5).map(function (e, i) {
+      return '<div class="lab-hc-row"><span><strong>' + fecha(e.createdAt) + (i === 0 ? ' <em>Último</em>' : '') + '</strong>' +
+        '<small>' + (e.createdByName ? 'Hizo ' + esc(e.createdByName) : 'Examen de la vista') + '</small></span>' +
+        '<button type="button" class="btn small" data-hc-exam="' + e.id + '">Ver examen</button></div>';
+    }).join('') +
+      '<div class="lab-hoja-actions"><a class="btn small" href="/laboratorio/historial-clinico?paciente=' + encodeURIComponent(d.patient.key) + '" target="_blank" rel="noopener">Ver historial completo</a></div>';
+    list.onclick = function (ev) {
+      var b = ev.target.closest('[data-hc-exam]');
+      if (!b || !window.AvanteExamModal) return;
+      var ex = exams.filter(function (x) { return String(x.id) === b.dataset.hcExam; })[0];
+      if (!ex) return;
+      var tpl = d.templates ? d.templates[String(ex.templateId)] : null;
+      AvanteExamModal.open({ exam: ex, template: tpl }, { subtitle: [fecha(ex.createdAt), ex.createdByName ? 'Hizo ' + ex.createdByName : '', 'Examen de la vista'].filter(Boolean).join(' · ') });
+    };
   }
 
   /* ---------- orden de laboratorio (la hoja del optometrista) ---------- */

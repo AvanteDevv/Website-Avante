@@ -305,6 +305,20 @@ body.dark .lab-hoja-btn{ color:#5eead4; }
 .lab-hoja-info small{ display:block; font-size:11.5px; color:var(--muted); }
 .lab-hoja-info.is-none > svg{ color:var(--muted); }
 .lab-hoja-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+/* Historial clínico del cliente (debajo de la orden de laboratorio) */
+.lab-hc-box{ margin:0 0 14px; padding:12px 14px; border-radius:14px; border:1.5px solid color-mix(in srgb, var(--blue-600, #041cff) 25%, var(--line)); background:color-mix(in srgb, var(--blue-600, #041cff) 5%, var(--white)); }
+.lab-hc-head{ display:flex; align-items:center; gap:10px; }
+.lab-hc-head > svg{ width:26px; height:26px; color:var(--blue-600, #041cff); flex-shrink:0; }
+.lab-hc-head strong{ display:block; font-size:13.5px; color:var(--ink); }
+.lab-hc-head small{ display:block; font-size:11.5px; color:var(--muted); }
+.lab-hc-box.is-none .lab-hc-head > svg{ color:var(--muted); }
+.lab-hc-list:empty{ display:none; }
+.lab-hc-list{ margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+.lab-hc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border-radius:10px; background:var(--white); border:1px solid var(--line); }
+.lab-hc-row strong{ display:block; font-size:13px; color:var(--ink); }
+.lab-hc-row strong em{ font-style:normal; font-size:10.5px; font-weight:700; color:var(--blue-600, #041cff); background:color-mix(in srgb, var(--blue-600, #041cff) 10%, transparent); padding:1px 7px; border-radius:99px; margin-left:4px; }
+.lab-hc-row small{ display:block; font-size:11.5px; color:var(--muted); }
+.lab-hc-list .lab-hoja-actions{ margin-top:4px; }
 .lab-hoja-picker{ margin-top:10px; }
 .lab-hoja-picker input{ width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--white); color:var(--ink); font-family:var(--sans); font-size:13px; }
 .lab-hoja-list{ display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:240px; overflow:auto; }

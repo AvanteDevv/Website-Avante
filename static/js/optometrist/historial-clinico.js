@@ -25,7 +25,9 @@
   if (!rowsEl) return;
   // Recepción también ve el historial (solo consulta: no hace exámenes
   // ni abre la página completa del examen, que es de optometría).
-  var IS_RECEPTION = document.body.dataset.role === 'receptionist';
+  // El laboratorio también lo consulta, sin poder cambiar antecedentes.
+  var IS_LAB = document.body.dataset.role === 'laboratorio';
+  var IS_RECEPTION = document.body.dataset.role === 'receptionist' || IS_LAB;
 
   /* ---------- utilidades ---------- */
   function escapeHTML(str){
@@ -1033,6 +1035,14 @@
     });
     anteNotas.innerHTML = a.notas_html ? cleanRich(a.notas_html) : escapeHTML(a.notas || '').replace(/\n/g, '<br>');
     anteMetaText(file.antecedentes);
+    if (IS_LAB){
+      // Solo lectura: sin editar ni guardar.
+      Array.prototype.forEach.call(anteForm.elements, function(el){ if (el.name) el.disabled = true; });
+      anteNotas.setAttribute('contenteditable', 'false');
+      anteBtn.hidden = true;
+      var tb = anteForm.querySelector('.ante-rich-bar');
+      if (tb) tb.hidden = true;
+    }
     // Si tiene algo capturado, se avisa en la pestaña
     var has = Object.keys(a).some(function(k){ return a[k]; });
     modal.querySelector('.pf-tab[data-tab="ante"]').classList.toggle('has-dot', has);
@@ -1104,7 +1114,7 @@
   }
   anteForm.addEventListener('submit', function(e){
     e.preventDefault();
-    if (!file) return;
+    if (!file || IS_LAB) return;
     var data = {};
     Array.prototype.forEach.call(anteForm.elements, function(el){
       if (!el.name) return;
