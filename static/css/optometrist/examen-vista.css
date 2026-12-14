@@ -450,7 +450,21 @@ body.dark .appt-chip.is-noshow{ color:#f19a90; background:rgba(176,58,46,.25); }
 }
 .origin-tag.is-cita{ color:var(--blue-700); background:var(--blue-100); }
 body.dark .origin-tag.is-cita{ color:#aab2ff; }
-@media (max-width:760px){ .exam-table th:nth-child(4), .exam-table td:nth-child(4), .exam-table th:nth-child(5), .exam-table td:nth-child(5){ display:none; } }
+/* Estado del examen: Realizado / No terminado / No hecho */
+.estado-tag{
+  display:inline-block; font-size:10px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; white-space:nowrap;
+  padding:3px 8px; border-radius:100px; color:var(--grey); background:var(--blue-50); cursor:default;
+}
+.estado-tag.is-ok{ color:#1d7a47; background:#e3f6ea; }
+.estado-tag.is-warn{ color:#9a6400; background:#fff3dc; }
+.estado-tag.is-bad{ color:#b3261e; background:#fdecea; }
+body.dark .estado-tag.is-ok{ color:#6fdc9c; background:rgba(31,157,85,.16); }
+body.dark .estado-tag.is-warn{ color:#ffc95c; background:rgba(240,165,0,.15); }
+body.dark .estado-tag.is-bad{ color:#ff8b7d; background:rgba(231,76,60,.15); }
+.exam-card-est{ margin-top:6px; }
+@media (max-width:760px){ .exam-table:not(.is-exams) th:nth-child(4), .exam-table:not(.is-exams) td:nth-child(4), .exam-table:not(.is-exams) th:nth-child(5), .exam-table:not(.is-exams) td:nth-child(5){ display:none; } }
+/* (Estado es la 4a columna; en pantallas medianas se ocultan Realizó y Origen) */
+@media (max-width:760px){ .exam-table.is-exams th:nth-child(5), .exam-table.is-exams td:nth-child(5), .exam-table.is-exams th:nth-child(6), .exam-table.is-exams td:nth-child(6){ display:none; } }
 @media (max-width:520px){
   .exam-table th, .exam-table td{ padding:11px 10px; }
   .exam-table th:first-child, .exam-table td:first-child{ padding-left:18px; }
@@ -690,7 +704,7 @@ body.dark .att-confirm-list{ background:rgba(4,28,255,.14); }
   .exam-table.is-exams, .exam-table.is-exams tbody{ display:block; }
   .exam-table.is-exams tbody tr{
     display:grid; grid-template-columns:auto minmax(0,1fr) auto;
-    grid-template-areas:"nom nom act" "date date act" "orig by act";
+    grid-template-areas:"nom nom act" "date date act" "est est act" "orig by act";
     column-gap:10px; row-gap:6px; align-items:center;
     padding:16px 18px; border-bottom:1px solid var(--line);
   }
@@ -701,6 +715,7 @@ body.dark .att-confirm-list{ background:rgba(4,28,255,.14); }
   .exam-table.is-exams td.e-ape{ display:none; }
   .exam-table.is-exams td.e-date{ grid-area:date; font-size:12.5px; color:var(--grey); }
   .exam-table.is-exams td.e-orig{ grid-area:orig; display:block !important; }
+  .exam-table.is-exams td.e-est{ grid-area:est; display:block !important; }
   .exam-table.is-exams td.e-by{ grid-area:by; display:block !important; font-size:12px; color:var(--grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .exam-table.is-exams td.e-act{ grid-area:act; width:auto; align-self:center; }
   .exam-table.is-exams td.e-act .row-menu-btn{ width:38px; height:38px; }

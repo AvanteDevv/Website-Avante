@@ -119,7 +119,9 @@
       if (term.length < 2) return;
 
       debounceTimer = setTimeout(function(){
-        fetch('/api/optometrist/pacientes?q=' + encodeURIComponent(term))
+        // Garantía y orden de laboratorio: busca también en clientes del
+        // punto de venta y pacientes con examen (con sus datos).
+        fetch((DOC ? '/api/optometrist/pacientes/buscar?q=' : '/api/optometrist/pacientes?q=') + encodeURIComponent(term))
           .then(function(res){ if (!res.ok) throw new Error(); return res.json(); })
           .then(function(matches){
             closePatientDropdown();
@@ -130,11 +132,12 @@
             patientDropdown.className = 'patient-search-dropdown';
             patientDropdownInput = input;
             positionPatientDropdown();
-            patientDropdown.innerHTML = matches.map(function(m){
-              return '<button type="button" class="patient-search-item" data-id="' + m.id + '" data-name="' +
-                m.name.replace(/"/g, '&quot;') + '" data-phone="' + (m.phone || '') + '">' +
-                '<span>' + m.name + '</span>' +
-                (m.phone ? '<span class="patient-search-phone">' + m.phone + '</span>' : '') +
+            var SRC = { cliente: 'Cliente', paciente: 'Paciente', cuenta: 'Cuenta' };
+            patientDropdown.innerHTML = matches.map(function(m, i){
+              return '<button type="button" class="patient-search-item" data-i="' + i + '" data-id="' + (m.id || 0) + '" data-name="' +
+                escAttr(m.name) + '" data-phone="' + escAttr(m.phone || '') + '">' +
+                '<span>' + escHTMLs(m.name) + (DOC && SRC[m.source] ? ' <em class="patient-search-src">' + SRC[m.source] + '</em>' : '') + '</span>' +
+                (m.phone ? '<span class="patient-search-phone">' + escHTMLs(m.phone) + '</span>' : '') +
               '</button>';
             }).join('');
             document.body.appendChild(patientDropdown);
@@ -145,7 +148,8 @@
                 values.fields.nombre = item.dataset.name;
                 selectedPatientId = parseInt(item.dataset.id, 10);
                 if (telefonoStep && item.dataset.phone) values.fields[telefonoStep.fieldKey] = item.dataset.phone;
-                if (DOC && item.dataset.phone && !values.fields.telefono) values.fields.telefono = item.dataset.phone;
+                if (DOC && item.dataset.phone) values.fields.telefono = item.dataset.phone;
+                if (DOC) fillDocPatient(matches[+item.dataset.i] || {});
                 syncSheetFields();
                 closePatientDropdown();
                 if (mode === 'hoja') focusNextSheetInput(input, 1);
@@ -156,6 +160,19 @@
           .catch(function(){ /* si falla la búsqueda, se sigue escribiendo el nombre a mano */ });
       }, 280);
     });
+  }
+
+  function escHTMLs(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function escAttr(s){ return escHTMLs(s); }
+  // Garantía / orden: al elegir a la persona se llenan sus datos en los
+  // campos que tenga la hoja (dirección, correo, empresa del convenio).
+  function hasField(key){ return (template.elements || []).some(function(el){ return el.fieldKey === key; }); }
+  function fillDocPatient(m){
+    var put = function(key, v){ if (v && hasField(key)) values.fields[key] = v; };
+    put('direccion', m.address);
+    put('correo', m.email);
+    put('convenio', m.empresa);
+    if (m.phone){ put('telefono', m.phone); put('celular', m.phone); }
   }
 
   // Un solo listener para cerrar la lista al dar clic afuera (antes
@@ -485,7 +502,8 @@
 
   // Campos que no se llenan a mano: el Nº de la orden de laboratorio se
   // asigna solo (1, 2, 3…).
-  function isAutoField(el){ return DOC === 'laboratorio' && el.fieldKey === 'folio'; }
+  // (también el Nº de la garantía, con su propia numeración).
+  function isAutoField(el){ return (DOC === 'laboratorio' || DOC === 'garantia') && el.fieldKey === 'folio'; }
 
   function initWizard(){
     steps = (template.elements || []).filter(function(el){
@@ -608,7 +626,7 @@
     });
     // Nº automático: se ve en la hoja pero no se edita.
     sheetCanvas.querySelectorAll('.exf-input[data-field-key="folio"]').forEach(function(inp){
-      if (DOC !== 'laboratorio') return;
+      if (DOC !== 'laboratorio' && DOC !== 'garantia') return;
       inp.readOnly = true;
       inp.tabIndex = -1;
       inp.classList.add('exf-auto');
@@ -1518,9 +1536,9 @@
     var go = function(){
       if (DOC === 'garantia') garantiaDefaults(values, {});
       prefillToday();
-      if (DOC !== 'laboratorio'){ initWizard(); return; }
+      if (DOC !== 'laboratorio' && DOC !== 'garantia'){ initWizard(); return; }
       // El Nº que le va a tocar (el definitivo se asigna al guardar).
-      fetch('/api/optometrist/ordenes-lab/siguiente-folio', { headers: { Accept: 'application/json' } })
+      fetch('/api/optometrist/ordenes-lab/siguiente-folio' + (DOC === 'garantia' ? '?tipo=garantia' : ''), { headers: { Accept: 'application/json' } })
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(d){ if (d && d.folio) values.fields.folio = String(d.folio); })
         .catch(function(){})
@@ -1575,7 +1593,7 @@
         selectedPatientId = editDoc.userId || 0;
         appointmentId = editDoc.appointmentId || 0;
         if (DOC){ fromExamId = editDoc.examId || 0; prefilledFor = normTxt(editDoc.patientName || '') + '|' + (editDoc.userId || 0); }
-        var what = DOC === 'garantia' ? 'garantía' : DOC === 'laboratorio' ? 'orden de laboratorio' + (editDoc.folio ? ' Nº ' + editDoc.folio : '') : 'historia clínica';
+        var what = DOC === 'garantia' ? 'garantía' + (editDoc.folio ? ' Nº ' + editDoc.folio : '') : DOC === 'laboratorio' ? 'orden de laboratorio' + (editDoc.folio ? ' Nº ' + editDoc.folio : '') : 'historia clínica';
         document.title = 'Editar ' + what + ' — Optometría · Avante Optics';
         if (h1) h1.textContent = 'Editar ' + what;
         if (lead) lead.textContent = (editDoc.patientName || 'Sin nombre') + ' · hecha el ' + fmtFecha(editDoc.createdAt) + (editDoc.createdByName ? ' por ' + editDoc.createdByName : '') +

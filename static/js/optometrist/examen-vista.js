@@ -348,6 +348,23 @@
     );
   }
 
+  // Estado del examen: Realizado (tiene graduación) / No terminado (se
+  // capturó algo, pero no la graduación) / No hecho (solo los datos del
+  // paciente que la hoja trae por defecto).
+  var ESTADOS = {
+    realizado: { t: 'Realizado', c: 'is-ok' },
+    no_terminado: { t: 'No terminado', c: 'is-warn' },
+    no_hecho: { t: 'No hecho', c: 'is-bad' }
+  };
+  function estadoTag(e){
+    var s = e.estado, x = s && ESTADOS[s.estado];
+    if (!x) return '<span class="estado-tag">—</span>';
+    var tip = s.estado === 'no_hecho' ? 'Solo tiene los datos del paciente: no se capturó nada del examen'
+      : (s.total ? s.capturados + ' de ' + s.total + ' campos capturados' : s.capturados + ' campos capturados') +
+        (s.estado === 'no_terminado' ? ' · sin graduación' : '');
+    return '<span class="estado-tag ' + x.c + '" title="' + tip + '">' + x.t + '</span>';
+  }
+
   var searchInput = document.getElementById('examSearch');
   var periodSel = document.getElementById('examPeriod');
   var staffSel = document.getElementById('examStaff');
@@ -428,6 +445,7 @@
           '<td class="e-nom"><a class="exam-table-link" href="' + base + '">' + escapeHTML(n.nombre) + (n.apellido ? '<span class="e-ape-m"> ' + escapeHTML(n.apellido) + '</span>' : '') + '</a></td>' +
           '<td class="e-ape">' + escapeHTML(n.apellido) + '</td>' +
           '<td class="exam-table-date e-date">' + fecha(e.createdAt) + '</td>' +
+          '<td class="e-est">' + estadoTag(e) + '</td>' +
           '<td class="exam-table-by e-by">' + escapeHTML(e.createdByName || '—') + '</td>' +
           '<td class="e-orig">' + (e.appointmentId ? '<span class="origin-tag is-cita">Cita</span>' : '<span class="origin-tag">Sin cita</span>') + '</td>' +
           '<td class="exam-table-actions e-act">' + rowMenuHTML(e, base) + '</td>' +
@@ -448,12 +466,13 @@
             '<div class="exam-card-name">' + escapeHTML(e.patientName) + '</div>' +
           '</a>' +
           '<div class="exam-card-date">' + fecha(e.createdAt) + (e.createdByName ? ' · ' + escapeHTML(e.createdByName) : '') + '</div>' +
+          '<div class="exam-card-est">' + estadoTag(e) + '</div>' +
         '</div>'
       );
     }).join('');
 
     if (!exams.length){
-      listEl.innerHTML = '<tr><td colspan="6" class="exam-table-none">Ningún examen coincide con los filtros.</td></tr>';
+      listEl.innerHTML = '<tr><td colspan="7" class="exam-table-none">Ningún examen coincide con los filtros.</td></tr>';
       gridEl.innerHTML = '<p class="exam-table-none">Ningún examen coincide con los filtros.</p>';
     }
 

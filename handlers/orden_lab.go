@@ -221,10 +221,14 @@ func GarantiasResumenHandler(c *gin.Context) {
 	})
 }
 
-// NextLabFolioHandler — GET /api/optometrist/ordenes-lab/siguiente-folio
+// NextLabFolioHandler — GET /api/optometrist/ordenes-lab/siguiente-folio[?tipo=garantia]
 // (para mostrar en la hoja nueva el Nº que le va a tocar).
 func NextLabFolioHandler(c *gin.Context) {
-	n, err := models.NextLabFolio()
+	kind := models.ExamTemplateKindLab
+	if c.Query("tipo") == models.ExamTemplateKindGarantia {
+		kind = models.ExamTemplateKindGarantia
+	}
+	n, err := models.NextFolio(kind)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo calcular el número."})
 		return

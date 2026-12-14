@@ -310,6 +310,8 @@ type EyeExamLite struct {
 	UserID        int64     `json:"userId,omitempty"`
 	AppointmentID int64     `json:"appointmentId,omitempty"`
 	CreatedAt     time.Time `json:"createdAt"`
+	// Solo en la lista de Examen de la vista (ver eye_exam_estado.go).
+	Estado *ExamEstado `json:"estado,omitempty"`
 }
 
 // ListEyeExamsLite: todos los exámenes sin sus resultados, más reciente primero.

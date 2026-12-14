@@ -983,6 +983,7 @@ func main() {
 	{
 		apiPacientes.GET("", handlers.SearchPatients)
 		apiPacientes.GET("/directorio", handlers.ListPatientDirectory)
+		apiPacientes.GET("/buscar", handlers.SearchDocPatients)
 		apiPacientes.GET("/ficha", handlers.GetPatientFile)
 		apiPacientes.PUT("/antecedentes", handlers.RequireRole(handlers.RoleAdmin, handlers.RoleOptometrist, handlers.RoleReceptionist), handlers.SavePatientAntecedentes)
 	}

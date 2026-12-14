@@ -163,6 +163,23 @@ func SearchPatients(c *gin.Context) {
 	c.JSON(http.StatusOK, matches)
 }
 
+// SearchDocPatients — GET /api/optometrist/pacientes/buscar?q=
+// Para la Garantía y la Orden de laboratorio: busca en clientes del punto
+// de venta, pacientes con examen y cuentas, con sus datos para llenar la hoja.
+func SearchDocPatients(c *gin.Context) {
+	term := strings.TrimSpace(c.Query("q"))
+	if len([]rune(term)) < 2 {
+		c.JSON(http.StatusOK, []models.DocPatient{})
+		return
+	}
+	list, err := models.SearchDocPatients(term)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo buscar al paciente."})
+		return
+	}
+	c.JSON(http.StatusOK, list)
+}
+
 // ListEyeExams devuelve los exámenes recientes, o filtrados por nombre
 // de paciente si viene ?paciente=... en la query
 // (GET /api/optometrist/examenes). Con ?lite=1 regresa todos sin los
@@ -174,6 +191,15 @@ func ListEyeExams(c *gin.Context) {
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron cargar los exámenes."})
 			return
+		}
+		// Realizado / No terminado / No hecho (columna Estado).
+		if est, err := models.ListExamEstados(); err == nil {
+			for i := range list {
+				if e, ok := est[list[i].ID]; ok {
+					e := e
+					list[i].Estado = &e
+				}
+			}
 		}
 		c.JSON(http.StatusOK, list)
 		return

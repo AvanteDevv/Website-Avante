@@ -66,7 +66,7 @@ func IsLabExamTemplate(id int64) bool {
 type LabOrderSheet struct {
 	ID            int64           `json:"id"`
 	Kind          string          `json:"kind"`
-	Folio         *int            `json:"folio,omitempty"` // Nº automático (solo órdenes de laboratorio) // "laboratorio" | "garantia"
+	Folio         *int            `json:"folio,omitempty"` // Nº automático (órdenes de laboratorio y garantías, cada una con su numeración) // "laboratorio" | "garantia"
 	ExamID        *int64          `json:"examId,omitempty"`
 	TemplateID    int64           `json:"templateId"`
 	PatientName   string          `json:"patientName"`
@@ -121,13 +121,14 @@ func CreateLabOrderSheet(kind string, examID, templateID int64, patientName, pat
 	if len(data) == 0 {
 		data = json.RawMessage(`{}`)
 	}
-	// Orden de laboratorio: Nº automático (el siguiente). Si dos se guardan
-	// al mismo tiempo, el índice único hace que una reintente con el que sigue.
+	// Orden de laboratorio y garantía: Nº automático (el siguiente de su
+	// tipo). Si dos se guardan al mismo tiempo, el índice único hace que
+	// una reintente con el que sigue.
 	for attempt := 0; attempt < 6; attempt++ {
 		var folio any
 		payload := data
-		if kind == ExamTemplateKindLab {
-			n, err := NextLabFolio()
+		if IsDocKind(kind) {
+			n, err := NextFolio(kind)
 			if err != nil {
 				return nil, err
 			}
@@ -154,9 +155,13 @@ func CreateLabOrderSheet(kind string, examID, templateID int64, patientName, pat
 }
 
 // NextLabFolio: el Nº que le toca a la siguiente orden de laboratorio.
-func NextLabFolio() (int, error) {
+func NextLabFolio() (int, error) { return NextFolio(ExamTemplateKindLab) }
+
+// NextFolio: el Nº que le toca a la siguiente hoja de ese tipo
+// (laboratorio o garantía; cada una lleva su propia numeración).
+func NextFolio(kind string) (int, error) {
 	var n int
-	err := db.DB.QueryRow("SELECT COALESCE(MAX(folio), 0) + 1 FROM lab_order_sheets WHERE kind = ?", ExamTemplateKindLab).Scan(&n)
+	err := db.DB.QueryRow("SELECT COALESCE(MAX(folio), 0) + 1 FROM lab_order_sheets WHERE kind = ?", kind).Scan(&n)
 	return n, err
 }
 
@@ -193,7 +198,7 @@ func UpdateLabOrderSheet(id int64, patientName, patientPhone string, userID int6
 	if len(data) == 0 {
 		data = json.RawMessage(`{}`)
 	}
-	if cur.Kind == ExamTemplateKindLab && cur.Folio != nil {
+	if cur.Folio != nil {
 		data = withFolio(data, *cur.Folio)
 	}
 	var user any

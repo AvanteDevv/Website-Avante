@@ -243,7 +243,7 @@
     var parts = [fecha(s.createdAt) + ', ' + hora(s.createdAt)];
     if (s.createdByName) parts.push('Llenó ' + s.createdByName);
     if (s.updatedAt) parts.push('Editada ' + fecha(s.updatedAt) + (s.updatedByName ? ' por ' + s.updatedByName : ''));
-    if (IS_GAR) parts.push('Garantía');
+    if (IS_GAR) parts.push('Garantía' + (s.folio ? ' Nº ' + s.folio : ''));
     else parts.push('Orden de laboratorio' + (s.folio ? ' Nº ' + s.folio : ''));
     return parts.join(' · ');
   }

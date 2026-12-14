@@ -8,8 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+{{/* El admin también entra a estas vistas: con su propio sidebar. */}}
+{{if eq .StaffRoleKey "admin"}}
+<link rel="stylesheet" href="/static/css/admin/userbar.css">
+<link rel="stylesheet" href="/static/css/admin/sidebar.css">
+{{else}}
 <link rel="stylesheet" href="/static/css/optometrist/userbar-optometrist.css">
 <link rel="stylesheet" href="/static/css/optometrist/sidebar-optometrist.css">
+{{end}}
 <link rel="stylesheet" href="/static/css/optometrist/historial-clinico.css">
 <script>if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('hc-embed');</script>
 <link rel="stylesheet" href="/static/css/optometrist/examen-render.css">
@@ -18,15 +24,15 @@
 </head>
 <body class="cuenta-body" data-role="{{.StaffRoleKey}}">
 
-{{template "optometrist-userbar" .}}
+{{if eq .StaffRoleKey "admin"}}{{template "admin-userbar" .}}{{else}}{{template "optometrist-userbar" .}}{{end}}
 
 <div class="cuenta-shell">
-  {{template "optometrist-sidebar" .}}
+  {{if eq .StaffRoleKey "admin"}}{{template "admin-sidebar" .}}{{else}}{{template "optometrist-sidebar" .}}{{end}}
 
 {{template "historial-clinico-contenido" .}}
 
 <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
-<script src="/static/js/optometrist/sidebar-optometrist.js"></script>
+{{if eq .StaffRoleKey "admin"}}<script src="/static/js/admin/sidebar.js"></script>{{else}}<script src="/static/js/optometrist/sidebar-optometrist.js"></script>{{end}}
 <script src="/static/js/optometrist/userbar-optometrist.js"></script>
 <script src="/static/js/optometrist/av-select.js"></script>
 <script src="/static/js/optometrist/examen-render.js"></script>

@@ -918,7 +918,7 @@
     if (b.dataset.pdfSheet){ AvanteExamModal.exportPdf(src); return; }
     var tipo = sheetTipo(s);
     AvanteExamModal.open(src, {
-      subtitle: [fecha(s.createdAt), s.createdByName ? 'Llenó ' + s.createdByName : '', tipo === 'lab' ? 'Orden de laboratorio' + (s.folio ? ' Nº ' + s.folio : '') : tipo === 'gar' ? 'Garantía' : 'Reparación', s.updatedAt ? 'Editada ' + fecha(s.updatedAt) + (s.updatedByName ? ' por ' + s.updatedByName : '') : ''].filter(Boolean).join(' · '),
+      subtitle: [fecha(s.createdAt), s.createdByName ? 'Llenó ' + s.createdByName : '', tipo === 'lab' ? 'Orden de laboratorio' + (s.folio ? ' Nº ' + s.folio : '') : tipo === 'gar' ? 'Garantía' + (s.folio ? ' Nº ' + s.folio : '') : 'Reparación', s.updatedAt ? 'Editada ' + fecha(s.updatedAt) + (s.updatedByName ? ' por ' + s.updatedByName : '') : ''].filter(Boolean).join(' · '),
       editUrl: IS_RECEPTION ? '' : (s.kind === 'garantia' ? '/optometrist/garantias' : '/optometrist/ordenes-lab') + '/nueva?edit=' + s.id
     });
   });
