@@ -587,6 +587,7 @@ func main() {
 		adminGroup.GET("/configuracion/sms", onlyAdmin, adminHandlers.GetSMSVerification)
 		adminGroup.POST("/configuracion/sms", onlyAdmin, adminHandlers.UpdateSMSVerification)
 		adminGroup.GET("/ventas", onlyAdmin, handlers.AdminVentasPage)
+		adminGroup.GET("/punto-de-venta", onlyAdmin, handlers.AdminPuntoDeVentaPage)
 		// Contabilidad (todavía vacía) y Guías (los PDF de cada rol).
 		adminGroup.GET("/contabilidad", onlyAdmin, handlers.AdminContabilidadPage)
 		adminGroup.GET("/guias", onlyAdmin, handlers.AdminGuiasPage)

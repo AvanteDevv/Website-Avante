@@ -18,6 +18,15 @@ func ReceptionistPuntoDeVentaPage(c *gin.Context) {
 	}))
 }
 
+// AdminPuntoDeVentaPage — GET /admin/punto-de-venta: el mismo punto de
+// venta de recepción, con el sidebar del admin.
+func AdminPuntoDeVentaPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "punto-de-venta-recepcion.html", WithStaff(c, gin.H{
+		"ActivePage": "admin-punto-de-venta",
+		"Panel":      "admin",
+	}))
+}
+
 // ReceptionistVentasPage — GET /receptionist/ventas
 // Tabla de ventas del punto de venta: cuánto se pagó en efectivo (y
 // demás formas), cuánto quedó a crédito y cuánto deben todavía.
