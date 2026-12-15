@@ -307,6 +307,7 @@ func main() {
 	db.EnsureMarcaTable()
 	// Cuentas de "Auxiliar administrativo" (solo ven Facturación).
 	db.EnsureAuxAdminsTable()
+	db.EnsureNominaTables()
 	db.EnsureSettingsTable()
 	db.EnsureFacturacionTable()
 
@@ -577,6 +578,9 @@ func main() {
 		adminGroup.GET("/configuracion", onlyAdmin, adminHandlers.Settings)
 		adminGroup.GET("/facturacion", facStaff, handlers.AdminFacturacionPage)
 		adminGroup.GET("/facturacion/:id/ticket", facStaff, handlers.AdminFacturaTicket)
+		// Nómina (admin y auxiliar administrativo)
+		adminGroup.GET("/nomina", facStaff, handlers.AdminNominaPage)
+		adminGroup.GET("/nomina/docs/:id", facStaff, handlers.AdminNominaDocFile)
 		adminGroup.POST("/configuracion/horarios", onlyAdmin, adminHandlers.UpdateAgendaHours)
 		// Días cerrados (día inhábil, inventario…): no se agendan y en los
 		// calendarios de los clientes salen como «Cerrado».
@@ -1086,6 +1090,12 @@ func main() {
 		apiAdmin.POST("/facturacion/correos/prueba", facStaff, handlers.AdminPruebaFacturaCorreos)
 		apiAdmin.PATCH("/facturacion/:id/estado", facStaff, handlers.AdminFacturaEstado)
 		apiAdmin.GET("/facturacion/:id/venta", facStaff, handlers.AdminFacturaVenta)
+		apiAdmin.GET("/nomina", facStaff, handlers.AdminNominaList)
+		apiAdmin.PUT("/nomina/sueldo/:role/:id", facStaff, handlers.AdminNominaSueldo)
+		apiAdmin.GET("/nomina/docs", facStaff, handlers.AdminNominaDocs)
+		apiAdmin.POST("/nomina/docs", facStaff, handlers.AdminNominaDocUpload)
+		apiAdmin.PATCH("/nomina/docs/:id", facStaff, handlers.AdminNominaDocUpdate)
+		apiAdmin.DELETE("/nomina/docs/:id", facStaff, handlers.AdminNominaDocDelete)
 		apiAdmin.PUT("/facturacion/:id/venta", facStaff, handlers.AdminFacturaLigarVenta)
 		apiAdmin.DELETE("/facturacion/:id", facStaff, handlers.AdminDeleteFactura)
 

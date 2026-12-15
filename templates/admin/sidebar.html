@@ -76,9 +76,9 @@
     <a href="/admin/blogs" class="cuenta-nav-link{{if eq .ActivePage "admin-blogs"}} active{{end}}"><i data-feather="edit-3"></i><span>Blog</span><span class="cuenta-nav-tooltip">Blog</span></a>
     <a href="/blog" class="cuenta-nav-link" target="_blank" rel="noopener"><i data-feather="external-link"></i><span>Ver el blog</span><span class="cuenta-nav-tooltip">Ver el blog</span></a>
     {{else if and .StaffRoleKey (eq .StaffRoleKey "auxadmin")}}
-    {{/* Auxiliar administrativo: solo Facturación. */}}
+    {{/* Auxiliar administrativo: Facturación y Nómina. */}}
     <a href="/admin/facturacion" class="cuenta-nav-link{{if eq .ActivePage "admin-facturacion"}} active{{end}}"><i data-feather="file-text"></i><span>Facturación</span><span class="cuenta-nav-tooltip">Facturación</span></a>
-    <a href="/facturacion" class="cuenta-nav-link" target="_blank" rel="noopener"><i data-feather="external-link"></i><span>Ver página pública</span><span class="cuenta-nav-tooltip">Ver la página de facturación</span></a>
+    <a href="/admin/nomina" class="cuenta-nav-link{{if eq .ActivePage "admin-nomina"}} active{{end}}"><i data-feather="credit-card"></i><span>Nómina</span><span class="cuenta-nav-tooltip">Nómina</span></a>
     {{else}}
     {{/* Agrupado por área: cada grupo se abre con su flechita (acordeón;
          sidebar.js abre el de la página actual). Encogido se ven los íconos. */}}
@@ -163,6 +163,7 @@
         <div class="cuenta-nav-children-inner">
           <a href="/admin/contabilidad" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-contabilidad"}} active{{end}}"><i data-feather="dollar-sign"></i><span>Contabilidad</span><span class="cuenta-nav-tooltip">Contabilidad</span></a>
           <a href="/admin/facturacion" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-facturacion"}} active{{end}}"><i data-feather="file-text"></i><span>Facturación</span><span class="cuenta-nav-tooltip">Facturación</span></a>
+          <a href="/admin/nomina" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-nomina"}} active{{end}}"><i data-feather="credit-card"></i><span>Nómina</span><span class="cuenta-nav-tooltip">Nómina</span></a>
           <a href="/admin/configuracion" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-configuracion"}} active{{end}}"><i data-feather="settings"></i><span>Configuración</span><span class="cuenta-nav-tooltip">Configuración</span></a>
         </div>
       </div>

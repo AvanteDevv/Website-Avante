@@ -1,0 +1,133 @@
+/* =========================================================
+   ADMIN · NÓMINA (admin y auxiliar administrativo)
+   Trabajadores con sueldo bruto / neto (captura en la tabla) y
+   "Conocimiento" (documentos de referencia).
+   ========================================================= */
+
+/* ---------- tabla ---------- */
+.nom-table th.nom-num, .nom-table td.nom-num{ text-align:right; }
+.nom-who{ display:flex; align-items:center; gap:11px; min-width:200px; }
+.nom-who > div{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.nom-who b{ font-size:13.5px; font-weight:700; color:var(--ink); }
+.nom-who small{ font-size:12px; color:var(--grey); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
+.nom-role{ display:inline-block; font-size:11px; font-weight:700; color:var(--blue-700); background:var(--blue-50); padding:3px 10px; border-radius:100px; white-space:nowrap; }
+body.dark .nom-role{ color:#aab2ff; background:rgba(137,146,255,.12); }
+.nom-table tr.nom-divider td{
+  font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--grey);
+  padding:14px 16px 6px !important; background:transparent; border-bottom:0;
+}
+
+.nom-money{
+  display:inline-flex; align-items:center; gap:4px; width:150px; max-width:100%;
+  padding:8px 12px; border:1.5px solid var(--line); border-radius:11px; background:var(--white);
+  transition:border-color .2s var(--ease), box-shadow .2s var(--ease), background .3s var(--ease);
+}
+.nom-money span{ font-size:12.5px; font-weight:700; color:var(--grey); }
+.nom-money input{
+  flex:1; min-width:0; border:0; outline:0; background:transparent; text-align:right;
+  font-family:var(--sans); font-size:13.5px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums;
+}
+.nom-money input::placeholder{ color:var(--grey); font-weight:500; opacity:.6; }
+.nom-money:hover{ border-color:var(--blue-300); }
+.nom-money:focus-within{ border-color:var(--blue-600); box-shadow:0 0 0 4px var(--blue-100); }
+.nom-money:has(input.is-bad){ border-color:#e2554a; box-shadow:0 0 0 4px rgba(226,85,74,.14); }
+.nom-money:has(input.is-saving){ opacity:.6; }
+.nom-money.is-ok{ border-color:#1f9d55; background:#e8f7ee; }
+body.dark .nom-money.is-ok{ background:rgba(31,157,85,.14); }
+.nom-dif{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink); }
+.nom-dif small{ display:block; font-size:10.5px; font-weight:500; color:var(--grey); margin-top:3px; }
+.nom-dim{ color:var(--grey); font-weight:500; }
+.nom-note{ font-size:12px; color:var(--grey); margin:0; padding:12px 24px 20px; line-height:1.5; }
+
+/* ---------- Conocimiento ---------- */
+.nom-know{ margin-top:22px; }
+.nom-upload{ margin:6px 24px 16px; }
+.nom-docs{ margin:0 24px 24px !important; }
+.nom-drop{
+  position:relative; display:flex; align-items:center; justify-content:center; min-height:120px;
+  border:1.5px dashed var(--line); border-radius:16px; background:var(--blue-50); cursor:pointer; text-align:center;
+  transition:border-color .2s var(--ease), background .2s var(--ease);
+}
+.nom-drop[hidden]{ display:none; }
+.nom-drop input{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+.nom-drop:hover, .nom-drop.is-dragover{ border-color:var(--blue-500); background:var(--blue-100); }
+.nom-drop.is-off{ opacity:.6; pointer-events:none; }
+.nom-drop-in{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:18px; pointer-events:none; }
+.nom-drop-in svg{ width:26px; height:26px; color:var(--blue-500); }
+.nom-drop-in b{ font-size:13.5px; color:var(--ink); }
+.nom-drop-in small{ font-size:11.5px; color:var(--grey); }
+body.dark .nom-drop{ background:rgba(137,146,255,.06); }
+body.dark .nom-drop:hover, body.dark .nom-drop.is-dragover{ background:rgba(137,146,255,.12); }
+
+.nom-up-fields{ display:flex; flex-direction:column; gap:10px; padding:14px; border:1.5px solid var(--line); border-radius:16px; }
+.nom-up-fields[hidden]{ display:none; }
+.nom-up-file{ display:flex; align-items:baseline; gap:8px; font-size:13px; }
+.nom-up-file b{ color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nom-up-file small{ color:var(--grey); flex-shrink:0; }
+.nom-textarea{
+  width:100%; resize:vertical; min-height:56px; padding:10px 14px; border:1.5px solid var(--line); border-radius:14px;
+  font-family:var(--sans); font-size:13px; color:var(--ink); background:var(--white); outline:0;
+  transition:border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.nom-textarea:focus{ border-color:var(--blue-600); box-shadow:0 0 0 4px var(--blue-100); }
+.nom-up-actions{ display:flex; justify-content:flex-end; gap:8px; }
+
+.nom-docs{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.nom-docs-empty{ font-size:13px; color:var(--grey); text-align:center; padding:22px 12px; }
+.nom-doc{
+  display:flex; align-items:center; gap:14px; padding:12px 14px; border:1.5px solid var(--line); border-radius:14px; background:var(--white);
+  transition:border-color .2s var(--ease);
+}
+.nom-doc:hover{ border-color:var(--blue-300); }
+.nom-doc-ico{ width:42px; height:42px; border-radius:12px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--blue-50); color:var(--blue-600); }
+.nom-doc-ico svg{ width:21px; height:21px; }
+.nom-doc-ico.is-pdf{ background:#fdecea; color:#c62828; }
+.nom-doc-ico.is-xls{ background:#e3f6ea; color:#1d7a47; }
+body.dark .nom-doc-ico.is-pdf{ background:rgba(231,76,60,.15); color:#ff8b7d; }
+body.dark .nom-doc-ico.is-xls{ background:rgba(31,157,85,.16); color:#6fdc9c; }
+.nom-doc-main{ flex:1; min-width:0; }
+.nom-doc-main b{ display:block; font-size:14px; color:var(--ink); }
+.nom-doc-main p{ margin:3px 0 0; font-size:12.5px; color:var(--ink); opacity:.85; line-height:1.45; }
+.nom-doc-main small{ display:block; margin-top:4px; font-size:11.5px; color:var(--grey); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nom-doc-act{ display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.nom-icon-btn{
+  width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  border:1.5px solid var(--line); background:transparent; color:var(--grey); cursor:pointer;
+  transition:border-color .2s var(--ease), color .2s var(--ease), background .2s var(--ease);
+}
+.nom-icon-btn svg{ width:15px; height:15px; }
+.nom-icon-btn:hover{ border-color:var(--blue-600); color:var(--blue-700); background:var(--blue-50); }
+.nom-icon-btn.is-del:hover{ border-color:#e2554a; color:#c62828; background:#fdecea; }
+.nom-edit{ display:flex; flex-direction:column; gap:8px; }
+.nom-edit .admin-confirm-actions{ margin-top:6px; }
+
+.is-pop{ animation:nomPop .35s cubic-bezier(.22,1.4,.36,1); }
+@keyframes nomPop{ from{ transform:scale(.97); opacity:.4; } to{ transform:none; opacity:1; } }
+@media (prefers-reduced-motion:reduce){ .is-pop{ animation:none; } }
+
+/* ---------- celular ---------- */
+@media (max-width:620px){
+  .nom-table thead{ display:none; }
+  .nom-table, .nom-table tbody{ display:block; }
+  .nom-table tr[data-k]{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; padding:14px 12px; border-bottom:1px solid var(--line);
+  }
+  .nom-table tr[data-k] td{ display:block; padding:0 !important; border:0 !important; text-align:left !important; }
+  .nom-table tr[data-k] td:first-child{ grid-column:1 / -1; }
+  .nom-table tr[data-k] td:nth-child(2){ grid-column:1 / -1; }
+  .nom-table tr[data-k] td.nom-num::before{
+    display:block; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--grey); margin-bottom:4px;
+  }
+  .nom-table tr[data-k] td:nth-child(3)::before{ content:'Bruto'; }
+  .nom-table tr[data-k] td:nth-child(4)::before{ content:'Neto'; }
+  .nom-table tr[data-k] td:nth-child(5){ grid-column:1 / -1; }
+  .nom-table tr[data-k] td:nth-child(5)::before{ content:'Diferencia'; }
+  .nom-money{ width:100%; }
+  .nom-table tr.nom-divider{ display:block; }
+  .nom-table tr.nom-divider td{ display:block; }
+  .nom-upload{ margin:4px 16px 14px; }
+  .nom-docs{ margin:0 16px 18px !important; }
+  .nom-note{ padding:10px 16px 16px; }
+  .nom-doc{ flex-wrap:wrap; }
+  .nom-doc-act{ width:100%; justify-content:flex-end; }
+}

@@ -245,6 +245,8 @@
     if (act) {
       var a = act.getAttribute('data-act');
       if (a === 'eliminar') { openDel(f); return; }
+      // "Ver detalle" del menú (antes no abría nada: caía en el return de abajo)
+      if (a === 'ver') { openDetail(f); return; }
       if (a === 'facturada' || a === 'pendiente') { setEstado(f, a); return; }
     }
     if (e.target.closest('.row-menu')) return;

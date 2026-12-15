@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nómina — Admin · Avante Optics</title>
+<link rel="icon" type="image/png" href="/static/images/avante-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/admin/userbar.css">
+<link rel="stylesheet" href="/static/css/admin/sidebar.css">
+<link rel="stylesheet" href="/static/css/admin/base-de-datos.css">
+<link rel="stylesheet" href="/static/css/admin/vacantes.css">
+<link rel="stylesheet" href="/static/css/admin/nomina.css">
+</head>
+<body class="cuenta-body">
+
+{{template "admin-userbar" .}}
+
+<div class="cuenta-shell">
+  {{template "admin-sidebar" .}}
+
+  <main class="cuenta-main vac-page nom-admin" id="nomPage">
+    <div class="cuenta-header admin-header-row">
+      <div>
+        <h1>Nómina</h1>
+        <p>Los trabajadores del equipo con su sueldo bruto y neto, y los documentos de referencia de donde salen las reglas del cálculo.</p>
+      </div>
+    </div>
+
+    <div class="admin-stats">
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="nomStatN">—</div><div class="label">Trabajadores</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="nomStatBruto">—</div><div class="label">Total bruto</div></div></div>
+      <div class="stat-card-wrap"><div class="stat-card-glow"></div><div class="admin-stat-card"><div class="num" id="nomStatNeto">—</div><div class="label">Total neto</div></div></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Trabajadores</h2>
+          <p id="nomSub">Cargando…</p>
+        </div>
+      </div>
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <div class="search-box-glow"></div>
+          <div class="search-box-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="nomSearch" placeholder="Buscar por nombre, puesto o correo…">
+          </div>
+        </div>
+        <div class="filter-pills" id="nomFilters"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="users-table nom-table">
+          <thead>
+            <tr>
+              <th>Trabajador</th>
+              <th>Puesto</th>
+              <th class="nom-num">Sueldo bruto</th>
+              <th class="nom-num">Sueldo neto</th>
+              <th class="nom-num">Diferencia</th>
+            </tr>
+          </thead>
+          <tbody id="nomBody">
+            <tr><td colspan="5" class="vac-empty">Cargando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nom-note">Escribe el sueldo y presiona Enter (o sal del campo) para guardarlo. La diferencia es bruto − neto. Por ahora se capturan a mano: el cálculo de la nómina se agrega después.</p>
+    </section>
+
+    <section class="panel nom-know" id="nomKnow">
+      <div class="panel-head">
+        <div>
+          <h2>Conocimiento</h2>
+          <p>Los documentos de donde salen las reglas de la nómina: Ley Federal del Trabajo, tablas del ISR, cuotas del IMSS, contratos…</p>
+        </div>
+      </div>
+      <form class="nom-upload" id="nomUpForm" novalidate>
+        <label class="nom-drop" id="nomDrop">
+          <input type="file" id="nomFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.txt">
+          <span class="nom-drop-in" id="nomDropIn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+            <b>Sube un documento</b>
+            <small>Arrástralo aquí o haz clic · PDF, Word, Excel, imagen o .txt · hasta 30 MB</small>
+          </span>
+        </label>
+        <div class="nom-up-fields" id="nomUpFields" hidden>
+          <div class="nom-up-file" id="nomUpFile"></div>
+          <div class="search-box"><div class="search-box-glow"></div><div class="search-box-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+            <input type="text" id="nomUpTitulo" maxlength="200" placeholder="Título (ej. Ley Federal del Trabajo 2026)">
+          </div></div>
+          <textarea id="nomUpDesc" class="nom-textarea" maxlength="1000" rows="2" placeholder="¿Para qué sirve? (opcional) Ej. Artículos 76 a 81: vacaciones y prima vacacional."></textarea>
+          <div class="nom-up-actions">
+            <button type="button" class="btn small" id="nomUpCancel">Cancelar</button>
+            <button type="submit" class="btn small solid" id="nomUpBtn"><span>Subir documento</span></button>
+          </div>
+        </div>
+      </form>
+      <ul class="nom-docs" id="nomDocs" aria-live="polite"></ul>
+    </section>
+  </main>
+</div>
+
+<!-- ================= Editar documento ================= -->
+<div class="admin-modal-overlay" id="nomEditModal">
+  <div class="admin-modal-card admin-modal-card--sm" role="dialog" aria-modal="true" aria-labelledby="nomEditTitle">
+    <div class="admin-modal-head">
+      <h3 id="nomEditTitle">Editar documento</h3>
+      <button type="button" class="admin-modal-close" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body nom-edit">
+      <label class="vac-label" for="nomEditTitulo">Título</label>
+      <div class="search-box"><div class="search-box-glow"></div><div class="search-box-inner">
+        <input type="text" id="nomEditTitulo" maxlength="200">
+      </div></div>
+      <label class="vac-label" for="nomEditDesc">Descripción</label>
+      <textarea id="nomEditDesc" class="nom-textarea" maxlength="1000" rows="3"></textarea>
+      <div class="admin-confirm-actions">
+        <button type="button" class="btn small" data-close>Cancelar</button>
+        <button type="button" class="btn small solid" id="nomEditOk">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Eliminar documento ================= -->
+<div class="admin-modal-overlay" id="nomDelModal">
+  <div class="admin-modal-card admin-modal-card--sm" role="dialog" aria-modal="true">
+    <div class="admin-modal-head">
+      <h3>Eliminar documento</h3>
+      <button type="button" class="admin-modal-close" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="admin-confirm-text">¿Eliminar <strong id="nomDelName"></strong>? El archivo se borra y no se puede deshacer.</p>
+      <div class="admin-confirm-actions">
+        <button type="button" class="btn small" data-close>Cancelar</button>
+        <button type="button" class="btn small danger" id="nomDelOk">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="vac-toast" id="vacToast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+<script src="/static/js/admin/sidebar.js"></script>
+<script src="/static/js/admin/userbar.js"></script>
+<script src="/static/js/admin/nomina.js"></script>
+</body>
+</html>

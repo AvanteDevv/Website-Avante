@@ -62,7 +62,7 @@ var staffRolePrefixes = map[string][]string{
 	"laboratorio":  {"/laboratorio", "/api/laboratorio"},
 	// Auxiliar administrativo: usa las mismas páginas de Facturación que el
 	// admin (las dos cuentas comparten ese prefijo; decide la pestaña).
-	"auxadmin": {"/admin/facturacion", "/api/admin/facturacion"},
+	"auxadmin": {"/admin/facturacion", "/api/admin/facturacion", "/admin/nomina", "/api/admin/nomina"},
 }
 
 // StaffCookieName es la cookie de sesión de ese rol (formato anterior, una
