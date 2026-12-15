@@ -371,6 +371,17 @@
   /* =======================================================
      INVENTARIO
      ======================================================= */
+  // n = piezas, m = modelos (artículos distintos), extra = color hex
+  function existRow(x) {
+    return { label: x.label, n: x.n, sub: plural(x.m, 'modelo', 'modelos'), color: x.extra || undefined };
+  }
+  function exist(title, sub, list, colors) {
+    return card(title, sub, hbars((list || []).map(function (x) {
+      var r = existRow(x);
+      if (!colors) delete r.color;
+      return r;
+    }), { empty: 'No hay piezas en existencia.' }));
+  }
   function paneInventario(d) {
     var v = d.inventario, u = UNIDAD[d.modo];
     var util = v.valor_venta - v.valor_costo;
@@ -394,10 +405,18 @@
       card('Movimientos por tipo', 'Del kárdex en el periodo.',
         hbars((v.movs || []).map(function (x) { return { label: x.label, n: x.n, sub: plural(x.m, 'pieza', 'piezas'), color: movColor[x.k] }; }),
           { empty: 'Sin movimientos en este periodo.' })) +
-      card('Existencia por departamento', 'Valor al costo de lo que hay hoy.',
-        hbars((v.departamentos || []).map(function (x) { return { label: x.label, n: x.m, sub: plural(x.n, 'pieza', 'piezas') }; }),
-          { money: true, empty: 'No hay piezas en existencia.' })) +
+      exist('Existencia por categoría', 'Piezas que hay hoy de cada categoría.', v.por_categoria) +
     '</div>';
+    // Lo que hay HOY (antes "por departamento", que ya no existe):
+    // cuántas piezas hay de cada material, tipo de armazón, lente, color y marca.
+    html += '<div class="db-grid-2">' +
+      exist('Existencia por tipo de material', 'Un armazón con dos materiales cuenta en los dos.', v.por_material) +
+      exist('Existencia por tipo de armazón', 'Redondo, aviador, cuadrado…', v.por_tipo) +
+      exist('Existencia por tipo de lente', 'Oftálmico o de sol.', v.por_lente) +
+      exist('Existencia por color', 'Color principal del armazón.', v.por_color, true) +
+    '</div>';
+    html += card('Existencia por marca', 'Las 12 marcas con más piezas.',
+      hbars((v.por_marca || []).map(existRow), { empty: 'No hay piezas en existencia.' }), 'is-wide');
     html += '<div class="db-grid-2">' +
       card('Lo que más salió', 'Piezas vendidas o dadas de salida en el periodo.',
         table([{ t: 'Artículo' }, { t: 'Salieron', num: true }, { t: 'Quedan', num: true }], (v.top_salidas || []).map(function (x) {
