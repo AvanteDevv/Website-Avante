@@ -180,3 +180,34 @@ body.dark .fac-num-tag{ background:rgba(255,170,40,.14); color:#ffc46b; }
   padding:10px 12px; border-radius:12px; background:#fff6e5; border:1px solid #f3d29a; line-height:1.5;
 }
 body.dark .fac-mail-note.is-error{ background:rgba(255,170,40,.1); border-color:rgba(255,170,40,.3); }
+
+/* ---------- Venta del ticket (solo panel) ---------- */
+.fac-venta{ display:flex; flex-direction:column; gap:10px; }
+.fac-venta-avisos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.fac-venta-avisos li{ font-size:12.5px; font-weight:600; padding:8px 12px; border-radius:10px; line-height:1.4; }
+.fac-venta-avisos li.is-warn{ background:#fff3dc; color:#8a5a00; }
+.fac-venta-avisos li.is-bad{ background:#fdecea; color:#b3261e; }
+body.dark .fac-venta-avisos li.is-warn{ background:rgba(240,165,0,.14); color:#ffc95c; }
+body.dark .fac-venta-avisos li.is-bad{ background:rgba(231,76,60,.15); color:#ff8b7d; }
+.fac-venta-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.fac-venta-head b{ display:block; font-size:14px; color:var(--ink); }
+.fac-venta-head small{ display:block; font-size:12px; color:var(--grey); margin-top:2px; }
+.fac-venta-canc{ font-style:normal; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:#b3261e; background:#fdecea; padding:2px 8px; border-radius:100px; margin-left:4px; }
+body.dark .fac-venta-canc{ color:#ff8b7d; background:rgba(231,76,60,.15); }
+.fac-venta-prods{ border:1.5px solid var(--line); border-radius:12px; overflow:auto; }
+.fac-venta-prods table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+.fac-venta-prods th{ text-align:left; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--grey); padding:8px 10px; border-bottom:1px solid var(--line); }
+.fac-venta-prods td{ padding:8px 10px; border-bottom:1px solid var(--line); color:var(--ink); vertical-align:top; }
+.fac-venta-prods tr:last-child td{ border-bottom:0; }
+.fac-venta-prods td small{ display:block; font-size:11px; color:var(--grey); margin-top:2px; }
+.fac-venta-prods .num{ text-align:right; white-space:nowrap; }
+.fac-venta-pagos{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px; }
+.fac-venta-pagos > span:first-child{ font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--grey); margin-right:4px; }
+.fac-venta-pago{ padding:4px 10px; border-radius:100px; background:var(--blue-50); color:var(--ink); }
+body.dark .fac-venta-pago{ background:rgba(137,146,255,.12); }
+.fac-venta-ligar{ display:flex; flex-direction:column; gap:6px; padding-top:4px; }
+.fac-venta-ligar label{ font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--grey); }
+.fac-venta-ligar-row{ display:flex; gap:8px; }
+.fac-venta-ligar-row .search-box{ flex:1; min-width:0; }
+.fac-venta-ligar small{ font-size:11.5px; color:var(--grey); }
+@media (max-width:620px){ .fac-venta-prods th:nth-child(3), .fac-venta-prods td:nth-child(3){ display:none; } }

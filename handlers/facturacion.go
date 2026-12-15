@@ -108,6 +108,38 @@ func facPermitido(ip string) bool {
 	return true
 }
 
+// facTicketPermitido: hasta 15 números de ticket por hora desde la misma
+// IP (buenos o malos), para que no se puedan adivinar folios.
+var facTicketLimit = struct {
+	sync.Mutex
+	hits map[string][]time.Time
+}{hits: map[string][]time.Time{}}
+
+func facTicketPermitido(ip string) bool {
+	facTicketLimit.Lock()
+	defer facTicketLimit.Unlock()
+	now := time.Now()
+	keep := facTicketLimit.hits[ip][:0]
+	for _, t := range facTicketLimit.hits[ip] {
+		if now.Sub(t) < time.Hour {
+			keep = append(keep, t)
+		}
+	}
+	if len(keep) >= 15 {
+		facTicketLimit.hits[ip] = keep
+		return false
+	}
+	facTicketLimit.hits[ip] = append(keep, now)
+	if len(facTicketLimit.hits) > 5000 {
+		for k, v := range facTicketLimit.hits {
+			if len(v) == 0 || now.Sub(v[len(v)-1]) > time.Hour {
+				delete(facTicketLimit.hits, k)
+			}
+		}
+	}
+	return true
+}
+
 // FacturacionPage — GET /facturacion
 func FacturacionPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "facturacion.html", WithUser(c, gin.H{
@@ -153,6 +185,20 @@ func SolicitarFactura(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Sube la foto o el PDF de tu ticket, o escribe el número de ticket."})
 			return
 		}
+		// El número debe ser de una venta real (que no esté cancelada ni
+		// pedida ya). Al cliente solo se le dice si existe; los datos de la
+		// venta los ve el equipo en el panel. Intentos limitados por IP para
+		// que no se puedan probar números al azar.
+		if !facTicketPermitido(c.ClientIP()) {
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "Hiciste muchos intentos con números de ticket. Intenta más tarde o sube la foto de tu ticket.", "field": "ticket_folio"})
+			return
+		}
+		folio, msg := models.ValidarTicketFactura(in.TicketFolio)
+		if msg != "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg, "field": "ticket_folio"})
+			return
+		}
+		in.TicketFolio = strconv.FormatInt(folio, 10)
 		if !facPermitido(c.ClientIP()) {
 			c.JSON(http.StatusTooManyRequests, gin.H{"error": "Ya recibimos varias solicitudes desde aquí. Intenta más tarde."})
 			return
@@ -530,4 +576,64 @@ func AdminFacturaTicket(c *gin.Context) {
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Status(http.StatusOK)
 	io.Copy(c.Writer, rc)
+}
+
+// AdminFacturaVenta — GET /api/admin/facturacion/:id/venta
+// La venta del punto de venta del número de ticket (o la ligada a mano):
+// cliente, productos, importes con IVA, cómo pagó, avisos y la liga a su
+// ticket digital. Solo panel (admin / auxiliar administrativo).
+func AdminFacturaVenta(c *gin.Context) {
+	id, ok := facturaID(c)
+	if !ok {
+		return
+	}
+	f, err := models.GetSolicitudFactura(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "La solicitud ya no existe."})
+		return
+	}
+	v, err := models.GetFacturaVenta(f)
+	if err != nil {
+		log.Printf("facturación: venta de la solicitud %d: %v", id, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo cargar la venta."})
+		return
+	}
+	if v.Existe {
+		v.TicketURL = TicketPublicPath(v.Folio)
+	}
+	c.JSON(http.StatusOK, gin.H{"venta": v})
+}
+
+// AdminFacturaLigarVenta — PUT /api/admin/facturacion/:id/venta {folio}
+// El auxiliar liga la solicitud a una venta (folio 0 = quitar y volver al
+// número que escribió el cliente).
+func AdminFacturaLigarVenta(c *gin.Context) {
+	id, ok := facturaID(c)
+	if !ok {
+		return
+	}
+	var body struct {
+		Folio int64 `json:"folio"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.Folio < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Escribe el número de la venta."})
+		return
+	}
+	if body.Folio > 0 {
+		if _, err := models.GetPosSale(body.Folio); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "No existe una venta con el número " + strconv.FormatInt(body.Folio, 10) + "."})
+			return
+		}
+	}
+	if err := models.SetFacturaVenta(id, body.Folio); err != nil {
+		if errors.Is(err, models.ErrFacturaNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "La solicitud ya no existe."})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo ligar la venta."})
+		return
+	}
+	f, _ := models.GetSolicitudFactura(id)
+	facEvents.broadcast(300 * time.Millisecond)
+	c.JSON(http.StatusOK, gin.H{"ok": true, "item": f})
 }

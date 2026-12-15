@@ -341,10 +341,98 @@
     $('facMSend').href = 'mailto:' + f.correo + '?subject=' + encodeURIComponent('Tu factura — Avante Optics (folio #' + f.id + ')') +
       '&body=' + encodeURIComponent('Hola, ' + f.nombre + ':\n\nTe compartimos tu factura (PDF y XML) adjunta.\n\nGracias por tu compra.\nAvante Optics');
     foot(f);
+    loadVenta(f);
     openModal($('facModal'));
     requestAnimationFrame(function () { segSet(f.estado, true); });
   }
-  $('facMData').addEventListener('click', function (e) {
+
+  /* ---------------- venta del ticket ----------------
+     Con el número que escribió el cliente (o el que liga el auxiliar) se
+     trae la venta del punto de venta: cliente, productos, importes con IVA,
+     cómo pagó, avisos y su ticket digital. El cliente no ve nada de esto. */
+  function money(n) { return '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function ligarForm(f, v) {
+    var tiene = v && v.folio;
+    return '<form class="fac-venta-ligar" data-ligar>' +
+      '<label for="facVentaFolio">' + (tiene ? 'Ligar otra venta' : 'Ligar a una venta') + '</label>' +
+      '<div class="fac-venta-ligar-row"><div class="search-box"><div class="search-box-glow"></div><div class="search-box-inner">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>' +
+        '<input id="facVentaFolio" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="No. de ticket (folio de la venta)"></div></div>' +
+      '<button type="submit" class="btn small">Ligar</button>' +
+      (v && v.manual ? '<button type="button" class="btn small" data-desligar>Quitar</button>' : '') + '</div>' +
+      (v && v.manual && f.ticket_folio ? '<small>La ligaste a mano; el cliente escribió <b>' + esc(f.ticket_folio) + '</b>.</small>' : '') +
+    '</form>';
+  }
+  function ventaHTML(f, v) {
+    var av = (v.avisos || []).map(function (a) {
+      var bad = /no existe|cancelada|ya se pidió/i.test(a);
+      return '<li class="' + (bad ? 'is-bad' : 'is-warn') + '">' + esc(a) + '</li>';
+    }).join('');
+    if (!v.folio) {
+      return '<p class="post-cv-missing">' + (f.tiene_ticket ? 'Subió la foto del ticket. Escribe aquí el número de la venta para ver sus datos.' : 'No se escribió número de ticket.') + '</p>' + ligarForm(f, v);
+    }
+    if (!v.existe) return (av ? '<ul class="fac-venta-avisos">' + av + '</ul>' : '') + ligarForm(f, v);
+    var prods = (v.productos || []).map(function (p) {
+      return '<tr><td><b>' + esc(p.descripcion) + '</b><small>' + esc(p.clave) + (p.descuento ? ' · −' + p.descuento + '%' : '') + '</small></td>' +
+        '<td class="num">' + p.cantidad + '</td><td class="num">' + money(p.precio) + '</td><td class="num">' + money(p.importe) + '</td></tr>';
+    }).join('');
+    var pagos = (v.pagos || []).map(function (p) { return '<span class="fac-venta-pago">' + esc(p.forma) + ' <b>' + money(p.monto) + '</b></span>'; }).join('');
+    return (av ? '<ul class="fac-venta-avisos">' + av + '</ul>' : '') +
+      '<div class="fac-venta-head"><div><b>Venta #' + v.folio + (v.cancelada ? ' <em class="fac-venta-canc">Cancelada</em>' : '') + '</b>' +
+        '<small>' + fecha(v.fecha) + (v.cajero ? ' · cobró ' + esc(v.cajero) : '') + (v.manual ? ' · ligada a mano' : '') + '</small></div>' +
+        '<a class="btn small" href="' + esc(v.ticket_url) + '" target="_blank" rel="noopener">Ver ticket digital</a></div>' +
+      '<dl class="fac-data">' +
+        (v.cliente ? dato('Cliente de la venta', v.cliente, null, 'is-wide') : '') +
+        (v.celular ? dato('Celular', v.celular) : '') +
+        (v.correo ? dato('Correo', v.correo) : '') +
+        (v.empresa ? dato('Empresa (convenio)', v.empresa, null, 'is-wide') : '') +
+      '</dl>' +
+      '<div class="fac-venta-prods"><table><thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Importe</th></tr></thead><tbody>' +
+        (prods || '<tr><td colspan="4">Sin productos.</td></tr>') + '</tbody></table></div>' +
+      '<dl class="fac-data">' +
+        dato('Subtotal', money(v.subtotal), v.subtotal.toFixed(2)) +
+        dato('Descuento', money(v.descuento), v.descuento.toFixed(2)) +
+        dato('Base (sin IVA)', money(v.base), v.base.toFixed(2)) +
+        dato('IVA 16%', money(v.iva), v.iva.toFixed(2)) +
+        dato('Total', money(v.total), v.total.toFixed(2), 'is-wide') +
+      '</dl>' +
+      (pagos ? '<div class="fac-venta-pagos"><span>Cómo pagó</span>' + pagos + '</div>' : '') +
+      ligarForm(f, v);
+  }
+  var ventaReq = 0;
+  function loadVenta(f) {
+    var box = $('facMVenta'), my = ++ventaReq;
+    box.innerHTML = '<p class="post-cv-missing">Buscando la venta…</p>';
+    api('/api/admin/facturacion/' + f.id + '/venta').then(function (d) {
+      if (my !== ventaReq || cur !== f) return;
+      box.innerHTML = ventaHTML(f, d.venta || {});
+    }).catch(function (er) {
+      if (my !== ventaReq) return;
+      box.innerHTML = '<p class="post-cv-missing">' + esc(er.message) + '</p>' + ligarForm(f, null);
+    });
+  }
+  function ligar(folio) {
+    if (!cur) return;
+    var f = cur;
+    api('/api/admin/facturacion/' + f.id + '/venta', 'PUT', { folio: folio }).then(function (d) {
+      if (d.item) f.venta_folio = d.item.venta_folio;
+      toast(folio ? 'Solicitud ligada a la venta #' + folio + '.' : 'Se quitó la venta ligada.');
+      loadVenta(f);
+    }).catch(function (er) { toast(er.message); var i = $('facVentaFolio'); if (i) i.focus(); });
+  }
+  $('facMVenta').addEventListener('submit', function (e) {
+    if (!e.target.closest('[data-ligar]')) return;
+    e.preventDefault();
+    var n = parseInt(($('facVentaFolio').value || '').replace(/\D/g, ''), 10);
+    if (!n) { toast('Escribe el número de la venta.'); $('facVentaFolio').focus(); return; }
+    ligar(n);
+  });
+  $('facMVenta').addEventListener('click', function (e) {
+    if (e.target.closest('[data-desligar]')) { ligar(0); return; }
+    copiar(e);
+  });
+  $('facMData').addEventListener('click', copiar);
+  function copiar(e) {
     var b = e.target.closest('.fac-copy');
     if (!b) return;
     var txt = b.getAttribute('data-copy');
@@ -355,7 +443,7 @@
       try { document.execCommand('copy'); ok(); } catch (x) { toast('No se pudo copiar.'); }
       ta.remove();
     }
-  });
+  }
   $('facMDel').addEventListener('click', function () { if (cur) openDel(cur); });
 
   /* ---------------- eliminar ---------------- */

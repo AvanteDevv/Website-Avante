@@ -1085,6 +1085,8 @@ func main() {
 		apiAdmin.PUT("/facturacion/correos", facStaff, handlers.AdminSetFacturaCorreos)
 		apiAdmin.POST("/facturacion/correos/prueba", facStaff, handlers.AdminPruebaFacturaCorreos)
 		apiAdmin.PATCH("/facturacion/:id/estado", facStaff, handlers.AdminFacturaEstado)
+		apiAdmin.GET("/facturacion/:id/venta", facStaff, handlers.AdminFacturaVenta)
+		apiAdmin.PUT("/facturacion/:id/venta", facStaff, handlers.AdminFacturaLigarVenta)
 		apiAdmin.DELETE("/facturacion/:id", facStaff, handlers.AdminDeleteFactura)
 
 		// Comunicación interna (avisos + grupos de chat)

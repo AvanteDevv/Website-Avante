@@ -38,5 +38,9 @@ func EnsureFacturacionTable() {
 	if err := addColumnIfMissing("solicitudes_factura", "ticket_folio", "VARCHAR(40) NOT NULL DEFAULT '' AFTER ticket_size"); err != nil {
 		log.Printf("facturación: columna ticket_folio: %v", err)
 	}
+	// Venta ligada a mano por el auxiliar (cuando subió foto o escribió mal el número).
+	if err := addColumnIfMissing("solicitudes_factura", "venta_folio", "BIGINT NULL AFTER ticket_folio"); err != nil {
+		log.Printf("facturación: columna venta_folio: %v", err)
+	}
 	log.Println("facturación: tabla lista")
 }

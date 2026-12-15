@@ -170,3 +170,7 @@
   .fac-modo button.is-pop{ animation:none; }
 }
 .fac-drop[hidden], .fac-folio[hidden]{ display:none !important; }
+
+/* Número de ticket que no existe / cancelado / ya pedido */
+.fac-help.is-bad-msg{ color:#c62828; font-weight:600; }
+body.dark .fac-help.is-bad-msg{ color:#ff8b7d; }

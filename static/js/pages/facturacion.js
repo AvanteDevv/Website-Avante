@@ -173,8 +173,18 @@
     setModo(b.getAttribute('data-modo'), true);
   });
   folio.disabled = true;
+  // El aviso del número (no existe, cancelado, ya pedido) también va debajo del campo.
+  var folioHelp = folioBox.querySelector('.fac-help'), FOLIO_HELP = folioHelp ? folioHelp.textContent : '';
+  function folioMsg(msg) {
+    if (!folioHelp) return;
+    folioHelp.textContent = msg || FOLIO_HELP;
+    folioHelp.classList.toggle('is-bad-msg', !!msg);
+    if (msg) pop(folioHelp);
+  }
+  folio.addEventListener('input', function () { if (folioHelp && folioHelp.classList.contains('is-bad-msg')) folioMsg(''); });
   folio.addEventListener('input', function () {
-    var v = folio.value.toUpperCase().replace(/[^A-Z0-9\-\/ ]/g, '').slice(0, 40);
+    // Solo números: así viene en el ticket ("No. TICKET: 14857").
+    var v = folio.value.replace(/\D/g, '').slice(0, 12);
     if (v !== folio.value) folio.value = v;
   });
   requestAnimationFrame(function () { moveModo(true); });
@@ -183,7 +193,7 @@
 
   function validar() {
     if (modo === 'numero') {
-      if (folio.value.trim().length < 2) return setError('Escribe el número de tu ticket (o sube la foto).', folio), false;
+      if (!/^\d+$/.test(folio.value.trim())) return setError('Escribe el número de tu ticket (o sube la foto).', folio), false;
     } else {
       var f = fileIn.files && fileIn.files[0];
       if (!f) return setError('Sube la foto o el PDF de tu ticket. Si no la tienes, elige “Número de ticket”.', drop), false;
@@ -237,7 +247,9 @@
         if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
         return;
       }
-      setError(j.error || 'No se pudo enviar tu solicitud. Intenta de nuevo.');
+      // Si el número de ticket no existe (o está cancelado / ya pedido), se marca ese campo.
+      setError(j.error || 'No se pudo enviar tu solicitud. Intenta de nuevo.', j.field === 'ticket_folio' ? folio : null);
+      if (j.field === 'ticket_folio') folioMsg(j.error);
     };
     xhr.onerror = function () { fin(); setError('Sin conexión. Revisa tu internet e intenta de nuevo.'); };
     xhr.send(fd);
