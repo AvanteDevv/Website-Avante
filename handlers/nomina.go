@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -319,4 +320,193 @@ func AdminNominaDocFile(c *gin.Context) {
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Status(http.StatusOK)
 	io.Copy(c.Writer, rc)
+}
+
+// AdminNominaIngreso — PUT /api/admin/nomina/ingreso/:role/:id {ingreso: "YYYY-MM-DD" | ""}
+func AdminNominaIngreso(c *gin.Context) {
+	role := c.Param("role")
+	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	if !models.NominaRolValido(role) || id <= 0 || !models.StaffExiste(role, id) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ese trabajador ya no existe."})
+		return
+	}
+	var body struct {
+		Ingreso string `json:"ingreso"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Revisa la fecha de ingreso."})
+		return
+	}
+	body.Ingreso = strings.TrimSpace(body.Ingreso)
+	if body.Ingreso != "" {
+		t, err := time.Parse("2006-01-02", body.Ingreso)
+		if err != nil || t.Year() < 1950 || t.After(time.Now().AddDate(1, 0, 0)) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Revisa la fecha de ingreso."})
+			return
+		}
+	}
+	if err := models.SetNominaIngreso(role, id, body.Ingreso, staffNameOf(c)); err != nil {
+		log.Printf("nómina: guardar ingreso %s %d: %v", role, id, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo guardar la fecha de ingreso."})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "ingreso": body.Ingreso, "updated_by": staffNameOf(c)})
+}
+
+func anioParam(s string) int {
+	y, _ := strconv.Atoi(s)
+	if y < 2000 || y > 2100 {
+		y, _ = strconv.Atoi(models.PosToday()[:4])
+	}
+	return y
+}
+
+// AdminNominaAguinaldo — GET /api/admin/nomina/aguinaldo?anio=2026
+func AdminNominaAguinaldo(c *gin.Context) {
+	r, err := models.ListAguinaldo(anioParam(c.Query("anio")))
+	if err != nil {
+		log.Printf("nómina: aguinaldo: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo calcular el aguinaldo."})
+		return
+	}
+	c.JSON(http.StatusOK, r)
+}
+
+// AdminNominaAguinaldoDias — PUT /api/admin/nomina/aguinaldo/:anio/:role/:id {dias: n | null}
+func AdminNominaAguinaldoDias(c *gin.Context) {
+	anio := anioParam(c.Param("anio"))
+	role := c.Param("role")
+	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	if !models.NominaRolValido(role) || id <= 0 || !models.StaffExiste(role, id) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ese trabajador ya no existe."})
+		return
+	}
+	var body struct {
+		Dias *int `json:"dias"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || (body.Dias != nil && (*body.Dias < 0 || *body.Dias > 366)) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Los días trabajados van de 0 a 365."})
+		return
+	}
+	if err := models.SetAguinaldoDias(anio, role, id, body.Dias, staffNameOf(c)); err != nil {
+		log.Printf("nómina: días de aguinaldo %s %d: %v", role, id, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron guardar los días."})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+/* ---------------- Dashboard · Administración ---------------- */
+
+type dashGrupo struct {
+	Label     string  `json:"label"`
+	N         int     `json:"n"`
+	Bruto     float64 `json:"bruto"`
+	Neto      float64 `json:"neto"`
+	Aguinaldo float64 `json:"aguinaldo"`
+}
+
+// AdminDashboardAdministracion — GET /api/admin/dashboard/administracion?anio=
+// Nómina (hoy) y aguinaldo del año, para la pestaña Administración del
+// Dashboard (admin) y el Dashboard del auxiliar administrativo.
+func AdminDashboardAdministracion(c *gin.Context) {
+	anio := anioParam(c.Query("anio"))
+	staff, err := models.ListNomina()
+	if err != nil {
+		log.Printf("dashboard administración: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo cargar."})
+		return
+	}
+	ag, err := models.ListAguinaldo(anio)
+	if err != nil {
+		log.Printf("dashboard administración: aguinaldo: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo cargar."})
+		return
+	}
+	var bruto, neto, reten float64
+	conSueldo, sinSueldo, sinIngreso := 0, 0, 0
+	porSuc, porRol := map[string]*dashGrupo{}, map[string]*dashGrupo{}
+	sucOrden, rolOrden := []string{}, []string{}
+	grupo := func(m map[string]*dashGrupo, orden *[]string, k, label string) *dashGrupo {
+		if m[k] == nil {
+			m[k] = &dashGrupo{Label: label}
+			*orden = append(*orden, k)
+		}
+		return m[k]
+	}
+	for _, s := range staff {
+		gs := grupo(porSuc, &sucOrden, s.Sucursal, s.SucursalLabel)
+		gr := grupo(porRol, &rolOrden, s.Role, s.RoleLabel)
+		gs.N++
+		gr.N++
+		if s.Bruto != nil {
+			conSueldo++
+			bruto += *s.Bruto
+			gs.Bruto += *s.Bruto
+			gr.Bruto += *s.Bruto
+		} else {
+			sinSueldo++
+		}
+		if s.Neto != nil {
+			neto += *s.Neto
+			gs.Neto += *s.Neto
+			gr.Neto += *s.Neto
+		}
+		// Retenciones: solo de quien tiene bruto y neto capturados.
+		if s.Bruto != nil && s.Neto != nil {
+			reten += *s.Bruto - *s.Neto
+		}
+		if s.Ingreso == "" {
+			sinIngreso++
+		}
+	}
+	proporcional := 0
+	type agTop struct {
+		Name      string  `json:"name"`
+		Sucursal  string  `json:"sucursal"`
+		Dias      int     `json:"dias"`
+		Aguinaldo float64 `json:"aguinaldo"`
+	}
+	top := []agTop{}
+	for _, a := range ag.Items {
+		if a.Aguinaldo == nil {
+			continue
+		}
+		grupo(porSuc, &sucOrden, a.Sucursal, a.SucursalLabel).Aguinaldo += *a.Aguinaldo
+		grupo(porRol, &rolOrden, a.Role, a.RoleLabel).Aguinaldo += *a.Aguinaldo
+		if a.Dias < 365 {
+			proporcional++
+		}
+		top = append(top, agTop{a.Name, a.SucursalLabel, a.Dias, *a.Aguinaldo})
+	}
+	sort.Slice(top, func(i, j int) bool { return top[i].Aguinaldo > top[j].Aguinaldo })
+	lista := func(m map[string]*dashGrupo, orden []string) []dashGrupo {
+		out := make([]dashGrupo, 0, len(orden))
+		for _, k := range orden {
+			out = append(out, *m[k])
+		}
+		sort.SliceStable(out, func(i, j int) bool { return out[i].Bruto > out[j].Bruto })
+		return out
+	}
+	prom := 0.0
+	if ag.ConMonto > 0 {
+		prom = math.Round(ag.Total/float64(ag.ConMonto)*100) / 100
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"anio":            anio,
+		"trabajadores":    len(staff),
+		"con_sueldo":      conSueldo,
+		"sin_sueldo":      sinSueldo,
+		"sin_ingreso":     sinIngreso,
+		"bruto":           math.Round(bruto*100) / 100,
+		"neto":            math.Round(neto*100) / 100,
+		"retenciones":     math.Round(reten*100) / 100,
+		"aguinaldo":       ag.Total,
+		"aguinaldo_prom":  prom,
+		"aguinaldo_n":     ag.ConMonto,
+		"proporcional":    proporcional,
+		"por_sucursal":    lista(porSuc, sucOrden),
+		"por_puesto":      lista(porRol, rolOrden),
+		"aguinaldo_lista": top,
+	})
 }

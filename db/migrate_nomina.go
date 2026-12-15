@@ -32,11 +32,27 @@ func EnsureNominaTables() {
 			created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
 		) ENGINE=InnoDB`,
 	}
+	stmts = append(stmts,
+		// Días trabajados del aguinaldo escritos a mano (faltas, incapacidades…);
+		// si no hay, se calculan con la fecha de ingreso.
+		`CREATE TABLE IF NOT EXISTS nomina_aguinaldo (
+			anio        INT          NOT NULL,
+			role        VARCHAR(20)  NOT NULL,
+			staff_id    BIGINT       NOT NULL,
+			dias        INT          NULL,
+			updated_by  VARCHAR(120) NOT NULL DEFAULT '',
+			updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (anio, role, staff_id)
+		) ENGINE=InnoDB`)
 	for _, s := range stmts {
 		if _, err := DB.Exec(s); err != nil {
 			log.Printf("nómina: no se pudo crear la tabla: %v", err)
 			return
 		}
+	}
+	// Fecha de ingreso (para el aguinaldo y la antigüedad).
+	if err := addColumnIfMissing("nomina_sueldos", "ingreso", "DATE NULL AFTER neto"); err != nil {
+		log.Printf("nómina: columna ingreso: %v", err)
 	}
 	log.Println("nómina: tablas listas")
 }

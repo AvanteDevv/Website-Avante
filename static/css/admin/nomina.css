@@ -35,7 +35,7 @@ body.dark .nom-role{ color:#aab2ff; background:rgba(137,146,255,.12); }
 .nom-money.is-ok{ border-color:#1f9d55; background:#e8f7ee; }
 body.dark .nom-money.is-ok{ background:rgba(31,157,85,.14); }
 .nom-dif{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink); }
-.nom-dif small{ display:block; font-size:10.5px; font-weight:500; color:var(--grey); margin-top:3px; }
+.nom-dif small{ display:block; font-size:10.5px; font-weight:500; color:var(--grey); margin-top:3px; white-space:normal; max-width:120px; margin-left:auto; line-height:1.35; }
 .nom-dim{ color:var(--grey); font-weight:500; }
 .nom-note{ font-size:12px; color:var(--grey); margin:0; padding:12px 24px 20px; line-height:1.5; }
 
@@ -105,26 +105,101 @@ body.dark .nom-doc-ico.is-xls{ background:rgba(31,157,85,.16); color:#6fdc9c; }
 @keyframes nomPop{ from{ transform:scale(.97); opacity:.4; } to{ transform:none; opacity:1; } }
 @media (prefers-reduced-motion:reduce){ .is-pop{ animation:none; } }
 
+/* ---------- pestañas: Sueldos · Aguinaldo · Conocimiento ---------- */
+.nom-tabs{
+  position:relative; display:inline-flex; gap:4px; padding:5px; margin:0 0 18px; border-radius:100px;
+  background:var(--white); border:1.5px solid var(--line); max-width:100%; overflow-x:auto; scrollbar-width:none;
+}
+.nom-tabs::-webkit-scrollbar{ display:none; }
+.nom-tabs-glow{
+  position:absolute; top:5px; left:0; height:calc(100% - 10px); border-radius:100px; background:var(--blue-600);
+  box-shadow:0 8px 18px -8px rgba(4,28,255,.55); transition:transform .4s cubic-bezier(.22,1.2,.36,1), width .4s cubic-bezier(.22,1.2,.36,1);
+}
+.nom-tabs button{
+  position:relative; z-index:1; display:inline-flex; align-items:center; gap:7px; padding:9px 18px; border:0; background:transparent;
+  border-radius:100px; font-family:var(--sans); font-size:13px; font-weight:700; color:var(--grey); cursor:pointer; white-space:nowrap;
+  transition:color .25s var(--ease);
+}
+.nom-tabs button svg{ width:15px; height:15px; }
+.nom-tabs button:hover{ color:var(--blue-600); }
+.nom-tabs button.is-on{ color:#fff; }
+body.dark .nom-tabs{ background:transparent; }
+.nom-pane[hidden]{ display:none; }
+
+/* ---------- sucursal, ingreso ---------- */
+.nom-suc{ font-size:12.5px; color:var(--grey); white-space:nowrap; }
+.nom-date{
+  font-family:var(--sans); font-size:12.5px; font-weight:600; color:var(--ink); background:var(--white);
+  padding:7px 8px; border:1.5px solid var(--line); border-radius:11px; outline:0; width:128px;
+  transition:border-color .2s var(--ease), box-shadow .2s var(--ease), background .3s var(--ease);
+}
+.nom-date:hover{ border-color:var(--blue-300); }
+.nom-date:focus{ border-color:var(--blue-600); box-shadow:0 0 0 4px var(--blue-100); }
+.nom-date:invalid, .nom-date[value=""]{ color:var(--grey); }
+.nom-date.is-saving{ opacity:.6; }
+.nom-date.is-ok{ border-color:#1f9d55; background:#e8f7ee; }
+body.dark .nom-date{ background:transparent; color-scheme:dark; }
+body.dark .nom-date.is-ok{ background:rgba(31,157,85,.14); }
+.nom-money{ width:122px; padding:8px 10px; }
+.nom-table th, .nom-table td{ padding-left:10px !important; padding-right:10px !important; }
+.nom-table th:first-child, .nom-table td:first-child{ padding-left:22px !important; }
+.nom-table th:last-child, .nom-table td:last-child{ padding-right:22px !important; }
+.nom-who{ min-width:180px; }
+.nom-who small{ max-width:190px; }
+
+/* ---------- aguinaldo ---------- */
+.nom-ag-head{ align-items:flex-start; gap:14px; flex-wrap:wrap; }
+.nom-ag-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.nom-ag-actions .btn{ display:inline-flex; align-items:center; gap:7px; }
+.nom-ag-actions .btn svg{ width:14px; height:14px; }
+.nom-ag-filters{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+.nom-dias{ width:84px; }
+.nom-dias input{ text-align:right; }
+.nom-dias input::placeholder{ color:var(--ink); opacity:.55; font-weight:700; }
+.nom-dias.is-manual{ border-color:#f0a020; background:#fff8ea; }
+body.dark .nom-dias.is-manual{ background:rgba(240,165,0,.1); }
+.nom-dias-note{ display:block; font-size:10.5px; color:#9a6400; margin-top:3px; white-space:nowrap; }
+body.dark .nom-dias-note{ color:#ffc95c; }
+.nom-ag{ font-weight:800; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.nom-ag-table td.nom-num{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+.nom-flag{ display:inline-block; margin-top:4px; font-style:normal; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:100px; background:var(--blue-50); color:var(--grey); }
+.nom-flag.is-warn{ background:#fff3dc; color:#8a5a00; }
+body.dark .nom-flag.is-warn{ background:rgba(240,165,0,.14); color:#ffc95c; }
+.nom-total td{ font-weight:800; color:var(--ink); border-top:2px solid var(--line); padding-top:14px !important; padding-bottom:14px !important; }
+.nom-total td.nom-ag{ font-size:15px; color:var(--blue-700); }
+body.dark .nom-total td.nom-ag{ color:#aab2ff; }
+
 /* ---------- celular ---------- */
 @media (max-width:620px){
+  .nom-tabs{ display:flex; }
+  .nom-tabs button{ flex:1; justify-content:center; padding:9px 10px; }
   .nom-table thead{ display:none; }
-  .nom-table, .nom-table tbody{ display:block; }
-  .nom-table tr[data-k]{
-    display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; padding:14px 12px; border-bottom:1px solid var(--line);
-  }
-  .nom-table tr[data-k] td{ display:block; padding:0 !important; border:0 !important; text-align:left !important; }
+  .nom-table, .nom-table tbody, .nom-table tfoot{ display:block; }
+  .nom-table tr[data-k]{ display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; padding:14px 12px; border-bottom:1px solid var(--line); }
+  .nom-table tr[data-k] td{ display:block !important; padding:0 !important; border:0 !important; text-align:left !important; }
   .nom-table tr[data-k] td:first-child{ grid-column:1 / -1; }
-  .nom-table tr[data-k] td:nth-child(2){ grid-column:1 / -1; }
-  .nom-table tr[data-k] td.nom-num::before{
-    display:block; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--grey); margin-bottom:4px;
-  }
-  .nom-table tr[data-k] td:nth-child(3)::before{ content:'Bruto'; }
-  .nom-table tr[data-k] td:nth-child(4)::before{ content:'Neto'; }
-  .nom-table tr[data-k] td:nth-child(5){ grid-column:1 / -1; }
-  .nom-table tr[data-k] td:nth-child(5)::before{ content:'Diferencia'; }
-  .nom-money{ width:100%; }
-  .nom-table tr.nom-divider{ display:block; }
-  .nom-table tr.nom-divider td{ display:block; }
+  .nom-table tr[data-k] td::before{ display:block; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--grey); margin-bottom:4px; }
+  /* sueldos: trabajador · puesto · sucursal · ingreso · bruto · neto · diferencia */
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(2)::before{ content:'Puesto'; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(3)::before{ content:'Sucursal'; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(4){ grid-column:1 / -1; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(4)::before{ content:'Ingreso'; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(5)::before{ content:'Bruto mensual'; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(6)::before{ content:'Neto'; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(7){ grid-column:1 / -1; }
+  .nom-table:not(.nom-ag-table) tr[data-k] td:nth-child(7)::before{ content:'Diferencia'; }
+  /* aguinaldo: trabajador · sucursal · ingreso · días · mensual · diario · aguinaldo */
+  .nom-ag-table tr[data-k] td:nth-child(2)::before{ content:'Sucursal'; }
+  .nom-ag-table tr[data-k] td:nth-child(3)::before{ content:'Ingreso'; }
+  .nom-ag-table tr[data-k] td:nth-child(4)::before{ content:'Días trabajados'; }
+  .nom-ag-table tr[data-k] td:nth-child(5)::before{ content:'Mensual'; }
+  .nom-ag-table tr[data-k] td:nth-child(6)::before{ content:'Diario'; }
+  .nom-ag-table tr[data-k] td:nth-child(7)::before{ content:'Aguinaldo'; }
+  .nom-ag-table tr.nom-total{ display:flex; justify-content:space-between; padding:14px 12px; }
+  .nom-ag-table tr.nom-total td{ border:0; padding:0 !important; }
+  .nom-ag-table tr.nom-total td:empty, .nom-ag-table tr.nom-total td:nth-child(2){ display:none; }
+  .nom-money, .nom-date, .nom-dias{ width:100%; }
+  .nom-table tr.nom-divider, .nom-table tr.nom-divider td{ display:block; }
   .nom-upload{ margin:4px 16px 14px; }
   .nom-docs{ margin:0 16px 18px !important; }
   .nom-note{ padding:10px 16px 16px; }

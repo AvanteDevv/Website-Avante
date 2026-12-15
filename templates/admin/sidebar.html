@@ -76,9 +76,11 @@
     <a href="/admin/blogs" class="cuenta-nav-link{{if eq .ActivePage "admin-blogs"}} active{{end}}"><i data-feather="edit-3"></i><span>Blog</span><span class="cuenta-nav-tooltip">Blog</span></a>
     <a href="/blog" class="cuenta-nav-link" target="_blank" rel="noopener"><i data-feather="external-link"></i><span>Ver el blog</span><span class="cuenta-nav-tooltip">Ver el blog</span></a>
     {{else if and .StaffRoleKey (eq .StaffRoleKey "auxadmin")}}
-    {{/* Auxiliar administrativo: Facturación y Nómina. */}}
+    {{/* Auxiliar administrativo: Dashboard (nómina y aguinaldo), Facturación, Nómina y Trabajadores. */}}
+    <a href="/admin/dashboard" class="cuenta-nav-link{{if eq .ActivePage "admin-dashboard"}} active{{end}}"><i data-feather="grid"></i><span>Dashboard</span><span class="cuenta-nav-tooltip">Dashboard</span></a>
     <a href="/admin/facturacion" class="cuenta-nav-link{{if eq .ActivePage "admin-facturacion"}} active{{end}}"><i data-feather="file-text"></i><span>Facturación</span><span class="cuenta-nav-tooltip">Facturación</span></a>
     <a href="/admin/nomina" class="cuenta-nav-link{{if eq .ActivePage "admin-nomina"}} active{{end}}"><i data-feather="credit-card"></i><span>Nómina</span><span class="cuenta-nav-tooltip">Nómina</span></a>
+    <a href="/admin/trabajadores" class="cuenta-nav-link{{if eq .ActivePage "admin-trabajadores"}} active{{end}}"><i data-feather="briefcase"></i><span>Trabajadores</span><span class="cuenta-nav-tooltip">Trabajadores</span></a>
     {{else}}
     {{/* Agrupado por área: cada grupo se abre con su flechita (acordeón;
          sidebar.js abre el de la página actual). Encogido se ven los íconos. */}}

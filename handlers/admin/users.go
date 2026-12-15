@@ -30,6 +30,20 @@ type createUserInput struct {
 // requiresFullName indica si el rol corresponde a una persona (y por
 // lo tanto se exige nombre(s) + apellido(s)). Admin se deja libre
 // porque a veces es una cuenta de marca (p. ej. "Avante-Admin").
+// auxNoPuede: el auxiliar administrativo maneja las cuentas del equipo
+// (Trabajadores) pero no las de administrador ni las de clientes.
+func auxNoPuede(c *gin.Context, role string) bool {
+	if c.GetString("staff_role") != handlers.RoleAuxAdmin {
+		return false
+	}
+	switch role {
+	case handlers.RoleReceptionist, handlers.RoleOptometrist, handlers.RoleEmployee, handlers.RoleAuxAdmin:
+		return false
+	}
+	c.JSON(http.StatusForbidden, gin.H{"error": "Solo un administrador puede hacer cambios a esa cuenta."})
+	return true
+}
+
 func requiresFullName(role string) bool {
 	switch role {
 	case "cliente", handlers.RoleReceptionist, handlers.RoleOptometrist, handlers.RoleEmployee, handlers.RoleAuxAdmin:
@@ -54,6 +68,9 @@ func CreateUser(c *gin.Context) {
 		return
 	}
 
+	if auxNoPuede(c, input.Role) {
+		return
+	}
 	if requiresFullName(input.Role) && len(strings.Fields(input.Name)) < 2 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Escribe nombre(s) y apellido(s) completos."})
 		return
@@ -198,6 +215,9 @@ func UpdateUser(c *gin.Context) {
 		return
 	}
 
+	if auxNoPuede(c, input.Role) {
+		return
+	}
 	if input.Password != "" && len(input.Password) < 8 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "La contraseña debe tener al menos 8 caracteres."})
 		return
@@ -315,6 +335,9 @@ func DeleteUser(c *gin.Context) {
 		return
 	}
 
+	if auxNoPuede(c, c.Query("role")) {
+		return
+	}
 	switch c.Query("role") {
 	case handlers.RoleAdmin:
 		if err := models.DeleteAdmin(id); err != nil {

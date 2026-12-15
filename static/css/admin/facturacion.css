@@ -106,7 +106,7 @@ body.dark .fac-table .fac-rfc-tag{ background:rgba(255,255,255,.08); }
 .fac-mail-test:disabled{ opacity:.45; cursor:not-allowed; }
 .fac-mail-test.is-busy svg{ animation:facMailFly .9s var(--ease) infinite; }
 @keyframes facMailFly{ 0%{ transform:none; opacity:1; } 60%{ transform:translate(8px,-8px); opacity:0; } 61%{ transform:translate(-6px,6px); opacity:0; } 100%{ transform:none; opacity:1; } }
-.fac-mail-body{ padding:6px 24px 24px; display:flex; flex-direction:column; gap:14px; }
+.fac-mail-body{ padding:0; display:flex; flex-direction:column; gap:14px; }
 .fac-mail-list{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
 .fac-mail-chip{
   display:inline-flex; align-items:center; gap:10px; max-width:100%;
@@ -152,7 +152,7 @@ body.dark .fac-mail-chip{ background:rgba(255,255,255,.04); }
 @media (max-width:620px){
   .fac-mail-panel .panel-head{ flex-direction:column; }
   .fac-mail-test{ width:100%; justify-content:center; min-height:44px; }
-  .fac-mail-body{ padding:4px 16px 18px; }
+
   .fac-mail-add{ flex-direction:column; }
   .fac-mail-btn{ justify-content:center; min-height:44px; }
   .fac-mail-chip{ width:100%; }
@@ -211,3 +211,14 @@ body.dark .fac-venta-pago{ background:rgba(137,146,255,.12); }
 .fac-venta-ligar-row .search-box{ flex:1; min-width:0; }
 .fac-venta-ligar small{ font-size:11.5px; color:var(--grey); }
 @media (max-width:620px){ .fac-venta-prods th:nth-child(3), .fac-venta-prods td:nth-child(3){ display:none; } }
+
+/* ---------- Correos: ahora en un modal (botón "Correos" en el encabezado) ---------- */
+.fac-mail-card{ max-width:560px; }
+.fac-mail-intro{ font-size:13px; color:var(--grey); line-height:1.5; margin:0 0 14px; }
+.fac-mail-foot{ display:flex; justify-content:flex-end; margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+.fac-mail-open{ display:inline-flex; align-items:center; gap:7px; }
+.fac-mail-open svg{ width:14px; height:14px; }
+.fac-mail-count{ min-width:18px; height:18px; padding:0 5px; border-radius:100px; background:var(--blue-600); color:#fff; font-size:10.5px; font-weight:800; line-height:18px; text-align:center; }
+.fac-mail-count[hidden]{ display:none; }
+.fac-mail-open.is-warn .fac-mail-count{ background:#e2554a; }
+.fac-mail-open.is-warn{ border-color:#e2554a !important; }

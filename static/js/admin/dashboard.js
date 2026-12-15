@@ -12,7 +12,10 @@
   function $(id) { return document.getElementById(id); }
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var TABS = ['recepcion', 'optometria', 'inventario', 'pos'];
+  // Las pestañas salen del HTML: el auxiliar administrativo solo tiene
+  // "Administración" (nómina y aguinaldo).
+  var TABS = Array.prototype.map.call(document.querySelectorAll('#dbTabs button[data-tab]'), function (b) { return b.getAttribute('data-tab'); });
+  var IS_AUX = document.body.getAttribute('data-aux') === '1';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -33,7 +36,7 @@
   function plural(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
 
   /* ---------------- estado ---------------- */
-  var state = { period: 'mes', tab: 'recepcion', data: null, seq: 0, desde: '', hasta: '' };
+  var state = { period: 'mes', tab: TABS[0], data: null, seq: 0, desde: '', hasta: '', adm: null, admAnio: new Date().getFullYear(), admSeq: 0 };
   try {
     var savedP = localStorage.getItem('dbPeriod');
     if (savedP && document.querySelector('#dbPeriod button[data-period="' + savedP + '"]') && savedP !== 'rango') state.period = savedP;
@@ -369,6 +372,72 @@
   }
 
   /* =======================================================
+     ADMINISTRACIÓN: nómina y aguinaldo
+       GET /api/admin/dashboard/administracion?anio=
+     ======================================================= */
+  function loadAdm() {
+    var pane = document.querySelector('.db-pane[data-pane="administracion"]');
+    var seq = ++state.admSeq;
+    if (!pane.innerHTML.trim()) {
+      var k = ''; for (var i = 0; i < 8; i++) k += '<div class="db-kpi db-skel"></div>';
+      pane.innerHTML = '<div class="db-kpis">' + k + '</div><div class="db-card is-wide db-skel db-skel-chart"></div>';
+    } else { $('dbStage').classList.add('is-loading'); }
+    fetch('/api/admin/dashboard/administracion?anio=' + state.admAnio, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.error || 'No se pudo cargar.'); return j; }); })
+      .then(function (d) {
+        if (seq !== state.admSeq) return;
+        state.adm = d;
+        $('dbError').hidden = true;
+        if (state.tab === 'administracion') renderPane('administracion');
+      })
+      .catch(function (err) {
+        if (seq !== state.admSeq) return;
+        $('dbError').textContent = err.message || 'No se pudo cargar.';
+        $('dbError').hidden = false;
+      })
+      .finally(function () { if (seq === state.admSeq) $('dbStage').classList.remove('is-loading'); });
+  }
+  function paneAdministracion(a) {
+    var hoy = new Date().getFullYear(), anios = [hoy, hoy - 1, hoy - 2];
+    var html = '<div class="db-adm-head"><span>Aguinaldo de</span>' + anios.map(function (y) {
+      return '<button type="button" class="db-adm-year' + (y === a.anio ? ' is-on' : '') + '" data-anio="' + y + '">' + y + '</button>';
+    }).join('') + '<a class="db-adm-link" href="/admin/nomina">Ir a Nómina →</a></div>';
+    html += '<div class="db-kpis">' +
+      kpi({ label: 'Nómina bruta mensual', value: a.bruto, fmt: 'money', big: true, sub: plural(a.con_sueldo, 'trabajador con sueldo', 'trabajadores con sueldo') }) +
+      kpi({ label: 'Nómina neta mensual', value: a.neto, fmt: 'money', tone: 'blue', big: true, sub: 'lo que reciben' }) +
+      kpi({ label: 'Retenciones', value: a.retenciones, fmt: 'money', tone: 'grey', sub: 'bruto − neto de quien tiene los dos' }) +
+      kpi({ label: 'Trabajadores', value: a.trabajadores, sub: a.sin_sueldo ? plural(a.sin_sueldo, 'sin sueldo capturado', 'sin sueldo capturado') : 'todos con sueldo' }) +
+      kpi({ label: 'Aguinaldo ' + a.anio, value: a.aguinaldo, fmt: 'money', tone: 'green', big: true, sub: plural(a.aguinaldo_n, 'trabajador', 'trabajadores') }) +
+      kpi({ label: 'Aguinaldo promedio', value: a.aguinaldo_prom, fmt: 'money' }) +
+      kpi({ label: 'Aguinaldo proporcional', value: a.proporcional, tone: a.proporcional ? 'amber' : '', sub: 'trabajaron menos de 365 días' }) +
+      kpi({ label: 'Sin fecha de ingreso', value: a.sin_ingreso, tone: a.sin_ingreso ? 'red' : '', sub: a.sin_ingreso ? 'se les cuenta el año completo' : 'todos tienen fecha' }) +
+    '</div>';
+    var suc = a.por_sucursal || [], pue = a.por_puesto || [];
+    html += '<div class="db-grid-2">' +
+      card('Nómina por sucursal', 'Sueldo bruto mensual de cada sucursal.',
+        hbars(suc.map(function (x) { return { label: x.label, n: x.bruto, sub: plural(x.n, 'trabajador', 'trabajadores') + ' · neto ' + money(x.neto) }; }), { money: true, empty: 'Todavía no hay sueldos capturados.' })) +
+      card('Nómina por puesto', 'Sueldo bruto mensual por puesto.',
+        hbars(pue.map(function (x) { return { label: x.label, n: x.bruto, sub: plural(x.n, 'trabajador', 'trabajadores') + ' · neto ' + money(x.neto) }; }), { money: true, empty: 'Todavía no hay sueldos capturados.' })) +
+      card('Aguinaldo ' + a.anio + ' por sucursal', 'Lo que toca pagar en cada sucursal.',
+        hbars(suc.map(function (x) { return { label: x.label, n: x.aguinaldo }; }), { money: true, empty: 'Sin aguinaldo calculado (falta capturar sueldos).' })) +
+      card('Aguinaldo ' + a.anio + ' por puesto', 'Lo que toca pagar por puesto.',
+        hbars(pue.map(function (x) { return { label: x.label, n: x.aguinaldo }; }), { money: true, empty: 'Sin aguinaldo calculado (falta capturar sueldos).' })) +
+    '</div>';
+    html += card('Aguinaldo ' + a.anio + ' por trabajador', 'Diario (mensual ÷ 30) × 0.0410958904109589 × días trabajados.',
+      table([{ t: 'Trabajador' }, { t: 'Sucursal' }, { t: 'Días', num: true }, { t: 'Aguinaldo', num: true }], (a.aguinaldo_lista || []).map(function (x) {
+        return ['<b>' + esc(x.name) + '</b>', esc(x.sucursal), num(x.dias), money(x.aguinaldo)];
+      }), { empty: 'Sin aguinaldo calculado: captura los sueldos en Nómina.' }), 'is-wide');
+    return html;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.db-adm-year');
+    if (!b) return;
+    var y = +b.getAttribute('data-anio');
+    if (y === state.admAnio) return;
+    state.admAnio = y; loadAdm();
+  });
+
+  /* =======================================================
      INVENTARIO
      ======================================================= */
   // n = piezas, m = modelos (artículos distintos), extra = color hex
@@ -474,7 +543,7 @@
     return html;
   }
 
-  var RENDER = { recepcion: paneRecepcion, optometria: paneOptometria, inventario: paneInventario, pos: panePos };
+  var RENDER = { recepcion: paneRecepcion, optometria: paneOptometria, inventario: paneInventario, pos: panePos, administracion: paneAdministracion };
 
   /* ---------------- animación de entrada ---------------- */
   function countUp(el) {
@@ -501,6 +570,13 @@
 
   function renderPane(tab, animate) {
     var pane = document.querySelector('.db-pane[data-pane="' + tab + '"]');
+    if (tab === 'administracion') {
+      // Va aparte: nómina (hoy) y aguinaldo del año; no depende del periodo.
+      if (!state.adm || state.adm.anio !== state.admAnio) { loadAdm(); return; }
+      pane.innerHTML = paneAdministracion(state.adm);
+      if (animate !== false) animateIn(pane);
+      return;
+    }
     if (!state.data) return;
     pane.innerHTML = RENDER[tab](state.data);
     pane.setAttribute('data-for', state.data.desde + state.data.hasta);
@@ -522,7 +598,9 @@
       p.classList.remove('is-enter-l', 'is-enter-r');
       if (on && dir && !reduce) { void p.offsetWidth; p.classList.add(dir > 0 ? 'is-enter-r' : 'is-enter-l'); }
     });
-    if (state.data) renderPane(tab);
+    // El periodo no aplica a Administración (nómina de hoy, aguinaldo por año).
+    $('dbPeriodWrap').hidden = tab === 'administracion';
+    if (state.data || tab === 'administracion') renderPane(tab);
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   }
   tabsSeg.addEventListener('click', function (e) {
@@ -553,6 +631,7 @@
   var lastLoad = 0;
   // silent = actualización en vivo: sin esqueleto, se cambian los números ahí mismo.
   function load(silent) {
+    if (IS_AUX) { loadAdm(); return; }
     var r = rangeFor(state.period);
     state.desde = r.desde; state.hasta = r.hasta;
     var seq = ++state.seq;
@@ -621,7 +700,7 @@
     liveTimer = setTimeout(function () { load(true); }, 250);
   }
   function connect() {
-    if (!window.EventSource || es) return;
+    if (!window.EventSource || es || IS_AUX) return;
     es = new EventSource('/api/admin/dashboard/eventos');
     es.addEventListener('dashboard', liveLoad);
     es.onerror = function () {

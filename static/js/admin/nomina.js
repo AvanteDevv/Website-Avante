@@ -80,12 +80,15 @@
         return '<button type="button" class="filter-pill' + (suc === k ? ' active' : '') + '" data-s="' + esc(k) + '">' + esc(s.Label || s.label) + '</button>';
       }).join('');
   }
+  function maxFecha() { var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); }
   function dif(x) { return x.bruto != null && x.neto != null ? x.bruto - x.neto : null; }
   function rowHTML(x) {
     var d = dif(x);
     return '<tr data-k="' + esc(key(x)) + '">' +
       '<td><div class="nom-who"><span class="post-avatar" aria-hidden="true">' + esc(iniciales(x.name)) + '</span><div><b>' + esc(x.name) + '</b><small>' + esc(x.email) + '</small></div></div></td>' +
       '<td><span class="nom-role">' + esc(x.role_label) + '</span></td>' +
+      '<td class="nom-suc">' + esc(x.sucursal_label) + '</td>' +
+      '<td><input type="date" class="nom-date" data-ingreso value="' + esc(x.ingreso || '') + '" max="' + maxFecha() + '" aria-label="Fecha de ingreso de ' + esc(x.name) + '"></td>' +
       '<td class="nom-num"><label class="nom-money"><span>$</span><input inputmode="decimal" autocomplete="off" data-f="bruto" value="' + fmtInput(x.bruto) + '" placeholder="0.00" aria-label="Sueldo bruto de ' + esc(x.name) + '"></label></td>' +
       '<td class="nom-num"><label class="nom-money"><span>$</span><input inputmode="decimal" autocomplete="off" data-f="neto" value="' + fmtInput(x.neto) + '" placeholder="0.00" aria-label="Sueldo neto de ' + esc(x.name) + '"></label></td>' +
       '<td class="nom-num nom-dif">' + (d == null ? '<span class="nom-dim">—</span>' : money(d)) +
@@ -98,11 +101,11 @@
       if (suc && x.sucursal !== suc) return false;
       return !t || norm(x.name + ' ' + x.email + ' ' + x.role_label).indexOf(t) !== -1;
     });
-    if (!items.length) { body.innerHTML = '<tr><td colspan="5" class="vac-empty">Todavía no hay trabajadores. Se dan de alta en Admin → Trabajadores.</td></tr>'; return; }
-    if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="vac-empty">Nadie coincide con la búsqueda.</td></tr>'; return; }
+    if (!items.length) { body.innerHTML = '<tr><td colspan="7" class="vac-empty">Todavía no hay trabajadores. Se dan de alta en Admin → Trabajadores.</td></tr>'; return; }
+    if (!list.length) { body.innerHTML = '<tr><td colspan="7" class="vac-empty">Nadie coincide con la búsqueda.</td></tr>'; return; }
     var prev = '', html = '';
     list.forEach(function (x) {
-      if (!suc && x.sucursal !== prev) html += '<tr class="nom-divider"><td colspan="5">' + esc(x.sucursal_label) + '</td></tr>';
+      if (!suc && x.sucursal !== prev) html += '<tr class="nom-divider"><td colspan="7">' + esc(x.sucursal_label) + '</td></tr>';
       prev = x.sucursal;
       html += rowHTML(x);
     });
@@ -113,7 +116,7 @@
       items = d.items || []; sucursales = d.sucursales || [];
       filtros(); stats(); render();
     }).catch(function (e) {
-      body.innerHTML = '<tr><td colspan="5" class="vac-empty">' + esc(e.message) + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="vac-empty">' + esc(e.message) + '</td></tr>';
       $('nomSub').textContent = '';
     });
   }
@@ -145,10 +148,26 @@
       tr.replaceWith(row);
       if (focoEn && foco) { var n = row.querySelector('[data-f="' + foco + '"]'); if (n) n.focus(); }
       var ok = row.querySelector('[data-f="' + f + '"]'); if (ok) { ok.closest('.nom-money').classList.add('is-ok'); setTimeout(function () { ok.closest('.nom-money').classList.remove('is-ok'); }, 1200); }
-      stats();
+      stats(); agDirty = true;
     }).catch(function (e) { inp.classList.remove('is-saving'); inp.classList.add('is-bad'); toast(e.message); });
   }
   body.addEventListener('focusout', function (e) { if (e.target.matches('input[data-f]')) guardar(e.target); });
+  // Fecha de ingreso: se guarda al elegirla.
+  body.addEventListener('change', function (e) {
+    var inp = e.target;
+    if (!inp.matches('input[data-ingreso]')) return;
+    var tr = inp.closest('tr[data-k]'); if (!tr) return;
+    var x = items.filter(function (i) { return key(i) === tr.getAttribute('data-k'); })[0]; if (!x) return;
+    var v = inp.value || '';
+    if (v === (x.ingreso || '')) return;
+    inp.classList.add('is-saving');
+    api('/api/admin/nomina/ingreso/' + encodeURIComponent(x.role) + '/' + x.id, 'PUT', { ingreso: v }).then(function (d) {
+      x.ingreso = d.ingreso; x.updated_by = d.updated_by;
+      inp.classList.remove('is-saving'); inp.classList.add('is-ok');
+      setTimeout(function () { inp.classList.remove('is-ok'); }, 1200);
+      agDirty = true;
+    }).catch(function (er) { inp.classList.remove('is-saving'); inp.value = x.ingreso || ''; toast(er.message); });
+  });
   body.addEventListener('keydown', function (e) {
     if (!e.target.matches('input[data-f]')) return;
     if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
@@ -295,5 +314,224 @@
     }).catch(function (e) { toast(e.message); });
   });
 
+  /* ================= Pestañas ================= */
+  var TABS = ['sueldos', 'aguinaldo', 'conocimiento'], tabsEl = $('nomTabs');
+  function moveTabs(instant) {
+    var on = tabsEl.querySelector('button.is-on'), g = tabsEl.querySelector('.nom-tabs-glow');
+    if (!on || !g) return;
+    if (instant) g.style.transition = 'none';
+    g.style.width = on.offsetWidth + 'px'; g.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    if (instant) { void g.offsetWidth; g.style.transition = ''; }
+  }
+  function showTab(t) {
+    if (TABS.indexOf(t) < 0) t = 'sueldos';
+    tabsEl.querySelectorAll('button[data-tab]').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === t;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.nom-pane').forEach(function (p) {
+      var on = p.getAttribute('data-pane') === t;
+      p.hidden = !on;
+      if (on) pop(p);
+    });
+    moveTabs();
+    if (t === 'aguinaldo' && (agDirty || !ag)) loadAg();
+    try { history.replaceState(null, '', '#' + t); } catch (e) {}
+  }
+  tabsEl.addEventListener('click', function (e) { var b = e.target.closest('button[data-tab]'); if (b) showTab(b.getAttribute('data-tab')); });
+  window.addEventListener('resize', function () { moveTabs(true); });
+
+  /* ================= Aguinaldo =================
+     diario = mensual ÷ 30; aguinaldo = diario × 0.0410958904109589 × días
+     (la fórmula del Excel de Avante). Excel / PDF / imprimir. */
+  var ag = null, agDirty = false, agAnio = new Date().getFullYear(), agSuc = '', agQ = '';
+  var agBody = $('agBody');
+  function fechaCorta(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function agLista() {
+    var t = norm(agQ);
+    return (ag ? ag.items : []).filter(function (x) {
+      if (agSuc && x.sucursal !== agSuc) return false;
+      return !t || norm(x.name + ' ' + x.role_label).indexOf(t) !== -1;
+    });
+  }
+  function agFiltros() {
+    var hoy = new Date().getFullYear();
+    $('agYears').innerHTML = [hoy, hoy - 1, hoy - 2].map(function (y) {
+      return '<button type="button" class="filter-pill' + (y === agAnio ? ' active' : '') + '" data-y="' + y + '">' + y + '</button>';
+    }).join('');
+    var cuenta = {};
+    (ag ? ag.items : []).forEach(function (x) { cuenta[x.sucursal] = 1; });
+    $('agSuc').innerHTML = '<button type="button" class="filter-pill' + (agSuc ? '' : ' active') + '" data-s="">Todas</button>' +
+      sucursales.filter(function (s) { return cuenta[s.key]; }).map(function (s) {
+        return '<button type="button" class="filter-pill' + (agSuc === s.key ? ' active' : '') + '" data-s="' + esc(s.key) + '">' + esc(s.label) + '</button>';
+      }).join('');
+  }
+  function agRow(x) {
+    var avisos = [];
+    if (x.no_aplica) avisos.push('<em class="nom-flag">Entró después de ' + ag.anio + '</em>');
+    else if (x.sin_ingreso) avisos.push('<em class="nom-flag is-warn" title="Captura la fecha de ingreso en Sueldos">Sin fecha de ingreso: año completo</em>');
+    if (x.mensual == null) avisos.push('<em class="nom-flag is-warn">Falta el sueldo</em>');
+    return '<tr data-k="' + esc(key(x)) + '">' +
+      '<td><div class="nom-who"><span class="post-avatar" aria-hidden="true">' + esc(iniciales(x.name)) + '</span><div><b>' + esc(x.name) + '</b><small>' + esc(x.role_label) + '</small>' + avisos.join('') + '</div></div></td>' +
+      '<td class="nom-suc">' + esc(x.sucursal_label) + '</td>' +
+      '<td class="nom-suc">' + (x.ingreso ? fechaCorta(x.ingreso) : '<span class="nom-dim">—</span>') + '</td>' +
+      '<td class="nom-num"><label class="nom-money nom-dias' + (x.dias_manual ? ' is-manual' : '') + '"><input inputmode="numeric" autocomplete="off" data-dias value="' + (x.dias_manual ? x.dias : '') + '" placeholder="' + x.dias_auto + '" aria-label="Días trabajados de ' + esc(x.name) + '"' + (x.no_aplica ? ' disabled' : '') + '></label>' +
+        (x.dias_manual ? '<small class="nom-dias-note">a mano · calculado ' + x.dias_auto + '</small>' : '') + '</td>' +
+      '<td class="nom-num">' + money(x.mensual) + '</td>' +
+      '<td class="nom-num">' + money(x.diario) + '</td>' +
+      '<td class="nom-num nom-ag">' + money(x.aguinaldo) + '</td>' +
+    '</tr>';
+  }
+  function agRender() {
+    if (!ag) return;
+    $('agAnioTxt').textContent = ag.anio;
+    var list = agLista(), total = 0, n = 0, mensual = 0;
+    list.forEach(function (x) { if (x.aguinaldo != null) { total += x.aguinaldo; n++; mensual += x.mensual; } });
+    $('agSub').textContent = n + (n === 1 ? ' trabajador' : ' trabajadores') + ' con aguinaldo · total ' + money(total);
+    if (!ag.items.length) { agBody.innerHTML = '<tr><td colspan="7" class="vac-empty">Todavía no hay trabajadores.</td></tr>'; $('agFoot').innerHTML = ''; return; }
+    agBody.innerHTML = list.length ? list.map(agRow).join('') : '<tr><td colspan="7" class="vac-empty">Nadie coincide con la búsqueda.</td></tr>';
+    $('agFoot').innerHTML = list.length ? '<tr class="nom-total"><td colspan="4">Total' + (agSuc ? ' · ' + esc((list[0] || {}).sucursal_label || '') : '') + '</td><td class="nom-num">' + money(mensual) + '</td><td></td><td class="nom-num nom-ag">' + money(total) + '</td></tr>' : '';
+  }
+  function loadAg() {
+    agDirty = false;
+    agBody.innerHTML = '<tr><td colspan="7" class="vac-empty">Calculando…</td></tr>';
+    return api('/api/admin/nomina/aguinaldo?anio=' + agAnio).then(function (d) {
+      ag = d; agFiltros(); agRender();
+    }).catch(function (e) { agBody.innerHTML = '<tr><td colspan="7" class="vac-empty">' + esc(e.message) + '</td></tr>'; });
+  }
+  $('agYears').addEventListener('click', function (e) { var b = e.target.closest('[data-y]'); if (!b) return; agAnio = +b.getAttribute('data-y'); agFiltros(); loadAg(); });
+  $('agSuc').addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (!b) return; agSuc = b.getAttribute('data-s'); agFiltros(); agRender(); });
+  $('agSearch').addEventListener('input', function () { agQ = this.value; agRender(); });
+  // Días trabajados a mano (vacío = volver al cálculo con la fecha de ingreso).
+  function guardarDias(inp) {
+    var tr = inp.closest('tr[data-k]'); if (!tr || !ag) return;
+    var x = ag.items.filter(function (i) { return key(i) === tr.getAttribute('data-k'); })[0]; if (!x) return;
+    var raw = inp.value.replace(/\D/g, ''), v = raw === '' ? null : +raw;
+    if (v != null && v > 366) { inp.classList.add('is-bad'); toast('Los días trabajados van de 0 a 365.'); return; }
+    if ((v == null && !x.dias_manual) || (v != null && x.dias_manual && v === x.dias)) return;
+    inp.classList.add('is-saving');
+    api('/api/admin/nomina/aguinaldo/' + ag.anio + '/' + encodeURIComponent(x.role) + '/' + x.id, 'PUT', { dias: v }).then(function () {
+      return api('/api/admin/nomina/aguinaldo?anio=' + ag.anio);
+    }).then(function (d) {
+      ag = d; agRender();
+      var row = agBody.querySelector('tr[data-k="' + key(x) + '"] .nom-dias');
+      if (row) { row.classList.add('is-ok'); setTimeout(function () { row.classList.remove('is-ok'); }, 1200); }
+    }).catch(function (e) { inp.classList.remove('is-saving'); inp.classList.add('is-bad'); toast(e.message); });
+  }
+  agBody.addEventListener('focusout', function (e) { if (e.target.matches('input[data-dias]')) guardarDias(e.target); });
+  agBody.addEventListener('keydown', function (e) {
+    if (!e.target.matches('input[data-dias]')) return;
+    if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  });
+  agBody.addEventListener('input', function (e) {
+    if (!e.target.matches('input[data-dias]')) return;
+    var v = e.target.value.replace(/\D/g, '').slice(0, 3);
+    if (v !== e.target.value) e.target.value = v;
+    e.target.classList.remove('is-bad');
+  });
+
+  // ---- exportar ----
+  var LIBS = {
+    xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+    jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    autotable: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'
+  };
+  var loaded = {};
+  function loadScript(src) {
+    if (loaded[src]) return loaded[src];
+    loaded[src] = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true; s.onload = res;
+      s.onerror = function () { loaded[src] = null; rej(new Error('No se pudo cargar una librería (¿sin internet?).')); };
+      document.head.appendChild(s);
+    });
+    return loaded[src];
+  }
+  function agExportRows() { return agLista().filter(function (x) { return !x.no_aplica; }); }
+  function agTitulo() {
+    var s = agSuc ? sucursales.filter(function (x) { return x.key === agSuc; })[0] : null;
+    return 'Aguinaldo ' + ag.anio + (s ? ' · ' + s.label : '');
+  }
+  function agArchivo() { return ('aguinaldo-' + ag.anio + (agSuc ? '-' + agSuc : '')); }
+  function r2(n) { return Math.round((n || 0) * 100) / 100; }
+  $('agExcel').addEventListener('click', function () {
+    if (!ag) return;
+    var rows = agExportRows();
+    if (!rows.length) { toast('No hay trabajadores para exportar.'); return; }
+    loadScript(LIBS.xlsx).then(function () {
+      var X = window.XLSX;
+      // Igual que su Excel: DIARIO = MENSUAL/30 y AGUINALDO = DIARIO*0.0410958904109589*TRABAJA (con fórmulas).
+      var aoa = [[agTitulo()], [], ['NOMBRE', 'PUESTO', 'SUCURSAL', 'INGRESO', 'TRABAJA', 'MENSUAL', 'DIARIO', 'AGUINALDO']];
+      rows.forEach(function (x) { aoa.push([x.name, x.role_label, x.sucursal_label, fechaCorta(x.ingreso), x.dias, x.mensual == null ? '' : x.mensual, '', '']); });
+      var ws = X.utils.aoa_to_sheet(aoa), first = 4, last = 3 + rows.length;
+      rows.forEach(function (x, i) {
+        var r = first + i;
+        if (x.mensual == null) return;
+        ws['G' + r] = { t: 'n', v: r2(x.mensual / 30), f: 'F' + r + '/30', z: '#,##0.00' };
+        ws['H' + r] = { t: 'n', v: x.aguinaldo, f: '+G' + r + '*' + ag.factor + '*E' + r, z: '#,##0.00' };
+        ws['F' + r].z = '"$"#,##0.00';
+      });
+      var tot = last + 1;
+      ws['A' + tot] = { t: 's', v: 'TOTAL' };
+      ws['F' + tot] = { t: 'n', v: r2(rows.reduce(function (a, x) { return a + (x.mensual || 0); }, 0)), f: 'SUM(F' + first + ':F' + last + ')', z: '"$"#,##0.00' };
+      ws['H' + tot] = { t: 'n', v: r2(rows.reduce(function (a, x) { return a + (x.aguinaldo || 0); }, 0)), f: 'SUM(H' + first + ':H' + last + ')', z: '"$"#,##0.00' };
+      ws['!ref'] = 'A1:H' + tot;
+      ws['!cols'] = [{ wch: 36 }, { wch: 22 }, { wch: 13 }, { wch: 12 }, { wch: 9 }, { wch: 13 }, { wch: 11 }, { wch: 13 }];
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+      var wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, ws, 'Aguinaldo ' + ag.anio);
+      X.writeFile(wb, agArchivo() + '.xlsx');
+      toast('Excel descargado.');
+    }).catch(function (e) { toast(e.message); });
+  });
+  function agTablaBody(rows) {
+    return rows.map(function (x) { return [x.name, x.sucursal_label, fechaCorta(x.ingreso) || '—', String(x.dias), money(x.mensual), money(x.diario), money(x.aguinaldo)]; });
+  }
+  function agTotal(rows) { return money(r2(rows.reduce(function (a, x) { return a + (x.aguinaldo || 0); }, 0))); }
+  $('agPdf').addEventListener('click', function () {
+    if (!ag) return;
+    var rows = agExportRows();
+    if (!rows.length) { toast('No hay trabajadores para exportar.'); return; }
+    loadScript(LIBS.jspdf).then(function () { return loadScript(LIBS.autotable); }).then(function () {
+      var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' });
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('Avante Optics · ' + agTitulo(), 40, 44);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(110);
+      doc.text('Diario = sueldo mensual ÷ 30 · Aguinaldo = diario × ' + ag.factor + ' × días trabajados · Generado el ' + new Date().toLocaleDateString('es-MX'), 40, 60);
+      doc.autoTable({
+        startY: 74,
+        head: [['Trabajador', 'Sucursal', 'Ingreso', 'Días', 'Mensual', 'Diario', 'Aguinaldo']],
+        body: agTablaBody(rows),
+        foot: [['Total', '', '', '', '', '', agTotal(rows)]],
+        styles: { fontSize: 9, cellPadding: 5 },
+        headStyles: { fillColor: [4, 28, 255] },
+        footStyles: { fillColor: [238, 240, 255], textColor: 20, fontStyle: 'bold' },
+        columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right', fontStyle: 'bold' } },
+        didParseCell: function (h) { if (h.section !== 'body' && h.column.index >= 3) h.cell.styles.halign = 'right'; }
+      });
+      doc.save(agArchivo() + '.pdf');
+      toast('PDF descargado.');
+    }).catch(function (e) { toast(e.message); });
+  });
+  $('agPrint').addEventListener('click', function () {
+    if (!ag) return;
+    var rows = agExportRows();
+    if (!rows.length) { toast('No hay trabajadores para imprimir.'); return; }
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + esc(agTitulo()) + '</title><style>' +
+      'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px}h1{font-size:18px;margin:0 0 4px}p{font-size:11px;color:#555;margin:0 0 14px}' +
+      'table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}th{background:#eef0ff;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}' +
+      '.n{text-align:right;white-space:nowrap}tfoot td{font-weight:bold;border-top:2px solid #111}@page{size:letter landscape;margin:12mm}</style></head><body>' +
+      '<h1>Avante Optics · ' + esc(agTitulo()) + '</h1><p>Diario = sueldo mensual ÷ 30 · Aguinaldo = diario × ' + ag.factor + ' × días trabajados</p>' +
+      '<table><thead><tr><th>Trabajador</th><th>Sucursal</th><th>Ingreso</th><th class="n">Días</th><th class="n">Mensual</th><th class="n">Diario</th><th class="n">Aguinaldo</th></tr></thead><tbody>' +
+      agTablaBody(rows).map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i >= 3 ? ' class="n"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="n">' + agTotal(rows) + '</td></tr></tfoot></table></body></html>';
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(fr);
+    var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+    setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(function () { fr.remove(); }, 1500); }, 250);
+  });
+
   load(); loadDocs();
+  showTab((location.hash || '').replace('#', '') || 'sueldos');
+  requestAnimationFrame(function () { moveTabs(true); });
 })();

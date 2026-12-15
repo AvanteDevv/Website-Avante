@@ -156,6 +156,13 @@
     mInput.placeholder = lleno ? 'Máximo ' + mail.max + ' correos' : 'facturacion@ejemplo.com';
     var destinos = mail.correos.length ? mail.correos : mail.respaldo;
     mTest.disabled = !mail.smtp || !destinos.length;
+    // Botón "Correos" del encabezado: cuántos hay (y aviso si no salen).
+    var cnt = $('facMailCount');
+    if (cnt) {
+      cnt.textContent = mail.correos.length || '';
+      cnt.hidden = !mail.correos.length;
+      $('facMailOpen').classList.toggle('is-warn', !!mail.err || !mail.smtp);
+    }
     if (mail.err) {
       mNote.className = 'fac-mail-note is-warn is-error';
       mNote.textContent = 'Los correos no están saliendo. ' + mail.err + ' Las solicitudes sí llegan a este panel.';
@@ -270,12 +277,18 @@
   /* ---------------- detalle ---------------- */
   function openModal(m) { m.classList.add('open'); document.body.style.overflow = 'hidden'; }
   function closeModal(m) { m.classList.remove('open'); if (!document.querySelector('.admin-modal-overlay.open')) document.body.style.overflow = ''; }
-  [$('facModal'), $('facDelModal')].forEach(function (m) {
+  // Correos que reciben las solicitudes: en un modal (botón "Correos" arriba).
+  $('facMailOpen').addEventListener('click', function () {
+    openModal($('facMailModal'));
+    setTimeout(function () { if (!mInput.disabled) mInput.focus(); }, 80);
+  });
+  [$('facModal'), $('facDelModal'), $('facMailModal')].forEach(function (m) {
     m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) closeModal(m); });
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if ($('facDelModal').classList.contains('open')) { closeModal($('facDelModal')); return; }
+    if ($('facMailModal').classList.contains('open')) { closeModal($('facMailModal')); return; }
     if ($('facModal').classList.contains('open')) closeModal($('facModal'));
   });
 
