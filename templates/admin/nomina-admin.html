@@ -83,7 +83,9 @@
     <section class="panel nom-pane" data-pane="aguinaldo" hidden>
       <div class="panel-head nom-ag-head">
         <div>
-          <h2>Aguinaldo <span id="agAnioTxt"></span></h2>
+          <h2 class="nom-ag-title">Aguinaldo <span id="agAnioTxt"></span>
+            <button type="button" class="nom-q" id="agHelpBtn" aria-expanded="false" aria-controls="agHelp" title="¿Cómo se conforma el aguinaldo?">?</button>
+          </h2>
           <p id="agSub">Cargando…</p>
         </div>
         <div class="nom-ag-actions">
@@ -113,7 +115,7 @@
               <th>Sucursal</th>
               <th>Ingreso</th>
               <th class="nom-num">Días trabajados</th>
-              <th class="nom-num">Sueldo mensual</th>
+              <th class="nom-num">Neto mensual</th>
               <th class="nom-num">Diario</th>
               <th class="nom-num">Aguinaldo</th>
             </tr>
@@ -124,7 +126,7 @@
           <tfoot id="agFoot"></tfoot>
         </table>
       </div>
-      <p class="nom-note"><b>Cómo se calcula</b> (la fórmula del Excel): diario = sueldo mensual ÷ 30; aguinaldo = diario × 0.0410958904109589 × días trabajados. (0.041095… = 15 ÷ 365: 15 días de aguinaldo por año completo.) Los días trabajados salen de la fecha de ingreso (año completo = 365); si hubo faltas o incapacidades, escríbelos a mano. Borra el número para volver al cálculo.</p>
+      <p class="nom-note">Toca el <b>?</b> junto a cada aguinaldo para ver cómo se conformó. Si hubo faltas o incapacidades, escribe los días trabajados a mano (bórralos para volver al cálculo).</p>
     </section>
 
     <section class="panel nom-know nom-pane" data-pane="conocimiento" id="nomKnow" hidden>
@@ -203,6 +205,9 @@
     </div>
   </div>
 </div>
+
+<!-- "?" del aguinaldo: cómo se conforma (general y por trabajador) -->
+<div class="nom-help" id="agHelp" role="dialog" aria-label="Cómo se conforma el aguinaldo" hidden></div>
 
 <div class="vac-toast" id="vacToast" role="status" aria-live="polite"></div>
 

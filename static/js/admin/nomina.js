@@ -80,6 +80,9 @@
         return '<button type="button" class="filter-pill' + (suc === k ? ' active' : '') + '" data-s="' + esc(k) + '">' + esc(s.Label || s.label) + '</button>';
       }).join('');
   }
+  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+  // La sucursal como tag, igual que en Trabajadores.
+  function sucTag(x) { return '<span class="suc-badge is-' + esc(x.sucursal) + '">' + PIN + esc(x.sucursal_label) + '</span>'; }
   function maxFecha() { var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); }
   function dif(x) { return x.bruto != null && x.neto != null ? x.bruto - x.neto : null; }
   function rowHTML(x) {
@@ -87,7 +90,7 @@
     return '<tr data-k="' + esc(key(x)) + '">' +
       '<td><div class="nom-who"><span class="post-avatar" aria-hidden="true">' + esc(iniciales(x.name)) + '</span><div><b>' + esc(x.name) + '</b><small>' + esc(x.email) + '</small></div></div></td>' +
       '<td><span class="nom-role">' + esc(x.role_label) + '</span></td>' +
-      '<td class="nom-suc">' + esc(x.sucursal_label) + '</td>' +
+      '<td class="nom-suc">' + sucTag(x) + '</td>' +
       '<td><input type="date" class="nom-date" data-ingreso value="' + esc(x.ingreso || '') + '" max="' + maxFecha() + '" aria-label="Fecha de ingreso de ' + esc(x.name) + '"></td>' +
       '<td class="nom-num"><label class="nom-money"><span>$</span><input inputmode="decimal" autocomplete="off" data-f="bruto" value="' + fmtInput(x.bruto) + '" placeholder="0.00" aria-label="Sueldo bruto de ' + esc(x.name) + '"></label></td>' +
       '<td class="nom-num"><label class="nom-money"><span>$</span><input inputmode="decimal" autocomplete="off" data-f="neto" value="' + fmtInput(x.neto) + '" placeholder="0.00" aria-label="Sueldo neto de ' + esc(x.name) + '"></label></td>' +
@@ -370,16 +373,17 @@
     var avisos = [];
     if (x.no_aplica) avisos.push('<em class="nom-flag">Entró después de ' + ag.anio + '</em>');
     else if (x.sin_ingreso) avisos.push('<em class="nom-flag is-warn" title="Captura la fecha de ingreso en Sueldos">Sin fecha de ingreso: año completo</em>');
-    if (x.mensual == null) avisos.push('<em class="nom-flag is-warn">Falta el sueldo</em>');
+    if (x.mensual == null) avisos.push('<em class="nom-flag is-warn">Falta el sueldo neto</em>');
     return '<tr data-k="' + esc(key(x)) + '">' +
       '<td><div class="nom-who"><span class="post-avatar" aria-hidden="true">' + esc(iniciales(x.name)) + '</span><div><b>' + esc(x.name) + '</b><small>' + esc(x.role_label) + '</small>' + avisos.join('') + '</div></div></td>' +
-      '<td class="nom-suc">' + esc(x.sucursal_label) + '</td>' +
+      '<td class="nom-suc">' + sucTag(x) + '</td>' +
       '<td class="nom-suc">' + (x.ingreso ? fechaCorta(x.ingreso) : '<span class="nom-dim">—</span>') + '</td>' +
       '<td class="nom-num"><label class="nom-money nom-dias' + (x.dias_manual ? ' is-manual' : '') + '"><input inputmode="numeric" autocomplete="off" data-dias value="' + (x.dias_manual ? x.dias : '') + '" placeholder="' + x.dias_auto + '" aria-label="Días trabajados de ' + esc(x.name) + '"' + (x.no_aplica ? ' disabled' : '') + '></label>' +
         (x.dias_manual ? '<small class="nom-dias-note">a mano · calculado ' + x.dias_auto + '</small>' : '') + '</td>' +
       '<td class="nom-num">' + money(x.mensual) + '</td>' +
       '<td class="nom-num">' + money(x.diario) + '</td>' +
-      '<td class="nom-num nom-ag">' + money(x.aguinaldo) + '</td>' +
+      '<td class="nom-num nom-ag"><span class="nom-ag-cell">' + money(x.aguinaldo) +
+        (x.aguinaldo != null ? '<button type="button" class="nom-q is-sm" data-ag-help title="¿Cómo se conformó?" aria-label="Cómo se conformó el aguinaldo de ' + esc(x.name) + '">?</button>' : '') + '</span></td>' +
     '</tr>';
   }
   function agRender() {
@@ -430,6 +434,64 @@
     e.target.classList.remove('is-bad');
   });
 
+  // ---- "?": cómo se conforma el aguinaldo ----
+  var helpBox = $('agHelp'), helpBtn = null;
+  function n2(v) { return Number(v).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function helpGeneral() {
+    return '<strong class="nom-help-title">Así se conforma el aguinaldo</strong>' +
+      '<div class="nom-help-formula"><span>Neto mensual</span><i>÷</i><b>30</b><i>=</i><span>Diario</span></div>' +
+      '<div class="nom-help-formula"><span>Diario</span><i>×</i><b>0.0410958904109589</b><i>×</i><span>Días trabajados</span><i>=</i><span class="is-res">Aguinaldo</span></div>' +
+      '<ol class="nom-help-list">' +
+        '<li><b>Neto mensual</b>: el sueldo neto de Sueldos (el bruto no entra al cálculo).</li>' +
+        '<li><b>Diario</b>: el neto mensual entre 30.</li>' +
+        '<li><b>0.0410958904109589</b> = 15 ÷ 365: 15 días de aguinaldo por un año completo.</li>' +
+        '<li><b>Días trabajados</b>: del 1 de enero (o su fecha de ingreso, si entró ese año) al 31 de diciembre; año completo = 365. Se pueden escribir a mano por faltas o incapacidades.</li>' +
+      '</ol><p class="nom-help-foot">Es la fórmula del Excel de Avante.</p>';
+  }
+  function helpDe(x) {
+    var diasTxt = x.dias_manual ? 'escritos a mano (el cálculo daba ' + x.dias_auto + ')'
+      : x.sin_ingreso ? 'sin fecha de ingreso: se toma el año completo'
+      : (x.dias_auto >= 365 ? 'año completo (ingresó el ' + fechaCorta(x.ingreso) + ')' : 'del ' + fechaCorta(x.ingreso) + ' al 31/12/' + ag.anio);
+    return '<strong class="nom-help-title">Aguinaldo ' + ag.anio + ' de ' + esc(x.name) + '</strong>' +
+      '<div class="nom-help-steps">' +
+        '<div><span>Neto mensual</span><b>$' + n2(x.mensual) + '</b></div>' +
+        '<div><span>÷ 30 = diario</span><b>$' + n2(x.mensual / 30) + '</b></div>' +
+        '<div><span>× 0.0410958904109589 <small>(15 ÷ 365)</small></span><b>$' + n2(x.mensual / 30 * ag.factor) + '</b></div>' +
+        '<div><span>× ' + x.dias + ' días trabajados <small>' + esc(diasTxt) + '</small></span><b></b></div>' +
+        '<div class="is-res"><span>Aguinaldo</span><b>$' + n2(x.aguinaldo) + '</b></div>' +
+      '</div>';
+  }
+  function openHelp(btn, html) {
+    if (helpBtn === btn && !helpBox.hidden) { closeHelp(); return; }
+    closeHelp();
+    helpBox.innerHTML = html; helpBox.hidden = false; helpBtn = btn;
+    btn.classList.add('is-on'); btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect(), w = helpBox.offsetWidth, h = helpBox.offsetHeight;
+    // El "?" del título abre hacia la derecha; el de cada fila, hacia la izquierda.
+    var left = btn.id === 'agHelpBtn' ? r.left - 8 : r.right - w;
+    left = Math.min(Math.max(12, left), window.innerWidth - w - 12);
+    var top = r.bottom + 8;
+    if (top + h > window.innerHeight - 12 && r.top - h - 8 > 12) top = r.top - h - 8;
+    helpBox.style.left = left + 'px'; helpBox.style.top = (top + window.pageYOffset) + 'px';
+  }
+  function closeHelp() {
+    if (helpBox.hidden) return;
+    helpBox.hidden = true;
+    if (helpBtn) { helpBtn.classList.remove('is-on'); helpBtn.setAttribute('aria-expanded', 'false'); }
+    helpBtn = null;
+  }
+  $('agHelpBtn').addEventListener('click', function (e) { e.stopPropagation(); openHelp(this, helpGeneral()); });
+  agBody.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ag-help]'); if (!b || !ag) return;
+    e.stopPropagation();
+    var tr = b.closest('tr[data-k]'), x = ag.items.filter(function (i) { return key(i) === tr.getAttribute('data-k'); })[0];
+    if (x) openHelp(b, helpDe(x));
+  });
+  helpBox.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', closeHelp);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeHelp(); });
+  window.addEventListener('resize', closeHelp);
+
   // ---- exportar ----
   var LIBS = {
     xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -460,7 +522,7 @@
     if (!rows.length) { toast('No hay trabajadores para exportar.'); return; }
     loadScript(LIBS.xlsx).then(function () {
       var X = window.XLSX;
-      // Igual que su Excel: DIARIO = MENSUAL/30 y AGUINALDO = DIARIO*0.0410958904109589*TRABAJA (con fórmulas).
+      // Igual que su Excel (MENSUAL = sueldo neto): DIARIO = MENSUAL/30 y AGUINALDO = DIARIO*0.0410958904109589*TRABAJA (con fórmulas).
       var aoa = [[agTitulo()], [], ['NOMBRE', 'PUESTO', 'SUCURSAL', 'INGRESO', 'TRABAJA', 'MENSUAL', 'DIARIO', 'AGUINALDO']];
       rows.forEach(function (x) { aoa.push([x.name, x.role_label, x.sucursal_label, fechaCorta(x.ingreso), x.dias, x.mensual == null ? '' : x.mensual, '', '']); });
       var ws = X.utils.aoa_to_sheet(aoa), first = 4, last = 3 + rows.length;
@@ -496,10 +558,10 @@
       var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' });
       doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('Avante Optics · ' + agTitulo(), 40, 44);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(110);
-      doc.text('Diario = sueldo mensual ÷ 30 · Aguinaldo = diario × ' + ag.factor + ' × días trabajados · Generado el ' + new Date().toLocaleDateString('es-MX'), 40, 60);
+      doc.text('Diario = neto mensual ÷ 30 · Aguinaldo = diario × ' + ag.factor + ' × días trabajados · Generado el ' + new Date().toLocaleDateString('es-MX'), 40, 60);
       doc.autoTable({
         startY: 74,
-        head: [['Trabajador', 'Sucursal', 'Ingreso', 'Días', 'Mensual', 'Diario', 'Aguinaldo']],
+        head: [['Trabajador', 'Sucursal', 'Ingreso', 'Días', 'Neto mensual', 'Diario', 'Aguinaldo']],
         body: agTablaBody(rows),
         foot: [['Total', '', '', '', '', '', agTotal(rows)]],
         styles: { fontSize: 9, cellPadding: 5 },
@@ -520,8 +582,8 @@
       'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px}h1{font-size:18px;margin:0 0 4px}p{font-size:11px;color:#555;margin:0 0 14px}' +
       'table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}th{background:#eef0ff;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}' +
       '.n{text-align:right;white-space:nowrap}tfoot td{font-weight:bold;border-top:2px solid #111}@page{size:letter landscape;margin:12mm}</style></head><body>' +
-      '<h1>Avante Optics · ' + esc(agTitulo()) + '</h1><p>Diario = sueldo mensual ÷ 30 · Aguinaldo = diario × ' + ag.factor + ' × días trabajados</p>' +
-      '<table><thead><tr><th>Trabajador</th><th>Sucursal</th><th>Ingreso</th><th class="n">Días</th><th class="n">Mensual</th><th class="n">Diario</th><th class="n">Aguinaldo</th></tr></thead><tbody>' +
+      '<h1>Avante Optics · ' + esc(agTitulo()) + '</h1><p>Diario = neto mensual ÷ 30 · Aguinaldo = diario × ' + ag.factor + ' × días trabajados</p>' +
+      '<table><thead><tr><th>Trabajador</th><th>Sucursal</th><th>Ingreso</th><th class="n">Días</th><th class="n">Neto mensual</th><th class="n">Diario</th><th class="n">Aguinaldo</th></tr></thead><tbody>' +
       agTablaBody(rows).map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i >= 3 ? ' class="n"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody><tfoot><tr><td colspan="6">Total</td><td class="n">' + agTotal(rows) + '</td></tr></tfoot></table></body></html>';
     var fr = document.createElement('iframe');

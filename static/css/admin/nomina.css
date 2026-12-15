@@ -206,3 +206,46 @@ body.dark .nom-total td.nom-ag{ color:#aab2ff; }
   .nom-doc{ flex-wrap:wrap; }
   .nom-doc-act{ width:100%; justify-content:flex-end; }
 }
+/* ---------- "?" del aguinaldo (igual que el de la clave en Inventario) ---------- */
+.nom-ag-title{ display:flex; align-items:center; gap:8px; }
+.nom-q{
+  width:26px; height:26px; border-radius:50%; flex-shrink:0; display:inline-grid; place-items:center;
+  border:1.5px solid var(--blue-200, #c9cfff); background:var(--white); color:var(--blue-600);
+  font:800 13px/1 var(--sans); cursor:pointer; padding:0;
+  transition:background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+}
+.nom-q:hover{ transform:scale(1.08); border-color:var(--blue-600); }
+.nom-q.is-on{ background:var(--blue-600); color:#fff; border-color:var(--blue-600); }
+.nom-q.is-sm{ width:20px; height:20px; font-size:11px; }
+body.dark .nom-q{ background:transparent; border-color:rgba(137,146,255,.4); color:#aab2ff; }
+body.dark .nom-q.is-on{ background:var(--blue-600); color:#fff; }
+.nom-ag-cell{ display:inline-flex; align-items:center; gap:7px; }
+
+.nom-help{
+  position:absolute; z-index:60; width:min(400px, calc(100vw - 24px)); padding:14px 16px; border-radius:16px;
+  background:var(--white); border:1px solid var(--line); box-shadow:0 18px 40px -16px rgba(10,20,80,.35);
+  text-align:left; font-weight:500;
+}
+.nom-help:not([hidden]){ animation:nomHelpIn .25s cubic-bezier(.22,1.2,.36,1); transform-origin:top right; }
+@keyframes nomHelpIn{ from{ opacity:0; transform:translateY(-4px) scale(.97); } to{ opacity:1; transform:none; } }
+body.dark .nom-help{ background:#14162b; }
+.nom-help-title{ display:block; font-size:13px; color:var(--ink); margin-bottom:10px; }
+.nom-help-formula{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 8px; font-size:12px; }
+.nom-help-formula span, .nom-help-formula b{ padding:4px 9px; border-radius:100px; background:var(--blue-50); color:var(--blue-700); font-weight:700; }
+.nom-help-formula b{ background:transparent; border:1.5px dashed var(--blue-200, #c9cfff); }
+.nom-help-formula span.is-res{ background:var(--blue-600); color:#fff; }
+.nom-help-formula i{ font-style:normal; font-weight:800; color:var(--grey); }
+body.dark .nom-help-formula span{ background:rgba(137,146,255,.14); color:#c3c8ff; }
+.nom-help-list{ margin:10px 0 0; padding-left:18px; font-size:12.5px; line-height:1.6; color:var(--grey); }
+.nom-help-list b{ color:var(--ink); }
+.nom-help-foot{ margin:8px 0 0; font-size:11.5px; color:var(--grey); }
+.nom-help-steps{ display:flex; flex-direction:column; }
+.nom-help-steps > div{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:12.5px; color:var(--grey); }
+.nom-help-steps > div:last-child{ border-bottom:0; }
+.nom-help-steps small{ display:block; font-size:11px; opacity:.85; }
+.nom-help-steps b{ color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.nom-help-steps .is-res{ margin-top:4px; padding-top:10px; border-top:2px solid var(--line); border-bottom:0; }
+.nom-help-steps .is-res span{ font-weight:800; color:var(--ink); }
+.nom-help-steps .is-res b{ font-size:15px; color:var(--blue-700); }
+body.dark .nom-help-steps .is-res b{ color:#aab2ff; }
+.nom-table .suc-badge{ white-space:nowrap; }

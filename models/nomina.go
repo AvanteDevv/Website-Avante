@@ -243,7 +243,9 @@ func SetNominaIngreso(role string, id int64, ingreso, by string) error {
 }
 
 /* ---------------- Aguinaldo ----------------
-   Fórmula del Excel de Avante (se revisará la razón después):
+   Fórmula del Excel de Avante (se revisará la razón después). El
+   MENSUAL es el sueldo NETO (es el que usan; el bruto se queda capturado
+   pero no entra al cálculo):
      DIARIO    = MENSUAL / 30
      AGUINALDO = DIARIO × 0.0410958904109589 × DÍAS TRABAJADOS
    (0.0410958904109589 = 15 / 365: 15 días de aguinaldo por año.)
@@ -321,19 +323,19 @@ func ListAguinaldo(anio int) (*AguinaldoResumen, error) {
 	r := &AguinaldoResumen{Anio: anio, Factor: AguinaldoFactor, Items: []AguinaldoRow{}}
 	for _, s := range staff {
 		a := AguinaldoRow{Role: s.Role, RoleLabel: s.RoleLabel, ID: s.ID, Name: s.Name, Sucursal: s.Sucursal,
-			SucursalLabel: s.SucursalLabel, Ingreso: s.Ingreso, SinIngreso: s.Ingreso == "", Mensual: s.Bruto}
+			SucursalLabel: s.SucursalLabel, Ingreso: s.Ingreso, SinIngreso: s.Ingreso == "", Mensual: s.Neto}
 		dias, aplica := DiasAguinaldo(anio, s.Ingreso)
 		a.DiasAuto, a.Dias, a.NoAplica = dias, dias, !aplica
 		if d, ok := manual[s.Role+":"+itoa64(s.ID)]; ok {
 			a.Dias, a.DiasManual = d, true
 		}
-		if s.Bruto != nil && !a.NoAplica {
-			diario := *s.Bruto / 30
+		if s.Neto != nil && !a.NoAplica {
+			diario := *s.Neto / 30
 			ag := math.Round(diario*AguinaldoFactor*float64(a.Dias)*100) / 100
 			dr := math.Round(diario*100) / 100
 			a.Diario, a.Aguinaldo = &dr, &ag
 			r.Total += ag
-			r.Mensual += *s.Bruto
+			r.Mensual += *s.Neto
 			r.ConMonto++
 		}
 		r.Items = append(r.Items, a)

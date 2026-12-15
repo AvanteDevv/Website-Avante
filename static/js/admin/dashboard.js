@@ -423,7 +423,7 @@
       card('Aguinaldo ' + a.anio + ' por puesto', 'Lo que toca pagar por puesto.',
         hbars(pue.map(function (x) { return { label: x.label, n: x.aguinaldo }; }), { money: true, empty: 'Sin aguinaldo calculado (falta capturar sueldos).' })) +
     '</div>';
-    html += card('Aguinaldo ' + a.anio + ' por trabajador', 'Diario (mensual ÷ 30) × 0.0410958904109589 × días trabajados.',
+    html += card('Aguinaldo ' + a.anio + ' por trabajador', 'Diario (neto mensual ÷ 30) × 0.0410958904109589 × días trabajados.',
       table([{ t: 'Trabajador' }, { t: 'Sucursal' }, { t: 'Días', num: true }, { t: 'Aguinaldo', num: true }], (a.aguinaldo_lista || []).map(function (x) {
         return ['<b>' + esc(x.name) + '</b>', esc(x.sucursal), num(x.dias), money(x.aguinaldo)];
       }), { empty: 'Sin aguinaldo calculado: captura los sueldos en Nómina.' }), 'is-wide');
