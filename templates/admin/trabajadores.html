@@ -89,7 +89,7 @@
                   </div>
                 </div>
               </td>
-              <td><span class="role-badge {{.Role}}">{{if eq .Role "admin"}}Admin{{else if eq .Role "auxadmin"}}Aux. administrativo{{else if eq .Role "optometrist"}}Optometrista{{else if eq .Role "receptionist"}}Recepción{{else}}Empleado{{end}}</span></td>
+              <td><span class="nom-role">{{if eq .Role "admin"}}Administrador{{else if eq .Role "auxadmin"}}Auxiliar administrativo{{else if eq .Role "optometrist"}}Optometrista{{else if eq .Role "receptionist"}}Recepción{{else}}Empleado{{end}}</span></td>
               <td><span class="suc-badge is-{{.Sucursal}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{.SucursalLabel}}</span></td>
               <td>{{fechaEs .CreatedAt}}</td>
               <td><span class="status-dot activo">Activo</span></td>

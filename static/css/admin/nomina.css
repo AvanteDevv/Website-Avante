@@ -10,8 +10,7 @@
 .nom-who > div{ display:flex; flex-direction:column; gap:2px; min-width:0; }
 .nom-who b{ font-size:13.5px; font-weight:700; color:var(--ink); }
 .nom-who small{ font-size:12px; color:var(--grey); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
-.nom-role{ display:inline-block; font-size:11px; font-weight:700; color:var(--blue-700); background:var(--blue-50); padding:3px 10px; border-radius:100px; white-space:nowrap; }
-body.dark .nom-role{ color:#aab2ff; background:rgba(137,146,255,.12); }
+/* .nom-role (tag del puesto) está en base-de-datos.css: es el mismo de Trabajadores. */
 .nom-table tr.nom-divider td{
   font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--grey);
   padding:14px 16px 6px !important; background:transparent; border-bottom:0;
@@ -249,3 +248,11 @@ body.dark .nom-help-formula span{ background:rgba(137,146,255,.14); color:#c3c8f
 .nom-help-steps .is-res b{ font-size:15px; color:var(--blue-700); }
 body.dark .nom-help-steps .is-res b{ color:#aab2ff; }
 .nom-table .suc-badge{ white-space:nowrap; }
+/* Fecha de ingreso con el calendario de Avante (AvDate) */
+.nom-table .av-date{ width:150px; }
+.nom-table .av-date .cb-datepicker-trigger{ padding:7px 10px; font-size:12.5px; }
+.nom-table .av-date--typed input.av-date-typed, .nom-table .av-date--typed input.av-date-typed:focus{ font-size:12.5px !important; }
+.nom-table .av-date.is-saving{ opacity:.6; }
+.nom-table .av-date.is-ok .cb-datepicker-trigger{ border-color:#1f9d55; background:#e8f7ee; }
+body.dark .nom-table .av-date.is-ok .cb-datepicker-trigger{ background:rgba(31,157,85,.14); }
+@media (max-width:620px){ .nom-table .av-date{ width:100%; } }

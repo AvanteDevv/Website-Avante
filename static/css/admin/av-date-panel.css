@@ -1,0 +1,151 @@
+/* =========================================================
+   CALENDARIO AVANTE (AvDate) para páginas del admin que no cargan
+   citas-recepcion.css (p. ej. Nómina → fecha de ingreso).
+   Copia de los estilos de "Crear cita" / Citas para que se vea igual.
+   Uso: <link> a este archivo + /static/js/receptionist/av-date.js
+   ========================================================= */
+.cb-datepicker{ position:relative; width:100%; }
+.cb-datepicker-trigger{
+  width:100%; display:flex; align-items:center; gap:10px;
+  font-family:var(--sans); font-size:14px; font-weight:600; color:var(--ink);
+  padding:11px 14px; border:1.5px solid var(--line); border-radius:12px;
+  background:var(--white);
+  transition:border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease);
+}
+.cb-datepicker-trigger:hover{ border-color:var(--blue-300); }
+.cb-datepicker-trigger svg:first-child{ width:16px; height:16px; color:var(--muted, var(--grey)); flex-shrink:0; }
+.cb-datepicker-value{ flex:1; text-align:left; }
+.cb-datepicker.is-open .cb-datepicker-trigger{ border-color:var(--blue-600); box-shadow:0 0 0 5px var(--blue-100); transform:translateY(-1px); }
+.cb-datepicker.is-open .time-picker-caret{ transform:rotate(180deg); }
+
+.cb-datepicker-menu{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:130; width:280px;
+  background:var(--white); border:1px solid var(--line); border-radius:16px;
+  box-shadow:var(--shadow-lg, 0 26px 48px -18px rgba(4,28,255,.28));
+  padding:14px;
+  opacity:0; transform:translateY(-10px) scale(.95); transform-origin:top left;
+  pointer-events:none;
+  transition:opacity .3s cubic-bezier(.22,1.4,.36,1), transform .3s cubic-bezier(.22,1.4,.36,1);
+}
+.cb-datepicker.is-open .cb-datepicker-menu{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+
+.cb-datepicker-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.cb-datepicker-nav span{ font-size:12.5px; font-weight:700; color:var(--ink); }
+.cb-datepicker-nav > button{
+  width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  border:none; background:none; color:var(--muted, var(--grey)); cursor:pointer;
+  transition:background .2s var(--ease), color .2s var(--ease);
+}
+.cb-datepicker-nav > button svg{ width:14px; height:14px; }
+.cb-datepicker-nav > button:hover{ background:var(--blue-50); color:var(--blue-600); }
+
+.cb-datepicker-yearpicker{ position:relative; }
+.cb-datepicker-navlabel{
+  font-family:var(--sans); font-size:12.5px; font-weight:700; color:var(--ink);
+  text-transform:capitalize; border:none; background:none; cursor:pointer;
+  padding:5px 9px; border-radius:8px;
+  transition:background .2s var(--ease), color .2s var(--ease);
+}
+.cb-datepicker-navlabel:hover{ background:var(--blue-50); color:var(--blue-600); }
+.cb-datepicker-yearmenu{ left:0; right:auto; width:110px; max-height:190px; }
+
+.cb-datepicker-weekdays{ display:grid; grid-template-columns:repeat(7, 1fr); margin-bottom:4px; }
+.cb-datepicker-weekdays span{
+  text-align:center; font-size:9.5px; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; color:var(--muted, var(--grey));
+}
+
+.cb-datepicker-grid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+.cb-datepicker-day{
+  width:100%; aspect-ratio:1; border-radius:9px; border:none; background:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--sans); font-size:12px; font-weight:600; color:var(--ink);
+  transition:background .16s var(--ease), color .16s var(--ease);
+}
+.cb-datepicker-day:hover{ background:var(--blue-50); }
+.cb-datepicker-day.is-outside{ color:var(--line); }
+.cb-datepicker-day.is-today{ color:var(--blue-600); }
+.cb-datepicker-day.is-selected{ background:var(--blue-600); color:var(--on-accent, #fff); }
+.cb-datepicker-day.is-disabled{ color:var(--line); cursor:not-allowed; pointer-events:none; }
+
+.cb-datepicker-actions{
+  display:flex; justify-content:flex-end; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+}
+.cb-datepicker-actions button{
+  font-family:var(--sans); font-size:12px; font-weight:700; color:var(--blue-600);
+  border:none; background:none; cursor:pointer;
+  transition:color .2s var(--ease);
+}
+.cb-datepicker-actions button:hover{ color:var(--blue-700); }
+/* Calendarios Desde / Hasta: el mismo .cb-datepicker de "Crear cita" */
+.cf-dp{ width:168px; }
+.cf-dp .cb-datepicker-trigger{ padding:8px 12px; font-size:13px; cursor:pointer; }
+.cf-dp-caret{ width:14px; height:14px; color:var(--muted, var(--grey)); flex-shrink:0; transition:transform .3s var(--ease); }
+.cf-dp.is-open .cf-dp-caret{ transform:rotate(180deg); }
+.cf-dp .cb-datepicker-menu{ z-index:140; }
+.cf-dp--end .cb-datepicker-menu{ left:auto; right:0; transform-origin:top right; }
+.cf-dp .cb-datepicker-day.is-inrange{ background:var(--blue-50); color:var(--blue-700); border-radius:6px; }
+.cb-dp-typed{ cursor:default; gap:8px; }
+.cb-dp-cal{
+  display:flex; align-items:center; justify-content:center; width:26px; height:26px; margin:-4px 0 -4px -4px; padding:0;
+  border:0; border-radius:8px; background:transparent; color:var(--muted, var(--grey)); cursor:pointer; transition:background .2s, color .2s;
+}
+.cb-dp-cal:hover{ background:var(--accent-soft, var(--blue-50)); color:var(--accent, var(--blue-600)); }
+.cb-dp-cal svg{ width:16px; height:16px; }
+.cb-dp-input{
+  flex:1 1 auto; min-width:0; border:0; outline:none; background:transparent; padding:0;
+  font:inherit; color:var(--ink); letter-spacing:.02em;
+}
+.cb-dp-input::placeholder{ color:var(--muted, var(--grey)); }
+.cb-dp-typed .time-picker-caret{ cursor:pointer; }
+.cb-datepicker.is-bad .cb-datepicker-trigger{ border-color:#d92d20; box-shadow:0 0 0 4px rgba(217,45,32,.12); }
+.cb-dp-typed:focus-within{ border-color:var(--blue-600); box-shadow:0 0 0 5px var(--blue-100); }
+/* ===========================================================
+   AV-DATE (av-date.js): calendario animado para cualquier
+   <input type="date"> del panel — mismo look que "Crear cita".
+   =========================================================== */
+.av-date-native{ display:none !important; }
+.av-date .cb-datepicker-trigger{ cursor:pointer; }
+.av-date.is-empty .cb-datepicker-value{ color:var(--muted, var(--grey)); font-weight:500; }
+.av-date.is-disabled{ opacity:.55; pointer-events:none; }
+.av-date .cb-datepicker-trigger.is-picked{ animation:avDatePop .35s cubic-bezier(.22,1.4,.36,1); }
+.av-date .av-date-label{ font-size:12.5px; font-weight:700; color:var(--ink); text-transform:capitalize; }
+.av-date .cb-datepicker-menu{ z-index:400; }
+.av-date.is-open .cb-datepicker-day{ animation:avDateDay .28s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 4ms); }
+.av-date .cb-datepicker-grid.is-slide-l{ animation:avDateSlideL .28s var(--ease); }
+.av-date .cb-datepicker-grid.is-slide-r{ animation:avDateSlideR .28s var(--ease); }
+.av-date .cb-datepicker-day.is-inrange{ background:var(--blue-50); color:var(--blue-700); border-radius:6px; }
+.av-date .cb-datepicker-day.is-selected{ animation:none; }
+@keyframes avDatePop{ 0%{ transform:scale(.97); } 60%{ transform:scale(1.02); } 100%{ transform:none; } }
+@keyframes avDateDay{ from{ opacity:0; transform:scale(.8); } to{ opacity:1; transform:none; } }
+@keyframes avDateSlideL{ from{ opacity:0; transform:translateX(14px); } to{ opacity:1; transform:none; } }
+@keyframes avDateSlideR{ from{ opacity:0; transform:translateX(-14px); } to{ opacity:1; transform:none; } }
+/* En los modales de exportar, a todo lo ancho */
+.vt-export-pick .av-date, .ce-export-pick .av-date{ width:100%; }
+/* Selector de mes (input type="month"): 12 meses en 3 columnas */
+.av-date .cb-datepicker-grid.av-date-months{ grid-template-columns:repeat(3, 1fr); gap:6px; padding-top:4px; }
+.av-date .cb-datepicker-day.av-date-month{ aspect-ratio:auto; height:38px; width:auto; border-radius:10px; font-size:13px; font-weight:600; text-transform:capitalize; }
+.av-date--month .av-date-label{ font-variant-numeric:tabular-nums; }
+/* AvDate "typed": se escribe dd/mm/aaaa o se elige en el calendario
+   (Clarito+ → fecha de nacimiento). Tocar "mes año" → lista de años. */
+.av-date--typed .cb-datepicker-trigger{ cursor:text; }
+.av-date--typed .cf-dp-caret{ cursor:pointer; }
+.av-date--typed input.av-date-typed,
+.av-date--typed input.av-date-typed:focus{
+  border:0 !important; padding:0 !important; box-shadow:none !important; background:transparent !important; outline:none !important;
+  height:auto !important; min-height:0 !important; border-radius:0 !important; width:auto !important;
+  flex:1 1 auto; min-width:0; font:inherit; font-size:14px; font-weight:600; color:var(--ink); letter-spacing:.02em;
+}
+.av-date--typed input.av-date-typed::placeholder{ color:var(--muted, var(--grey)); font-weight:500; }
+.av-date--typed .cb-datepicker-trigger:focus-within{ border-color:var(--blue-600); box-shadow:0 0 0 5px var(--blue-100); }
+.av-date--typed.is-bad .cb-datepicker-trigger{ border-color:#d92d20; box-shadow:0 0 0 4px rgba(217,45,32,.12); }
+.av-date-yearbtn{
+  border:0; background:transparent; cursor:pointer; padding:5px 10px; border-radius:8px; white-space:nowrap;
+  font-family:inherit; transition:background .2s var(--ease), color .2s var(--ease);
+}
+.av-date-yearbtn:hover, .av-date.is-years .av-date-yearbtn{ background:var(--accent-soft, var(--blue-50)); color:var(--accent, var(--blue-600)); }
+.av-date .cb-datepicker-day.av-date-year{ font-variant-numeric:tabular-nums; }
+body.dark .av-date--typed .cb-datepicker-trigger:focus-within{ box-shadow:0 0 0 5px rgba(137,146,255,.18); }
+@media (prefers-reduced-motion:reduce){
+  .av-date .cb-datepicker-day, .av-date .cb-datepicker-grid, .av-date .cb-datepicker-trigger{ animation:none !important; }
+}

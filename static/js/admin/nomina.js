@@ -113,6 +113,13 @@
       html += rowHTML(x);
     });
     body.innerHTML = html;
+    pickers(body);
+  }
+  // Fecha de ingreso con el calendario de Avante (se escribe dd/mm/aaaa o
+  // se elige; tocando "mes año" se cambia el año).
+  function pickers(root) {
+    if (!window.AvDate) return;
+    root.querySelectorAll('input[data-ingreso]').forEach(function (i) { if (!i._avDone) { i._avDone = true; window.AvDate.enhance(i, { typed: true }); } });
   }
   function load() {
     return api('/api/admin/nomina').then(function (d) {
@@ -149,6 +156,7 @@
       var row = nuevo.firstChild, foco = document.activeElement && document.activeElement.getAttribute('data-f');
       var focoEn = tr.contains(document.activeElement);
       tr.replaceWith(row);
+      pickers(row);
       if (focoEn && foco) { var n = row.querySelector('[data-f="' + foco + '"]'); if (n) n.focus(); }
       var ok = row.querySelector('[data-f="' + f + '"]'); if (ok) { ok.closest('.nom-money').classList.add('is-ok'); setTimeout(function () { ok.closest('.nom-money').classList.remove('is-ok'); }, 1200); }
       stats(); agDirty = true;
@@ -163,13 +171,14 @@
     var x = items.filter(function (i) { return key(i) === tr.getAttribute('data-k'); })[0]; if (!x) return;
     var v = inp.value || '';
     if (v === (x.ingreso || '')) return;
-    inp.classList.add('is-saving');
+    var fx = inp.closest('.av-date') || inp;
+    fx.classList.add('is-saving');
     api('/api/admin/nomina/ingreso/' + encodeURIComponent(x.role) + '/' + x.id, 'PUT', { ingreso: v }).then(function (d) {
       x.ingreso = d.ingreso; x.updated_by = d.updated_by;
-      inp.classList.remove('is-saving'); inp.classList.add('is-ok');
-      setTimeout(function () { inp.classList.remove('is-ok'); }, 1200);
+      fx.classList.remove('is-saving'); fx.classList.add('is-ok');
+      setTimeout(function () { fx.classList.remove('is-ok'); }, 1200);
       agDirty = true;
-    }).catch(function (er) { inp.classList.remove('is-saving'); inp.value = x.ingreso || ''; toast(er.message); });
+    }).catch(function (er) { fx.classList.remove('is-saving'); inp.value = x.ingreso || ''; toast(er.message); });
   });
   body.addEventListener('keydown', function (e) {
     if (!e.target.matches('input[data-f]')) return;
