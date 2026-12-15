@@ -256,3 +256,11 @@ body.dark .nom-help-steps .is-res b{ color:#aab2ff; }
 .nom-table .av-date.is-ok .cb-datepicker-trigger{ border-color:#1f9d55; background:#e8f7ee; }
 body.dark .nom-table .av-date.is-ok .cb-datepicker-trigger{ background:rgba(31,157,85,.14); }
 @media (max-width:620px){ .nom-table .av-date{ width:100%; } }
+/* Recibo individual de aguinaldo (menú ⋯ por fila) */
+.nom-table th.nom-act, .nom-table td.nom-act{ width:46px; text-align:right; padding-left:4px; }
+.nom-table td.nom-act .row-menu-dropdown{ min-width:170px; text-align:left; }
+@media (max-width:620px){
+  .nom-table td.nom-act{ width:auto; text-align:left; padding-left:0; }
+  .nom-table td.nom-act:empty{ display:none; }
+  .nom-table td.nom-act .row-menu-dropdown{ left:0; right:auto; transform-origin:top left; }
+}
