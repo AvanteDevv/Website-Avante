@@ -9,7 +9,7 @@
 .nom-who{ display:flex; align-items:center; gap:11px; min-width:200px; }
 .nom-who > div{ display:flex; flex-direction:column; gap:2px; min-width:0; }
 .nom-who b{ font-size:13.5px; font-weight:700; color:var(--ink); }
-.nom-who small{ font-size:12px; color:var(--grey); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
+.nom-who small{ font-size:12px; color:var(--grey); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px; }
 /* .nom-role (tag del puesto) está en base-de-datos.css: es el mismo de Trabajadores. */
 .nom-table tr.nom-divider td{
   font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--grey);
@@ -34,7 +34,7 @@
 .nom-money.is-ok{ border-color:#1f9d55; background:#e8f7ee; }
 body.dark .nom-money.is-ok{ background:rgba(31,157,85,.14); }
 .nom-dif{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink); }
-.nom-dif small{ display:block; font-size:10.5px; font-weight:500; color:var(--grey); margin-top:3px; white-space:normal; max-width:120px; margin-left:auto; line-height:1.35; }
+.nom-dif small{ display:block; font-size:10.5px; font-weight:500; color:var(--grey); margin-top:3px; white-space:normal; max-width:104px; margin-left:auto; line-height:1.35; }
 .nom-dim{ color:var(--grey); font-weight:500; }
 .nom-note{ font-size:12px; color:var(--grey); margin:0; padding:12px 24px 20px; line-height:1.5; }
 
@@ -139,8 +139,8 @@ body.dark .nom-tabs{ background:transparent; }
 .nom-date.is-ok{ border-color:#1f9d55; background:#e8f7ee; }
 body.dark .nom-date{ background:transparent; color-scheme:dark; }
 body.dark .nom-date.is-ok{ background:rgba(31,157,85,.14); }
-.nom-money{ width:122px; padding:8px 10px; }
-.nom-table th, .nom-table td{ padding-left:10px !important; padding-right:10px !important; }
+.nom-money{ width:114px; padding:8px 10px; }
+.nom-table th, .nom-table td{ padding-left:8px !important; padding-right:8px !important; }
 .nom-table th:first-child, .nom-table td:first-child{ padding-left:22px !important; }
 .nom-table th:last-child, .nom-table td:last-child{ padding-right:22px !important; }
 .nom-who{ min-width:180px; }
@@ -249,7 +249,8 @@ body.dark .nom-help-formula span{ background:rgba(137,146,255,.14); color:#c3c8f
 body.dark .nom-help-steps .is-res b{ color:#aab2ff; }
 .nom-table .suc-badge{ white-space:nowrap; }
 /* Fecha de ingreso con el calendario de Avante (AvDate) */
-.nom-table .av-date{ width:150px; }
+.nom-table .av-date{ width:134px; }
+.nom-table .av-date .cb-datepicker-trigger{ gap:6px; }
 .nom-table .av-date .cb-datepicker-trigger{ padding:7px 10px; font-size:12.5px; }
 .nom-table .av-date--typed input.av-date-typed, .nom-table .av-date--typed input.av-date-typed:focus{ font-size:12.5px !important; }
 .nom-table .av-date.is-saving{ opacity:.6; }
