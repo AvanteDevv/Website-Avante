@@ -228,6 +228,36 @@
               </div>
             </div>
           </div>
+          {{/* Lentes de contacto: sale en lugar de lo del armazón cuando la
+               categoría es "Lentes de contacto". */}}
+          <div class="inv-arm inv-lc" id="aLC" hidden>
+            <div class="inv-arm-col">
+              <div class="staff-field">
+                <span>Tipo de lente</span>
+                <div class="inv-seg inv-lc-seg" id="aLCTipo" role="radiogroup" aria-label="Tipo de lente de contacto">
+                  <button type="button" data-lc="esferico" role="radio">Esférico<small>miopía o hipermetropía</small></button>
+                  <button type="button" data-lc="torico" role="radio">Tórico<small>con astigmatismo</small></button>
+                </div>
+              </div>
+              <div class="staff-field">
+                <span>Graduación</span>
+                <div class="inv-lc-grad">
+                  <label><small>Esfera</small><input type="text" id="aLCEsf" inputmode="decimal" maxlength="6" placeholder="-2.00" autocomplete="off"></label>
+                  <label id="aLCCilWrap"><small>Cilindro</small><input type="text" id="aLCCil" inputmode="decimal" maxlength="6" placeholder="-0.75" autocomplete="off"></label>
+                  <label id="aLCEjeWrap"><small>Eje</small><input type="text" id="aLCEje" inputmode="numeric" maxlength="3" placeholder="180" autocomplete="off"></label>
+                </div>
+                <p class="inv-hint" id="aLCHint">De 0.25 en 0.25 (ej. -2.25 o +1.50).</p>
+              </div>
+            </div>
+            <div class="staff-field inv-color-field">
+              <span>Color</span>
+              <div class="inv-seg inv-lc-color-seg" id="aLCColorSeg" role="radiogroup" aria-label="¿Es de color?">
+                <button type="button" data-lcc="" role="radio">Transparente</button>
+                <button type="button" data-lcc="1" role="radio">De color</button>
+              </div>
+              <div class="inv-palette" id="aLCPalette" role="group" aria-label="Color del lente" hidden></div>
+            </div>
+          </div>
           <div class="staff-form-row inv-row-3">
             <div class="staff-field">
               <span>Unidad de compra</span>

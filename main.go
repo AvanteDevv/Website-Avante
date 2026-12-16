@@ -241,6 +241,7 @@ func main() {
 	// Panel de Inventario: columnas nuevas de artículos, departamentos,
 	// categorías, ajustes y kárdex (movimientos).
 	db.EnsureInventarioProTables()
+	models.EnsureLentesContactoCategoria()
 	// Números de rastreo (AVT…) para la existencia que ya había.
 	go models.BackfillInvPiezas()
 	// Cuenta del panel de Inventario (inventario@avanteoptics.mx).

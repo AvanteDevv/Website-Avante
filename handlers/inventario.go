@@ -174,6 +174,12 @@ type invArticuloBody struct {
 	ColoresExtra   []string `json:"colores_extra"`
 	MicaTipo       string   `json:"mica_tipo"`
 	Materiales     []string `json:"materiales"`
+	// Lentes de contacto (los valida models.normLenteContacto)
+	LCTipo     string   `json:"lc_tipo"`
+	LCEsfera   *float64 `json:"lc_esfera"`
+	LCCilindro *float64 `json:"lc_cilindro"`
+	LCEje      *int     `json:"lc_eje"`
+	LCColor    string   `json:"lc_color"`
 }
 
 func invMoneyOK(vs ...float64) bool {
@@ -295,6 +301,7 @@ func bindInvArticulo(c *gin.Context) (models.InvArticulo, bool) {
 		Mayoreo2: b.Mayoreo2, Mayoreo3: b.Mayoreo3, Mayoreo4: b.Mayoreo4,
 		Existencia: b.Existencia, Minimo: b.Minimo, Maximo: b.Maximo, Localizacion: b.Localizacion, PromoPct: b.PromoPct,
 		TipoArmazon: b.TipoArmazon, ColorPrincipal: b.ColorPrincipal, ColoresExtra: extras, MicaTipo: b.MicaTipo, Materiales: mats,
+		LCTipo: b.LCTipo, LCEsfera: b.LCEsfera, LCCilindro: b.LCCilindro, LCEje: b.LCEje, LCColor: b.LCColor,
 	}, true
 }
 
@@ -310,6 +317,8 @@ func invArticuloErr(c *gin.Context, where string, err error, clave string) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Ese departamento ya no existe."})
 	case errors.Is(err, models.ErrInvCatNotFound):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Esa categoría ya no existe."})
+	case errors.As(err, new(*models.ErrLenteContacto)):
+		c.JSON(http.StatusBadRequest, gin.H{"error": strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."})
 	case strings.Contains(err.Error(), "categoría no es del departamento"), strings.Contains(err.Error(), "servicio"):
 		c.JSON(http.StatusBadRequest, gin.H{"error": strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."})
 	default:

@@ -49,6 +49,13 @@ func EnsureInventarioProTables() {
 		{"mica_tipo", "VARCHAR(12) NOT NULL DEFAULT ''"},
 		// Materiales del armazón, separados por coma (Metal,Acetato…).
 		{"materiales", "VARCHAR(160) NOT NULL DEFAULT ''"},
+		// Lentes de contacto: "esferico" | "torico" | "" (no es lente de
+		// contacto), graduación y color ("" = transparente).
+		{"lc_tipo", "VARCHAR(10) NOT NULL DEFAULT ''"},
+		{"lc_esfera", "DECIMAL(5,2) NULL"},
+		{"lc_cilindro", "DECIMAL(5,2) NULL"},
+		{"lc_eje", "SMALLINT NULL"},
+		{"lc_color", "VARCHAR(40) NOT NULL DEFAULT ''"},
 	}
 	for _, c := range cols {
 		if err := addColumnIfMissing("inventory_items", c.name, c.ddl); err != nil {

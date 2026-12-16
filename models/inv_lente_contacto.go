@@ -1,0 +1,114 @@
+package models
+
+import (
+	"database/sql"
+	"log"
+	"math"
+	"strings"
+
+	"avante-optics/db"
+)
+
+// LENTES DE CONTACTO en el inventario.
+//
+// Un lente de contacto es un artículo de la categoría "Lentes de contacto"
+// (se crea sola al arrancar si no hay ninguna categoría con "contacto" en
+// el nombre). En lugar de tipo de armazón, mica, color y material, lleva:
+//   - lc_tipo:     "esferico" (solo miopía o hipermetropía) o "torico"
+//                  (miopía/hipermetropía con astigmatismo).
+//   - lc_esfera:   graduación esférica (-20.00 a +20.00, de 0.25 en 0.25).
+//   - lc_cilindro: solo tóricos: el astigmatismo (-0.25 a -10.00).
+//   - lc_eje:      solo tóricos: el eje del astigmatismo (1 a 180).
+//   - lc_color:    "" = transparente; si es de color, el nombre del color.
+// La marca es la misma columna "marca" de los demás artículos.
+
+const (
+	LCEsferico = "esferico"
+	LCTorico   = "torico"
+)
+
+// ErrLenteContacto: un dato del lente de contacto no es válido (el
+// handler lo regresa como 400 con el mensaje).
+type ErrLenteContacto struct{ Msg string }
+
+func (e *ErrLenteContacto) Error() string { return e.Msg }
+
+// esCuarto: la graduación va de 0.25 en 0.25.
+func esCuarto(v float64) bool {
+	return math.Abs(v*4-math.Round(v*4)) < 1e-6
+}
+
+// normLenteContacto valida y limpia los datos del lente de contacto.
+// Si no trae tipo, no es lente de contacto y se borran todos.
+func normLenteContacto(a *InvArticulo) error {
+	a.LCTipo = strings.TrimSpace(strings.ToLower(a.LCTipo))
+	a.LCColor = strings.TrimSpace(a.LCColor)
+	if len([]rune(a.LCColor)) > 40 {
+		a.LCColor = string([]rune(a.LCColor)[:40])
+	}
+	if a.LCTipo != LCEsferico && a.LCTipo != LCTorico {
+		a.LCTipo, a.LCEsfera, a.LCCilindro, a.LCEje, a.LCColor = "", nil, nil, nil, ""
+		return nil
+	}
+	if a.LCEsfera == nil {
+		return &ErrLenteContacto{"escribe la graduación (esfera) del lente de contacto"}
+	}
+	if *a.LCEsfera < -20 || *a.LCEsfera > 20 || !esCuarto(*a.LCEsfera) {
+		return &ErrLenteContacto{"la esfera va de -20.00 a +20.00, de 0.25 en 0.25"}
+	}
+	if a.LCTipo == LCEsferico {
+		a.LCCilindro, a.LCEje = nil, nil
+		return nil
+	}
+	if a.LCCilindro == nil || a.LCEje == nil {
+		return &ErrLenteContacto{"un lente tórico lleva cilindro y eje"}
+	}
+	// El cilindro se maneja en negativo; si lo escriben positivo se voltea.
+	if *a.LCCilindro > 0 {
+		v := -*a.LCCilindro
+		a.LCCilindro = &v
+	}
+	if *a.LCCilindro == 0 || *a.LCCilindro < -10 || !esCuarto(*a.LCCilindro) {
+		return &ErrLenteContacto{"el cilindro va de -0.25 a -10.00, de 0.25 en 0.25"}
+	}
+	if *a.LCEje < 1 || *a.LCEje > 180 {
+		return &ErrLenteContacto{"el eje va de 1 a 180"}
+	}
+	return nil
+}
+
+// saveLenteContacto guarda las columnas lc_* del artículo (dentro de la
+// transacción del alta o justo después de editar).
+func saveLenteContacto(ex interface {
+	Exec(string, ...interface{}) (sql.Result, error)
+}, id int64, a InvArticulo) error {
+	var esf, cil, eje interface{}
+	if a.LCEsfera != nil {
+		esf = round2(*a.LCEsfera)
+	}
+	if a.LCCilindro != nil {
+		cil = round2(*a.LCCilindro)
+	}
+	if a.LCEje != nil {
+		eje = *a.LCEje
+	}
+	_, err := ex.Exec(`UPDATE inventory_items SET lc_tipo = ?, lc_esfera = ?, lc_cilindro = ?, lc_eje = ?, lc_color = ? WHERE id = ?`,
+		a.LCTipo, esf, cil, eje, a.LCColor, id)
+	return err
+}
+
+// EnsureLentesContactoCategoria crea la categoría "LENTES DE CONTACTO" si
+// todavía no hay ninguna con "contacto" en el nombre. Se llama al arrancar.
+func EnsureLentesContactoCategoria() {
+	var n int
+	if err := db.DB.QueryRow("SELECT COUNT(*) FROM inv_categorias WHERE LOWER(nombre) LIKE '%contacto%'").Scan(&n); err != nil {
+		log.Printf("inventario: no se pudo revisar la categoría de lentes de contacto: %v", err)
+		return
+	}
+	if n > 0 {
+		return
+	}
+	if _, err := CreateInvCategoria(InvCategoria{Nombre: "LENTES DE CONTACTO"}); err != nil {
+		log.Printf("inventario: no se pudo crear la categoría de lentes de contacto: %v", err)
+	}
+}

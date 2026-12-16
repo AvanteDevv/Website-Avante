@@ -1829,3 +1829,12 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
   .inv-lim-card.is-shake, .inv-lim-overlay.open .inv-lim-ico, #tbLimite:hover svg{ animation:none; }
 }
 .inv-limcfg-card .staff-error:empty{ display:none; }
+/* ---- Lentes de contacto (formulario de artículo) ---- */
+.inv-lc-seg button{ display:flex; flex-direction:column; align-items:center; gap:1px; flex:1; line-height:1.15; padding-top:7px; padding-bottom:7px; }
+.inv-lc-seg button small{ font-size:10px; font-weight:600; opacity:.75; }
+.inv-lc-color-seg{ align-self:flex-start; margin-bottom:10px; }
+.inv-lc-grad{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.inv-lc-grad label{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.inv-lc-grad label[hidden]{ display:none; }
+.inv-lc-grad small{ font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.inv-lc-grad input{ width:100%; font-variant-numeric:tabular-nums; text-align:center; }
