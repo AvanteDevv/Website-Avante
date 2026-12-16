@@ -181,7 +181,7 @@
             <div id="aCategoria"></div>
           </div>
           <div class="inv-arm" id="aArmazon">
-            <div class="inv-arm-col">
+            <div class="inv-arm-col" id="aArmCol">
               <div class="staff-field">
                 <span>Tipo de armazón <em>(opcional)</em></span>
                 <div id="aTipoArm"></div>
@@ -200,7 +200,7 @@
                 </div>
               </div>
             </div>
-            <div class="staff-field inv-color-field">
+            <div class="staff-field inv-color-field" id="aColorField">
               <span>Color <em>(principal y, si es combinado, hasta 2 más)</em></span>
               <div class="inv-color-sum" id="aColorSum"></div>
               <div class="inv-palette" id="aPalette" role="group" aria-label="Colores"></div>
@@ -211,7 +211,7 @@
                 <button type="button" class="btn solid small" id="aColorAdd">Agregar</button>
               </div>
             </div>
-            <div class="staff-field inv-mat-field">
+            <div class="staff-field inv-mat-field" id="aMatField">
               <span>Material <em>(uno o varios, hasta 4)</em></span>
               <div class="inv-palette inv-mats" id="aMats" role="group" aria-label="Materiales"></div>
               <div class="inv-color-new" id="aMatNew" hidden>
@@ -259,6 +259,11 @@
               <div class="inv-palette" id="aLCPalette" role="group" aria-label="Color del lente" hidden></div>
             </div>
           </div>
+          {{/* Líquidos (Líquido limpiador…): contenido en ml. */}}
+          <label class="staff-field inv-ml-field" id="aMLField" hidden>
+            <span>Contenido <em>(ml)</em></span>
+            <input type="text" id="aML" inputmode="decimal" maxlength="7" placeholder="Ej. 60" autocomplete="off">
+          </label>
           <div class="staff-form-row inv-row-3">
             <div class="staff-field">
               <span>Unidad de compra</span>

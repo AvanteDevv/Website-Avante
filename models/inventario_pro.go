@@ -98,7 +98,9 @@ type InvArticulo struct {
 	LCCilindro *float64 `json:"lc_cilindro"`
 	LCEje      *int     `json:"lc_eje"`
 	LCColor    string   `json:"lc_color"`
-	UpdatedAt  string   `json:"updated_at"`
+	// Líquidos (Líquido limpiador…): contenido en ml.
+	ContenidoML *float64 `json:"contenido_ml"`
+	UpdatedAt   string   `json:"updated_at"`
 	// Foto principal (URL) y, al traer uno solo, todas sus fotos.
 	Foto  string    `json:"foto"`
 	Fotos []InvFoto `json:"fotos,omitempty"`
@@ -115,7 +117,7 @@ const invArticuloSelect = `
 	       i.mayoreo_2, i.mayoreo_3, i.mayoreo_4,
 	       i.cantidad_actual, i.inv_minimo, i.inv_maximo, i.localizacion, i.promo_pct,
 	       i.tipo_armazon, i.color_principal, i.colores_extra, i.mica_tipo, i.materiales,
-	       i.lc_tipo, i.lc_esfera, i.lc_cilindro, i.lc_eje, i.lc_color,
+	       i.lc_tipo, i.lc_esfera, i.lc_cilindro, i.lc_eje, i.lc_color, i.contenido_ml,
 	       DATE_FORMAT(i.updated_at, '%Y-%m-%dT%H:%i:%s'),
 	       COALESCE(` + invFotoPrincipalSQL + `, 0)
 	FROM inventory_items i
@@ -126,7 +128,7 @@ func scanInvArticulo(sc interface{ Scan(...interface{}) error }) (InvArticulo, e
 	var a InvArticulo
 	var fotoID int64
 	var extra, mats string
-	var lcEsf, lcCil sql.NullFloat64
+	var lcEsf, lcCil, ml sql.NullFloat64
 	var lcEje sql.NullInt64
 	err := sc.Scan(&a.ID, &a.Clave, &a.ClaveAlterna, &a.Descripcion, &a.Marca,
 		&a.DepartamentoID, &a.Departamento, &a.CategoriaID, &a.Categoria,
@@ -135,7 +137,11 @@ func scanInvArticulo(sc interface{ Scan(...interface{}) error }) (InvArticulo, e
 		&a.Mayoreo2, &a.Mayoreo3, &a.Mayoreo4,
 		&a.Existencia, &a.Minimo, &a.Maximo, &a.Localizacion, &a.PromoPct,
 		&a.TipoArmazon, &a.ColorPrincipal, &extra, &a.MicaTipo, &mats,
-		&a.LCTipo, &lcEsf, &lcCil, &lcEje, &a.LCColor, &a.UpdatedAt, &fotoID)
+		&a.LCTipo, &lcEsf, &lcCil, &lcEje, &a.LCColor, &ml, &a.UpdatedAt, &fotoID)
+	if ml.Valid {
+		v := ml.Float64
+		a.ContenidoML = &v
+	}
 	if lcEsf.Valid {
 		v := lcEsf.Float64
 		a.LCEsfera = &v

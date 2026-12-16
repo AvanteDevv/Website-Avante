@@ -180,6 +180,8 @@ type invArticuloBody struct {
 	LCCilindro *float64 `json:"lc_cilindro"`
 	LCEje      *int     `json:"lc_eje"`
 	LCColor    string   `json:"lc_color"`
+	// Líquidos: contenido en ml
+	ContenidoML *float64 `json:"contenido_ml"`
 }
 
 func invMoneyOK(vs ...float64) bool {
@@ -302,6 +304,7 @@ func bindInvArticulo(c *gin.Context) (models.InvArticulo, bool) {
 		Existencia: b.Existencia, Minimo: b.Minimo, Maximo: b.Maximo, Localizacion: b.Localizacion, PromoPct: b.PromoPct,
 		TipoArmazon: b.TipoArmazon, ColorPrincipal: b.ColorPrincipal, ColoresExtra: extras, MicaTipo: b.MicaTipo, Materiales: mats,
 		LCTipo: b.LCTipo, LCEsfera: b.LCEsfera, LCCilindro: b.LCCilindro, LCEje: b.LCEje, LCColor: b.LCColor,
+		ContenidoML: b.ContenidoML,
 	}, true
 }
 

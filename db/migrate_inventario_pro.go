@@ -56,6 +56,8 @@ func EnsureInventarioProTables() {
 		{"lc_cilindro", "DECIMAL(5,2) NULL"},
 		{"lc_eje", "SMALLINT NULL"},
 		{"lc_color", "VARCHAR(40) NOT NULL DEFAULT ''"},
+		// Líquidos (Líquido limpiador…): contenido en ml.
+		{"contenido_ml", "DECIMAL(8,1) NULL"},
 	}
 	for _, c := range cols {
 		if err := addColumnIfMissing("inventory_items", c.name, c.ddl); err != nil {

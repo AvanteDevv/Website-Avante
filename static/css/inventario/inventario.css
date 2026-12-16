@@ -1843,3 +1843,8 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
 .inv-lc-seg{ border-radius:18px; }
 .inv-lc-seg button{ min-width:0; padding-left:6px; padding-right:6px; border-radius:14px; white-space:normal; text-align:center; }
 @media (max-width:640px){ .inv-arm.inv-lc{ grid-template-columns:1fr; } }
+/* Accesorios: del bloque de armazón solo color y/o material (sin tipo ni mica) */
+.inv-arm.is-acc{ grid-template-columns:minmax(0, 1fr); }
+.inv-arm > [hidden]{ display:none; }
+.inv-ml-field{ max-width:220px; }
+.staff-form-row:has(> #aMarcaField[hidden]):has(> #aModeloField[hidden]){ display:none; }

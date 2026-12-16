@@ -40,9 +40,13 @@ func esCuarto(v float64) bool {
 	return math.Abs(v*4-math.Round(v*4)) < 1e-6
 }
 
-// normLenteContacto valida y limpia los datos del lente de contacto.
-// Si no trae tipo, no es lente de contacto y se borran todos.
+// normLenteContacto valida y limpia los datos del lente de contacto (y
+// el contenido en ml de los líquidos). Si no trae tipo, no es lente de
+// contacto y se borran todos los lc_*.
 func normLenteContacto(a *InvArticulo) error {
+	if a.ContenidoML != nil && (*a.ContenidoML <= 0 || *a.ContenidoML > 10000) {
+		return &ErrLenteContacto{"el contenido va de 1 a 10,000 ml"}
+	}
 	a.LCTipo = strings.TrimSpace(strings.ToLower(a.LCTipo))
 	a.LCColor = strings.TrimSpace(a.LCColor)
 	if len([]rune(a.LCColor)) > 40 {
@@ -88,8 +92,8 @@ func normLenteContacto(a *InvArticulo) error {
 	return nil
 }
 
-// saveLenteContacto guarda las columnas lc_* del artículo (dentro de la
-// transacción del alta o justo después de editar).
+// saveLenteContacto guarda las columnas lc_* y contenido_ml del artículo
+// (dentro de la transacción del alta o justo después de editar).
 func saveLenteContacto(ex interface {
 	Exec(string, ...interface{}) (sql.Result, error)
 }, id int64, a InvArticulo) error {
@@ -103,16 +107,21 @@ func saveLenteContacto(ex interface {
 	if a.LCEje != nil {
 		eje = *a.LCEje
 	}
-	_, err := ex.Exec(`UPDATE inventory_items SET lc_tipo = ?, lc_esfera = ?, lc_cilindro = ?, lc_eje = ?, lc_color = ? WHERE id = ?`,
-		a.LCTipo, esf, cil, eje, a.LCColor, id)
+	var ml interface{}
+	if a.ContenidoML != nil {
+		ml = math.Round(*a.ContenidoML*10) / 10
+	}
+	_, err := ex.Exec(`UPDATE inventory_items SET lc_tipo = ?, lc_esfera = ?, lc_cilindro = ?, lc_eje = ?, lc_color = ?, contenido_ml = ? WHERE id = ?`,
+		a.LCTipo, esf, cil, eje, a.LCColor, ml, id)
 	return err
 }
 
 // EnsureLentesContactoCategoria crea la categoría "LENTES DE CONTACTO" si
-// todavía no hay ninguna con "contacto" en el nombre. Se llama al arrancar.
+// todavía no hay una "LENTE(S) DE CONTACTO" (ESTUCHE LENTE DE CONTACTO es
+// otra cosa). Se llama al arrancar.
 func EnsureLentesContactoCategoria() {
 	var n int
-	if err := db.DB.QueryRow("SELECT COUNT(*) FROM inv_categorias WHERE LOWER(nombre) LIKE '%contacto%'").Scan(&n); err != nil {
+	if err := db.DB.QueryRow("SELECT COUNT(*) FROM inv_categorias WHERE LOWER(nombre) LIKE 'lente% de contacto'").Scan(&n); err != nil {
 		log.Printf("inventario: no se pudo revisar la categoría de lentes de contacto: %v", err)
 		return
 	}
