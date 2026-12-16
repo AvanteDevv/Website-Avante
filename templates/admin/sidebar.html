@@ -92,7 +92,11 @@
           <a href="/admin/citas" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-citas"}} active{{end}}"><i data-feather="calendar"></i><span>Citas</span><span class="cuenta-nav-tooltip">Citas</span></a>
           <a href="/admin/punto-de-venta" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-punto-de-venta"}} active{{end}}"><i data-feather="shopping-cart"></i><span>Punto de venta</span><span class="cuenta-nav-tooltip">Punto de venta</span></a>
           <a href="/admin/ventas" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-ventas"}} active{{end}}"><i data-feather="bar-chart-2"></i><span>Ventas</span><span class="cuenta-nav-tooltip">Ventas del punto de venta</span></a>
-          <a href="/admin/base-de-datos" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-base-de-datos"}} active{{end}}"><i data-feather="database"></i><span>Base de datos</span><span class="cuenta-nav-tooltip">Clientes</span></a>
+          <a href="/receptionist/consultas" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "receptionist-consultas"}} active{{end}}"><i data-feather="clipboard"></i><span>Consultas</span><span class="cuenta-nav-tooltip">Recepción · Consultas</span></a>
+          <a href="/receptionist/corte-de-caja" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "receptionist-corte"}} active{{end}}"><i data-feather="dollar-sign"></i><span>Corte de caja</span><span class="cuenta-nav-tooltip">Recepción · Corte de caja</span></a>
+          <a href="/receptionist/clarito-plus" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "receptionist-clarito-plus"}} active{{end}}"><i data-feather="award"></i><span>Clarito+</span><span class="cuenta-nav-tooltip">Recepción · Clarito+</span></a>
+          <a href="/receptionist/plantillas" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "receptionist-plantillas"}} active{{end}}"><i data-feather="file-text"></i><span>Plantillas</span><span class="cuenta-nav-tooltip">Recepción · Plantillas</span></a>
+          <a href="/receptionist/administracion" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "receptionist-administracion"}} active{{end}}"><i data-feather="folder"></i><span>Documentos</span><span class="cuenta-nav-tooltip">Recepción · Administración (formatos y documentos)</span></a>
         </div>
       </div>
     </div>
@@ -163,6 +167,7 @@
       <button type="button" class="cuenta-nav-link cuenta-nav-parent" aria-expanded="false"><i data-feather="briefcase"></i><span>Administración</span><svg class="cuenta-nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
       <div class="cuenta-nav-children">
         <div class="cuenta-nav-children-inner">
+          <a href="/admin/base-de-datos" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-base-de-datos"}} active{{end}}"><i data-feather="database"></i><span>Base de datos</span><span class="cuenta-nav-tooltip">Clientes</span></a>
           <a href="/admin/contabilidad" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-contabilidad"}} active{{end}}"><i data-feather="dollar-sign"></i><span>Contabilidad</span><span class="cuenta-nav-tooltip">Contabilidad</span></a>
           <a href="/admin/facturacion" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-facturacion"}} active{{end}}"><i data-feather="file-text"></i><span>Facturación</span><span class="cuenta-nav-tooltip">Facturación</span></a>
           <a href="/admin/nomina" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-nomina"}} active{{end}}"><i data-feather="credit-card"></i><span>Nómina</span><span class="cuenta-nav-tooltip">Nómina</span></a>
