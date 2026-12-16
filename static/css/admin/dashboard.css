@@ -386,3 +386,11 @@ body.dark .db-offline{ background:rgba(255,170,40,.12); border-color:rgba(255,17
 .db-adm-link:hover{ text-decoration:underline; }
 body.dark .db-adm-year{ background:transparent; }
 body.dark .db-adm-link{ color:#aab2ff; }
+/* ---- Marketing ---- */
+.db-kpi.is-violet strong{ color:#7c3aed; }
+body.dark .db-kpi.is-violet strong{ color:#b79cff; }
+.db-mkt-hoy{ display:inline-block; font-size:11px; font-weight:700; color:#fff; background:var(--green); padding:2px 9px; border-radius:100px; }
+.db-mkt-wa{ color:var(--blue-600); font-weight:600; text-decoration:none; white-space:nowrap; }
+.db-mkt-wa:hover{ text-decoration:underline; }
+body.dark .db-mkt-wa{ color:#9aa3ff; }
+.db-table td small.db-mkt-src{ display:inline-block; margin-left:6px; }

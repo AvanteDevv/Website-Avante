@@ -1119,6 +1119,7 @@ func main() {
 		apiAdmin.GET("/dashboard", onlyAdmin, adminHandlers.DashboardData)
 		apiAdmin.GET("/dashboard/eventos", onlyAdmin, handlers.DashboardEventos)
 		apiAdmin.GET("/dashboard/administracion", facStaff, handlers.AdminDashboardAdministracion)
+		apiAdmin.GET("/dashboard/marketing", onlyAdmin, handlers.AdminDashboardMarketing)
 		apiAdmin.GET("/bitacora", onlyAdmin, adminHandlers.ListBitacora)
 		apiAdmin.GET("/bitacora/personas", onlyAdmin, adminHandlers.BitacoraPeople)
 		apiAdmin.GET("/bitacora/eventos", onlyAdmin, handlers.BitacoraEventos) // tiempo real (SSE)

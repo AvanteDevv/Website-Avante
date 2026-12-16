@@ -36,7 +36,7 @@
   function plural(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
 
   /* ---------------- estado ---------------- */
-  var state = { period: 'mes', tab: TABS[0], data: null, seq: 0, desde: '', hasta: '', adm: null, admAnio: new Date().getFullYear(), admSeq: 0 };
+  var state = { period: 'mes', tab: TABS[0], data: null, seq: 0, desde: '', hasta: '', adm: null, admAnio: new Date().getFullYear(), admSeq: 0, mkt: null, mktAt: 0, mktSeq: 0 };
   try {
     var savedP = localStorage.getItem('dbPeriod');
     if (savedP && document.querySelector('#dbPeriod button[data-period="' + savedP + '"]') && savedP !== 'rango') state.period = savedP;
@@ -214,7 +214,7 @@
       out += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="db-grid"/>' +
         '<text x="' + (P.l - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" class="db-axis">' + (o.money ? (v >= 1000 ? '$' + (Math.round(v / 100) / 10).toLocaleString('es-MX') + 'k' : '$' + num(v)) : num(v)) + '</text>';
     }
-    var every = Math.ceil(n / (W < 500 ? 7 : 14));
+    var every = o.allLabels ? 1 : Math.ceil(n / (W < 500 ? 7 : 14));
     rows.forEach(function (r, i) {
       var cx = P.l + slot * i + slot / 2;
       var tipTxt = '<b>' + esc(r.label) + '</b>' + series.map(function (s) {
@@ -241,7 +241,7 @@
       }
       out += '</g>';
       out += '<rect class="db-hit" x="' + (P.l + slot * i).toFixed(1) + '" y="' + P.t + '" width="' + slot.toFixed(1) + '" height="' + (y0 - P.t) + '" data-tip="' + esc(tipTxt) + '"/>';
-      if (i % every === 0 || i === n - 1 && n <= 14) out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" class="db-axis">' + esc(r.label) + '</text>';
+      if (i % every === 0 || i === n - 1 && (n <= 14 || o.allLabels)) out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" class="db-axis">' + esc(r.label) + '</text>';
     });
     var legend = series.length > 1 || o.legend ? '<div class="db-chart-legend">' + series.map(function (s) {
       return '<span><i style="background:' + s.color + '"></i>' + esc(s.label) + '</span>';
@@ -438,6 +438,93 @@
   });
 
   /* =======================================================
+     MARKETING: clientela por edad (gráfica poblacional)
+       GET /api/admin/dashboard/marketing
+     La fecha de nacimiento es la que captura recepción (clientes del
+     punto de venta y citas). No depende del periodo.
+     ======================================================= */
+  function loadMkt() {
+    var pane = document.querySelector('.db-pane[data-pane="marketing"]');
+    var seq = ++state.mktSeq;
+    if (!pane.innerHTML.trim()) {
+      var k = ''; for (var i = 0; i < 8; i++) k += '<div class="db-kpi db-skel"></div>';
+      pane.innerHTML = '<div class="db-kpis">' + k + '</div><div class="db-card is-wide db-skel db-skel-chart"></div>';
+    } else { $('dbStage').classList.add('is-loading'); }
+    fetch('/api/admin/dashboard/marketing', { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.error || 'No se pudo cargar.'); return j; }); })
+      .then(function (d) {
+        if (seq !== state.mktSeq) return;
+        state.mkt = d; state.mktAt = Date.now();
+        $('dbError').hidden = true;
+        if (state.tab === 'marketing') renderPane('marketing');
+      })
+      .catch(function (err) {
+        if (seq !== state.mktSeq) return;
+        $('dbError').textContent = err.message || 'No se pudo cargar.';
+        $('dbError').hidden = false;
+      })
+      .finally(function () { if (seq === state.mktSeq) $('dbStage').classList.remove('is-loading'); });
+  }
+  function faltan(d) { return d === 0 ? '<b class="db-mkt-hoy">Hoy</b>' : d === 1 ? 'Mañana' : 'En ' + d + ' días'; }
+  function waLink(cel) {
+    var d = String(cel || '').replace(/\D+/g, '');
+    if (d.length < 10) return esc(cel || '—');
+    if (d.length === 10) d = '52' + d;
+    return '<a class="db-mkt-wa" href="https://wa.me/' + d + '" target="_blank" rel="noopener">' + esc(cel) + '</a>';
+  }
+  // "Generación Z (1997–2012)" → nombre arriba y años abajo, para que no se corte.
+  function partir(x) {
+    var k = x.label.indexOf(' (');
+    return k > 0 ? { label: x.label.slice(0, k), sub: x.label.slice(k + 2, -1), n: x.n } : { label: x.label, n: x.n };
+  }
+  function paneMarketing(m) {
+    var cob = pct(m.con_fecha, m.personas);
+    var html = '<div class="db-kpis">' +
+      kpi({ label: 'Clientes con fecha de nacimiento', value: m.con_fecha, big: true, tone: 'blue', sub: cob != null ? cob + '% de ' + plural(m.personas, 'cliente', 'clientes') : 'todavía no hay clientes' }) +
+      kpi({ label: 'Edad promedio', text: m.con_fecha ? (Math.round(m.promedio * 10) / 10).toLocaleString('es-MX') + ' años' : '—', big: true }) +
+      kpi({ label: 'Edad mediana', text: m.con_fecha ? (Math.round(m.mediana * 10) / 10).toLocaleString('es-MX') + ' años' : '—', sub: 'la mitad tiene menos y la otra mitad más' }) +
+      kpi({ label: 'Grupo más grande', text: m.grupo_top_n ? m.grupo_top + ' años' : '—', sub: m.grupo_top_n ? plural(m.grupo_top_n, 'cliente', 'clientes') : '' }) +
+      kpi({ label: 'Menores de 18', value: m.menores, sub: m.con_fecha ? pct(m.menores, m.con_fecha) + '% · campañas para papás' : '' }) +
+      kpi({ label: '40 años o más', value: m.mayores_40, tone: 'violet', sub: m.con_fecha ? pct(m.mayores_40, m.con_fecha) + '% · edad de la vista cansada' : '' }) +
+      kpi({ label: 'Cumplen años este mes', value: m.cumple_mes, tone: m.cumple_mes ? 'green' : '', sub: 'para felicitarlos con una promoción' }) +
+      kpi({ label: 'Sin fecha de nacimiento', value: m.sin_fecha, tone: m.sin_fecha ? 'amber' : '', sub: m.sin_fecha ? 'pídela en recepción al atenderlos' : 'todos la tienen' }) +
+    '</div>';
+    var tot = m.con_fecha;
+    var rows = (m.edades || []).map(function (x) { return { label: x.label, n: x.n }; });
+    // En el celular no caben 17 barras legibles: se juntan de 10 en 10 años.
+    var de10 = window.matchMedia('(max-width: 620px)').matches;
+    if (de10) {
+      var r10 = [];
+      rows.forEach(function (r, i) {
+        if (i === rows.length - 1) { r10.push(r); return; } // 80+
+        var g = Math.floor(i / 2);
+        if (!r10[g]) r10[g] = { label: (g * 10) + '–' + (g * 10 + 9), n: 0 };
+        r10[g].n += r.n;
+      });
+      rows = r10;
+    }
+    html += card('Gráfica poblacional', 'Clientes por grupo de edad (cada barra son ' + (de10 ? 10 : 5) + ' años). Sale de la fecha de nacimiento que captura recepción en el punto de venta y en las citas.',
+      tot ? columns(rows, [{ key: 'n', label: 'Clientes', color: C.blue, count: true }], {
+        allLabels: true,
+        extraTip: function (r) { return '<span class="db-tip-row">' + (tot ? Math.round(r.n * 100 / tot) : 0) + '% de los clientes con fecha</span>'; }
+      }) : empty('Todavía no hay clientes con fecha de nacimiento.'), 'is-wide');
+    html += '<div class="db-grid-2">' +
+      card('Por etapa de vida', 'Para decidir a quién dirigir cada campaña.',
+        hbars((m.etapas || []).map(partir), { empty: 'Sin fechas de nacimiento.' })) +
+      card('Por generación', 'Según el año en que nacieron.',
+        hbars((m.generacion || []).map(partir), { empty: 'Sin fechas de nacimiento.' })) +
+    '</div>';
+    var cs = m.cumpleanos || [];
+    html += card('Cumpleaños de los próximos 30 días', 'El celular abre WhatsApp para mandarles su felicitación.',
+      table([{ t: 'Cliente' }, { t: 'Celular' }, { t: 'Cumpleaños' }, { t: 'Cumple', num: true }, { t: 'Cuándo' }], cs.map(function (x) {
+        return ['<b>' + esc(x.nombre || '—') + '</b><small class="db-mkt-src">' + esc(x.fuente) + '</small>', waLink(x.celular), esc(corta(x.fecha)), num(x.cumple) + ' años', faltan(x.dias)];
+      }), { empty: 'Nadie cumple años en los próximos 30 días.' }), 'is-wide');
+    html += card('De dónde sale la fecha', 'Clientes con fecha de nacimiento según dónde se capturó (si está en los dos, cuenta como cliente del punto de venta).',
+      hbars((m.fuentes || []).map(function (x) { return { label: x.label, n: x.n }; }), { empty: 'Sin fechas de nacimiento.' }));
+    return html;
+  }
+
+  /* =======================================================
      INVENTARIO
      ======================================================= */
   // n = piezas, m = modelos (artículos distintos), extra = color hex
@@ -577,6 +664,14 @@
       if (animate !== false) animateIn(pane);
       return;
     }
+    if (tab === 'marketing') {
+      // Va aparte: es la clientela de hoy, no depende del periodo. Se
+      // vuelve a pedir si ya pasaron más de 5 minutos.
+      if (!state.mkt || Date.now() - state.mktAt > 5 * 60 * 1000) { loadMkt(); if (!state.mkt) return; }
+      pane.innerHTML = paneMarketing(state.mkt);
+      if (animate !== false) animateIn(pane);
+      return;
+    }
     if (!state.data) return;
     pane.innerHTML = RENDER[tab](state.data);
     pane.setAttribute('data-for', state.data.desde + state.data.hasta);
@@ -599,8 +694,8 @@
       if (on && dir && !reduce) { void p.offsetWidth; p.classList.add(dir > 0 ? 'is-enter-r' : 'is-enter-l'); }
     });
     // El periodo no aplica a Administración (nómina de hoy, aguinaldo por año).
-    $('dbPeriodWrap').hidden = tab === 'administracion';
-    if (state.data || tab === 'administracion') renderPane(tab);
+    $('dbPeriodWrap').hidden = tab === 'administracion' || tab === 'marketing';
+    if (state.data || tab === 'administracion' || tab === 'marketing') renderPane(tab);
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   }
   tabsSeg.addEventListener('click', function (e) {
@@ -646,7 +741,7 @@
         var y = window.pageYOffset;
         $('dbCaption').innerHTML = '<b>' + esc(cap(rangoTxt(d.desde, d.hasta))) + '</b> · comparado con ' + esc(rangoTxt(d.prev_desde, d.prev_hasta));
         document.querySelectorAll('.db-pane').forEach(function (p) { if (p.getAttribute('data-pane') !== state.tab) p.innerHTML = ''; });
-        renderPane(state.tab);
+        if (state.tab !== 'marketing' && state.tab !== 'administracion') renderPane(state.tab);
         if (silent) window.scrollTo(0, y);
       })
       .catch(function (err) {
