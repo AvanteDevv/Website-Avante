@@ -369,6 +369,7 @@
     [/^LENTES? DE CONTACTO/, 'lc'],
     [/^MICROFIBRA/, { marca: 1 }],
     [/^LIQUIDO LIMPIADOR/, { ml: 1 }],
+    [/^LIQUIDO ANTIEMPANANTE/, { ml: 1, marca: 1 }],
     [/^DESTORNILLADOR/, { color: 1, marca: 1 }],
     [/^TOALLITA/, { marca: 1 }],
     [/^KIT DE LIMPIEZA/, { marca: 1 }],
