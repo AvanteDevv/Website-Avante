@@ -1,3 +1,31 @@
+/* =========================================================
+   COLUMNAS DE LA TABLA: Tipo de cita (etiqueta) y ¿Compró?
+   Se llenan con JS porque las etiquetas y el seguimiento llegan
+   por API. Agendó (web / recepción) y Estado vienen del servidor.
+   ========================================================= */
+window.CitaCols = window.CitaCols || (function(){
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // pill: HTML de la pastilla de la etiqueta ('' = sin etiqueta).
+  function tipo(row, pill){
+    var td = row.querySelector('td.cita-col-tipo');
+    if (td) td.innerHTML = pill || '<span class="cita-col-vacio">Sin etiqueta</span>';
+  }
+  var MESES = { 3: '3 meses', 6: '6 meses', 12: '1 año' };
+  // seg: { compro, meses } o null si recepción no lo ha registrado.
+  function compro(row, seg){
+    var td = row.querySelector('td.cita-col-compro');
+    if (!td) return;
+    var h;
+    if (row.dataset.status !== 'asistio') h = '<span class="cita-col-vacio">—</span>';
+    else if (row.dataset.tag === 'chequeo') h = '<span class="cita-compro is-chequeo" title="Los chequeos no cuentan como venta">Chequeo</span>';
+    else if (!seg) h = '<span class="cita-compro is-sr" title="Recepción no ha registrado si compró">Sin registrar</span>';
+    else if (seg.compro) h = '<span class="cita-compro is-si" title="' + esc('Revisión en ' + (MESES[seg.meses] || '1 año')) + '">Sí compró</span>';
+    else h = '<span class="cita-compro is-no">No compró</span>';
+    td.innerHTML = h;
+  }
+  return { tipo: tipo, compro: compro };
+})();
+
 /* Días cerrados (día inhábil, inventario…) que pone el admin en "Horario
    de citas". Se llenan con /api/horarios en loadHours(): { "2026-11-20":
    "Inventario" }. Regresa el motivo ('' si no puso) o null si ese día sí
@@ -556,10 +584,7 @@ window.CitasFiltro = (function(){
         Array.prototype.forEach.call(rows, function(row){
           var tag = TIPOS[tags[row.dataset.id]] ? tags[row.dataset.id] : '';
           row.dataset.tag = tag;
-          var badge = row.querySelector('td .admin-badge');
-          if (tag && badge && !badge.parentNode.querySelector('.cita-tag-ico')) {
-            badge.parentNode.insertAdjacentHTML('beforeend', '<i class="cita-tag-ico in-table tag-' + tag + '" title="' + TIPOS[tag].title + '">' + TIPOS[tag].icon + '</i>');
-          }
+          CitaCols.tipo(row, tag ? '<span class="cita-tag-pill tag-' + tag + '" title="' + TIPOS[tag].title + '">' + TIPOS[tag].icon + '<span>' + TIPOS[tag].label + '</span></span>' : '');
         });
         emit();
       })
@@ -1128,12 +1153,9 @@ window.CitasFiltro = (function(){
   function applyRowTag(row){
     var tag = CitaTags.get(row.dataset.id);
     row.dataset.tag = tag;
-    var cell = row.querySelector('td .admin-badge');
-    if (!cell) return;
-    var old = cell.parentNode.querySelector('.cita-tag-ico');
-    if (old) old.remove();
-    // El ícono va al final, después de los badges (origen · estado · ícono).
-    if (tag) cell.parentNode.insertAdjacentHTML('beforeend', CitaTags.icon(tag, 'in-table'));
+    // Columna "Tipo de cita": la pastilla con ícono y nombre.
+    CitaCols.tipo(row, tag ? CitaTags.pill(tag) : '');
+    CitaCols.compro(row, CitaSeg.get(row.dataset.id));
   }
   CitaTags.load().then(function(){
     allRows.forEach(applyRowTag);
@@ -1142,6 +1164,7 @@ window.CitasFiltro = (function(){
   });
   // Seguimiento (¿compró?): con esto se calculan las "Revisiones".
   CitaSeg.load().then(function(){
+    allRows.forEach(function(row){ CitaCols.compro(row, CitaSeg.get(row.dataset.id)); });
     document.dispatchEvent(new CustomEvent('citatags:change'));
   });
 

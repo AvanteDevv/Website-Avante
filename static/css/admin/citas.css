@@ -1380,3 +1380,26 @@ body.dark .ce-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
   .cal-ag-meta .admin-badge{ font-size:10.5px; padding:3px 9px; }
   .cal-ag-item.is-cancel .cal-ag-time{ text-decoration:none; }
 }
+/* Pastilla con texto (columna Tipo de cita) */
+.cita-tag-pill{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:4px 10px; border-radius:100px;
+  background:var(--tag-bg); color:var(--tag);
+  font-size:11px; font-weight:700; white-space:nowrap;
+}
+.cita-tag-pill svg{ width:12px; height:12px; }
+
+/* ---- Tabla: columnas Agendó · Tipo de cita · Estado · ¿Compró? ---- */
+.admin-table td.cita-col-origen .cita-origen-badge{ margin-right:0; }
+.cita-col-vacio{ font-size:12px; opacity:.55; }
+.admin-badge.por-atender{ background:#fdf1d6; color:#8a6a12; }
+body.dark .admin-badge.por-atender{ background:rgba(255,193,7,.16); color:#ffcf5c; }
+.cita-compro{ display:inline-block; font-size:11px; font-weight:700; padding:5px 12px; border-radius:100px; white-space:nowrap; }
+.cita-compro.is-si{ background:#dff3e4; color:#1f7a3d; }
+.cita-compro.is-no{ background:#fbe0e0; color:#a3231b; }
+.cita-compro.is-sr{ background:#eee; color:#6b6b6b; }
+.cita-compro.is-chequeo{ background:#fde7ee; color:#c0174e; }
+body.dark .cita-compro.is-si{ background:rgba(46,204,113,.16); color:#6fe0a0; }
+body.dark .cita-compro.is-no{ background:rgba(231,76,60,.16); color:#ff8b7d; }
+body.dark .cita-compro.is-sr{ background:rgba(255,255,255,.08); color:#b9b9b9; }
+body.dark .cita-compro.is-chequeo{ background:rgba(224,36,94,.18); color:#ff7aa2; }
