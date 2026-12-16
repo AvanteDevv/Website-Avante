@@ -570,7 +570,16 @@ func main() {
 		adminGroup.GET("/blogs/:id/editar", blogStaff, adminHandlers.EditBlogForm)
 		adminGroup.GET("/vacantes", onlyAdmin, handlers.AdminVacantesPage)
 		adminGroup.GET("/postulaciones/:id/cv", onlyAdmin, handlers.AdminPostulacionCV)
-		adminGroup.GET("/citas", citasStaff, adminHandlers.Appointments)
+		// El admin usa la misma página de citas que Recepción (mismo modal:
+		// asistió, ¿compró?, etiqueta, editar, reagendar…) con su sidebar y
+		// el horario de citas. Los demás roles siguen con la vista anterior.
+		adminGroup.GET("/citas", citasStaff, func(c *gin.Context) {
+			if r, _ := c.Get("staff_role"); r == handlers.RoleAdmin {
+				citasRecepcionPage(c, "admin-citas")
+				return
+			}
+			adminHandlers.Appointments(c)
+		})
 		adminGroup.POST("/citas", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.CreateAppointmentByStaff)
 		adminGroup.PATCH("/citas/:id/estado", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentStatus)
 		// Editar datos de la cita y/o reagendarla (recepción → Citas).
@@ -686,21 +695,7 @@ func main() {
 				"ActivePage": "receptionist-historial",
 			}))
 		})
-		receptionistGroup.GET("/citas", func(c *gin.Context) {
-			appointments, err := models.GetAllAppointments()
-			if err != nil {
-				log.Printf("receptionist.Citas: error querying appointments: %v", err)
-				c.HTML(http.StatusOK, "citas-recepcion.html", handlers.WithStaff(c, gin.H{
-					"ActivePage": "receptionist-citas",
-					"DBError":    "No se pudieron cargar las citas en este momento.",
-				}))
-				return
-			}
-			c.HTML(http.StatusOK, "citas-recepcion.html", handlers.WithStaff(c, gin.H{
-				"ActivePage": "receptionist-citas",
-				"Citas":      appointments,
-			}))
-		})
+		receptionistGroup.GET("/citas", func(c *gin.Context) { citasRecepcionPage(c, "receptionist-citas") })
 	}
 
 	// API de recepción: plantilla del ticket (Plantillas → Ticket de venta).
@@ -1282,4 +1277,23 @@ func main() {
 
 	log.Printf("Servidor corriendo en http://localhost:%s\n", port)
 	router.Run(":" + port)
+}
+
+// citasRecepcionPage pinta la página de citas de Recepción. La usan
+// /receptionist/citas y, para el admin, /admin/citas (activePage marca
+// el link activo del sidebar que toque).
+func citasRecepcionPage(c *gin.Context, activePage string) {
+	appointments, err := models.GetAllAppointments()
+	if err != nil {
+		log.Printf("citas (recepción): error querying appointments: %v", err)
+		c.HTML(http.StatusOK, "citas-recepcion.html", handlers.WithStaff(c, gin.H{
+			"ActivePage": activePage,
+			"DBError":    "No se pudieron cargar las citas en este momento.",
+		}))
+		return
+	}
+	c.HTML(http.StatusOK, "citas-recepcion.html", handlers.WithStaff(c, gin.H{
+		"ActivePage": activePage,
+		"Citas":      appointments,
+	}))
 }

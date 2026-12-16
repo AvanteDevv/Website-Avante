@@ -3,21 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Citas — Recepción · Avante Optics</title>
+<title>Citas — {{if eq .StaffRoleKey "admin"}}Admin{{else}}Recepción{{end}} · Avante Optics</title>
 <link rel="icon" type="image/png" href="/static/images/avante-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet">
+{{/* El admin usa esta misma página de citas (con su sidebar y el horario). */}}
+{{if eq .StaffRoleKey "admin"}}
+<link rel="stylesheet" href="/static/css/admin/userbar.css">
+<link rel="stylesheet" href="/static/css/admin/sidebar.css">
+{{else}}
 <link rel="stylesheet" href="/static/css/receptionist/userbar-receptionist.css">
 <link rel="stylesheet" href="/static/css/receptionist/sidebar-receptionist.css">
+{{end}}
 <link rel="stylesheet" href="/static/css/receptionist/citas-recepcion.css">
 </head>
 <body class="cuenta-body admin-body">
 
-{{template "receptionist-userbar" .}}
+{{if eq .StaffRoleKey "admin"}}{{template "admin-userbar" .}}{{else}}{{template "receptionist-userbar" .}}{{end}}
 
 <div class="cuenta-shell">
-  {{template "receptionist-sidebar" .}}
+  {{if eq .StaffRoleKey "admin"}}{{template "admin-sidebar" .}}{{else}}{{template "receptionist-sidebar" .}}{{end}}
 
   <main class="cuenta-main admin-main">
     <div class="admin-header">
@@ -141,6 +147,11 @@
             <button type="button" class="admin-icon-btn" id="citasFocusBtn" aria-label="Pantalla completa" title="Pantalla completa">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg>
             </button>
+{{if eq .StaffRoleKey "admin"}}
+            <button type="button" class="admin-icon-btn" id="horarioBtn" aria-label="Configurar horario de citas" title="Configurar horario de citas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+            </button>
+{{end}}
           </div>
         </div>
         <div class="admin-panel-head-row">
@@ -792,9 +803,188 @@
   </div>
 </div>
 
+{{if eq .StaffRoleKey "admin"}}
+<!-- Solo admin: horario de citas, días cerrados y código por SMS -->
+<div class="admin-modal-overlay" id="horarioModalOverlay">
+  <div class="admin-modal-card">
+    <div class="admin-modal-head">
+      <h3>Horario de citas</h3>
+      <button type="button" class="admin-modal-close" id="horarioModalClose" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="settings-hint" style="margin-top:0;">Se aplica en la sección "Agenda tu cita" del inicio, en la página /agendar, en Mis citas y en "Crear cita" de recepción.</p>
+      <form class="settings-form" id="horariosForm">
+        <div class="settings-row">
+          <label class="settings-field">
+            <span>Abre</span>
+            <div class="time-picker" id="agendaOpenPicker">
+              <button type="button" class="time-picker-trigger">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+                <span class="time-picker-value">—</span>
+                <svg class="time-picker-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="time-picker-menu"></div>
+            </div>
+            <input type="hidden" id="agendaOpen" name="open" value="{{.AgendaOpen}}" required>
+          </label>
+          <label class="settings-field">
+            <span>Cierra</span>
+            <div class="time-picker" id="agendaClosePicker">
+              <button type="button" class="time-picker-trigger">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+                <span class="time-picker-value">—</span>
+                <svg class="time-picker-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="time-picker-menu"></div>
+            </div>
+            <input type="hidden" id="agendaClose" name="close" value="{{.AgendaClose}}" required>
+          </label>
+        </div>
+        {{/* Días en que se dan citas. Los apagados salen deshabilitados en
+             todos los calendarios (inicio, /agendar, Mis citas y recepción). */}}
+        <div class="settings-field agenda-days-field">
+          <span>Días que se abre</span>
+          <div class="agenda-days" id="agendaDays" role="group" aria-label="Días que se abre">
+            <button type="button" class="agenda-day" data-day="1" aria-pressed="true">Lun</button>
+            <button type="button" class="agenda-day" data-day="2" aria-pressed="true">Mar</button>
+            <button type="button" class="agenda-day" data-day="3" aria-pressed="true">Mié</button>
+            <button type="button" class="agenda-day" data-day="4" aria-pressed="true">Jue</button>
+            <button type="button" class="agenda-day" data-day="5" aria-pressed="true">Vie</button>
+            <button type="button" class="agenda-day" data-day="6" aria-pressed="true">Sáb</button>
+            <button type="button" class="agenda-day" data-day="0" aria-pressed="false">Dom</button>
+          </div>
+        </div>
+        <p class="settings-hint">Los horarios se dividen en citas cada 30 minutos, desde la hora de apertura hasta la de cierre. Los días apagados no se pueden agendar.</p>
+        {{/* Días cerrados: fechas sueltas en que la óptica no abre (día
+             inhábil, inventario, un evento…). Se guardan al momento, aparte
+             de "Guardar horario". En /agendar y Mis citas salen como
+             «Cerrado» con el motivo, y nadie puede agendar ese día. */}}
+        <div class="settings-field closed-days-field">
+          <span>Días cerrados</span>
+          <p class="settings-hint closed-days-hint">Para un día inhábil, inventario o un evento. Ese día no se puede agendar y los clientes lo ven como <b>Cerrado</b> en el calendario.</p>
+          <div class="closed-days-add">
+            <div class="cb-datepicker cf-dp" id="cdDatePicker" data-input="cdDate">
+              <button type="button" class="cb-datepicker-trigger" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span class="cb-datepicker-value">dd/mm/aaaa</span>
+                <svg class="cf-dp-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="cb-datepicker-menu">
+                <div class="cb-datepicker-nav">
+                  <button type="button" data-nav="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+                  <span class="cf-dp-month">—</span>
+                  <button type="button" data-nav="1" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+                </div>
+                <div class="cb-datepicker-weekdays"><span>do</span><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span></div>
+                <div class="cb-datepicker-grid"></div>
+                <div class="cb-datepicker-actions"><button type="button" data-act="hoy">Hoy</button></div>
+              </div>
+            </div>
+            <input type="hidden" id="cdDate">
+            <input type="text" class="closed-days-reason" id="cdReason" maxlength="120" placeholder="Motivo (opcional): Día inhábil, Inventario…">
+            <button type="button" class="btn solid small closed-days-btn" id="cdAdd">Cerrar día</button>
+          </div>
+          <p class="closed-days-msg" id="cdMsg" hidden></p>
+          <ul class="closed-days-list" id="cdList"></ul>
+        </div>
+        {{/* Código por SMS: prender/apagar sin tocar código. Apagado, nadie
+             recibe código (agendar, Mis citas, crear cuenta) y la app
+             Android del celular-gateway sigue conectada sin mandar nada. */}}
+        <div class="settings-field sms-toggle-field">
+          <span>Código de verificación por SMS</span>
+          <label class="sms-toggle" for="smsToggle">
+            <input type="checkbox" id="smsToggle" role="switch">
+            <span class="sms-toggle-track" aria-hidden="true"><span class="sms-toggle-thumb"></span></span>
+            <span class="sms-toggle-text">
+              <b id="smsToggleState">—</b>
+              <small id="smsToggleHint">Cargando…</small>
+            </span>
+          </label>
+          <p class="closed-days-msg" id="smsToggleMsg" hidden></p>
+        </div>
+        <style>
+          .sms-toggle-field{ margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+          .sms-toggle{ display:flex; align-items:center; gap:12px; margin-top:8px; padding:12px; border-radius:14px; border:1.5px solid var(--line); cursor:pointer; user-select:none; }
+          .sms-toggle input{ position:absolute; opacity:0; pointer-events:none; }
+          .sms-toggle-track{ position:relative; width:44px; height:26px; flex:0 0 44px; border-radius:100px; background:var(--line); transition:background .2s ease; }
+          .sms-toggle-thumb{ position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.2); transition:transform .22s cubic-bezier(.3,1.4,.5,1); }
+          .sms-toggle input:checked + .sms-toggle-track{ background:var(--accent); }
+          .sms-toggle input:checked + .sms-toggle-track .sms-toggle-thumb{ transform:translateX(18px); }
+          .sms-toggle input:focus-visible + .sms-toggle-track{ outline:2px solid var(--accent); outline-offset:2px; }
+          .sms-toggle input:disabled + .sms-toggle-track{ opacity:.55; }
+          .sms-toggle-text{ display:flex; flex-direction:column; line-height:1.35; min-width:0; }
+          .sms-toggle-text b{ font-size:13px; color:var(--ink); }
+          .sms-toggle-text small{ font-size:12px; color:var(--muted); }
+          .agenda-days-field{ margin-top:16px; }
+          .agenda-days{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; }
+          .agenda-day{
+            padding:10px 0; border-radius:12px; border:1.5px solid var(--line); background:var(--white);
+            font-family:inherit; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer;
+            transition:background .18s ease, color .18s ease, border-color .18s ease, transform .15s ease;
+          }
+          .agenda-day:hover{ transform:translateY(-1px); border-color:var(--accent-border, #8992FF); }
+          .agenda-day[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 6px 14px -6px rgba(4,28,255,.45); }
+          .agenda-day[aria-pressed="false"]{ text-decoration:line-through; opacity:.7; }
+          @media (max-width:420px){ .agenda-days{ gap:4px; } .agenda-day{ font-size:12px; padding:9px 0; } }
+          .closed-days-field{ margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+          .closed-days-hint{ margin:2px 0 10px !important; }
+          .closed-days-add{ display:grid; grid-template-columns:172px minmax(0,1fr) auto; gap:8px; align-items:center; }
+          .closed-days-add .cb-datepicker{ width:100%; min-width:0; }
+          /* El modal recorta lo que se sale: el calendario abre hacia arriba. */
+          #cdDatePicker .cb-datepicker-menu{ top:auto; bottom:calc(100% + 8px); transform-origin:bottom left; }
+          .closed-days-reason{
+            width:100%; height:42px; padding:0 12px; border-radius:12px; border:1.5px solid var(--line);
+            background:var(--white); color:var(--ink); font-family:inherit; font-size:13px; outline:none;
+          }
+          .closed-days-reason:focus{ border-color:var(--accent); }
+          .closed-days-btn{ height:42px; white-space:nowrap; }
+          .closed-days-msg{ margin:8px 0 0; font-size:12.5px; font-weight:600; }
+          .closed-days-msg.ok{ color:#067647; }
+          .closed-days-msg.warn{ color:#b54708; }
+          .closed-days-msg.error{ color:#b42318; }
+          .closed-days-list{ list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; max-height:180px; overflow:auto; }
+          .closed-day-item{
+            display:flex; align-items:center; gap:10px; padding:8px 8px 8px 10px; border-radius:12px;
+            border:1px solid #fecdca; background:#fef3f2;
+          }
+          .closed-day-ico{ width:30px; height:30px; flex:0 0 30px; border-radius:9px; display:grid; place-items:center; background:#fee4e2; color:#b42318; }
+          .closed-day-ico svg{ width:16px; height:16px; }
+          .closed-day-text{ flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
+          .closed-day-text b{ font-size:13px; color:var(--ink); }
+          .closed-day-text small{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+          .closed-day-del{
+            width:30px; height:30px; flex:0 0 30px; border-radius:50%; border:0; background:transparent; color:#b42318;
+            display:grid; place-items:center; cursor:pointer; transition:background .15s ease;
+          }
+          .closed-day-del:hover{ background:#fee4e2; }
+          .closed-day-del svg{ width:15px; height:15px; }
+          .closed-days-empty{ font-size:12.5px; color:var(--muted); padding:4px 2px; }
+          body.dark .closed-day-item{ background:rgba(240,68,56,.10); border-color:rgba(240,68,56,.28); }
+          body.dark .closed-day-ico, body.dark .closed-day-del:hover{ background:rgba(240,68,56,.18); color:#fda29b; }
+          body.dark .closed-day-del{ color:#fda29b; }
+          body.dark .closed-days-reason{ background:transparent; }
+          @media (max-width:520px){ .closed-days-add{ grid-template-columns:1fr; } }
+        </style>
+        <div class="settings-actions">
+          <button type="submit" class="btn solid" id="horariosSubmit">Guardar horario</button>
+          <span class="settings-status" id="horariosStatus"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}
+
 <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+{{if eq .StaffRoleKey "admin"}}
+<script src="/static/js/admin/sidebar.js"></script>
+<script src="/static/js/admin/userbar.js"></script>
+{{else}}
 <script src="/static/js/receptionist/sidebar-receptionist.js"></script>
 <script src="/static/js/receptionist/userbar-receptionist.js"></script>
+{{end}}
 <script src="/static/js/receptionist/cal-agenda.js"></script>
 <script src="/static/js/receptionist/citas-recepcion.js"></script>
 <script src="/static/js/receptionist/av-date.js"></script>
@@ -805,5 +995,6 @@
   AvDate.enhance(document.getElementById('ceExpMes'));
 </script>
 <script src="/static/js/receptionist/citas-export.js"></script>
+{{if eq .StaffRoleKey "admin"}}<script src="/static/js/admin/citas-horario.js"></script>{{end}}
 </body>
 </html>
