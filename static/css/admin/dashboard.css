@@ -427,3 +427,12 @@ body.dark .db-mkt-wa{ color:#9aa3ff; }
 @media (max-width:420px){
   .db-tabs button{ flex:1 1 45%; }
 }
+
+/* Scroll delgado del proyecto (mismo que Inventario) en las tablas del
+   Dashboard (Cumpleaños, Optometristas…). */
+.db-table-wrap{ scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+.db-table-wrap::-webkit-scrollbar{ width:6px; height:6px; }
+.db-table-wrap::-webkit-scrollbar-track{ background:transparent; }
+.db-table-wrap::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
+.db-table-wrap::-webkit-scrollbar-thumb:hover{ background:var(--blue-300, #8992FF); }
+.db-table-wrap::-webkit-scrollbar-corner{ background:transparent; }

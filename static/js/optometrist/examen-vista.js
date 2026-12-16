@@ -120,7 +120,11 @@
   /* ---------- Citas de hoy ----------
      Se refresca sola cada minuto. El estado sale de:
        - Terminado: ya hay un examen de esa cita (appointmentId), o de
-         hoy con el mismo nombre (exámenes de antes de ligar citas).
+         hoy con el mismo nombre (exámenes de antes de ligar citas), y
+         tiene la graduación (estado "realizado").
+       - Sin terminar / Examen vacío: hay examen pero no se capturó la
+         graduación, o solo trae los datos del paciente. Se puede
+         completar (abre el mismo examen para editarlo).
        - No asistió / Asistió: lo marcó recepción o el optometrista
          (botones «Asistió» / «No asistió» de cada cita).
        - En consulta: es la cita de este momento (desde su hora hasta
@@ -151,7 +155,12 @@
 
   function citaState(c, idx, list){
     var exam = examForCita(c);
-    if (exam) return { key: 'done', label: 'Terminado', exam: exam };
+    if (exam) {
+      var est = exam.estado && exam.estado.estado;
+      if (est === 'no_hecho') return { key: 'empty', label: 'Examen vacío', exam: exam, open: true };
+      if (est === 'no_terminado') return { key: 'partial', label: 'Sin terminar', exam: exam, open: true };
+      return { key: 'done', label: 'Terminado', exam: exam };
+    }
     if (c.status === 'no_asistio') return { key: 'noshow', label: 'No asistió' };
     if (c.status === 'asistio') return { key: 'arrived', label: 'Asistió' };
     var now = new Date();
@@ -191,10 +200,13 @@
       var name = ((c.nombre || '') + ' ' + (c.apellido || '')).trim();
       var action = st.key === 'done'
         ? '<a class="btn thin today-appt-btn" href="/optometrist/examen-vista/' + st.exam.id + '">Ver examen</a>'
+        : st.open
+        ? '<a class="btn thin solid today-appt-btn" href="/optometrist/examen-vista/nuevo?edit=' + st.exam.id + '" title="' +
+            (st.key === 'empty' ? 'Solo tiene los datos del paciente: falta capturar el examen' : 'Se capturó algo, pero falta la graduación') + '">Completar examen</a>'
         : '<a class="btn thin today-appt-btn' + (st.key === 'now' ? ' solid' : '') + '" href="' + newExamURL(c) + '">Realizar examen</a>';
       // Asistió / No asistió (lo mismo que marca recepción en Citas). Si
       // ya tiene examen, asistió: no hace falta marcarlo.
-      var mark = st.key === 'done' ? '<span></span>' :
+      var mark = st.exam ? '<span></span>' :
         '<div class="appt-att" role="group" aria-label="¿Asistió?">' +
           '<button type="button" data-att="asistio" data-id="' + c.id + '" class="' + (c.status === 'asistio' ? 'is-on' : '') + '" aria-pressed="' + (c.status === 'asistio') + '">Asistió</button>' +
           '<button type="button" data-att="no_asistio" data-id="' + c.id + '" class="' + (c.status === 'no_asistio' ? 'is-on' : '') + '" aria-pressed="' + (c.status === 'no_asistio') + '">No asistió</button>' +

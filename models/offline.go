@@ -59,6 +59,18 @@ func offlineTime(s string) string {
 	return t.Format("2006-01-02 15:04:05")
 }
 
+// offlineTimeUTC: igual que offlineTime pero en la hora del servidor
+// (UTC en Railway), para eye_exams, que guarda created_at con la hora de
+// la base (DEFAULT CURRENT_TIMESTAMP). Así un examen hecho sin internet
+// queda igual que uno hecho en línea (antes quedaba 7 h antes).
+func offlineTimeUTC(s string) string {
+	t, err := time.ParseInLocation("2006-01-02 15:04:05", offlineTime(s), posLoc)
+	if err != nil {
+		return time.Now().Format("2006-01-02 15:04:05")
+	}
+	return t.In(time.Local).Format("2006-01-02 15:04:05")
+}
+
 /* ---------------- dispositivos ---------------- */
 
 type OfflineDevice struct {
@@ -596,7 +608,7 @@ func SaveOfflineExam(dev *OfflineDevice, in OfflineExamIn) (int64, bool, error) 
 		`INSERT INTO eye_exams (template_id, patient_name, patient_phone, data, created_by_role, created_by_id, created_by_name, user_id, created_at, client_uuid, device_id)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.TemplateID, name, cutRunes(in.PatientPhone, 30), []byte(in.Data), dev.StaffRole, dev.StaffID, cutRunes(dev.StaffName, 120),
-		userArg, offlineTime(in.Fecha), in.UUID, dev.ID,
+		userArg, offlineTimeUTC(in.Fecha), in.UUID, dev.ID,
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "1062") {

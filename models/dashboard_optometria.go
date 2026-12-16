@@ -36,6 +36,11 @@ func dashOptometria(d *Dashboard) error {
 	o.Serie = dashBuckets(d.Desde, d.Hasta, d.Modo)
 	a1, z1 := d.Desde+" 00:00:00", d.Hasta+" 23:59:59"
 	a0, z0 := d.PrevDesde+" 00:00:00", d.PrevHasta+" 23:59:59"
+	// eye_exams y lab_order_sheets guardan created_at con la hora de la
+	// base (UTC en Railway; el driver la lee con loc=Local). El periodo es en hora de Hermosillo, así que
+	// para filtrar en SQL se pasa a UTC y para contar se pasa a Hermosillo
+	// (si no, los exámenes de las 9 am salían a las 4 pm).
+	a1u, z1u, a0u, z0u := dashUTC(a1), dashUTC(z1), dashUTC(a0), dashUTC(z0)
 	inPeriod := func(t time.Time) bool {
 		s := t.Format("2006-01-02")
 		return s >= d.Desde && s <= d.Hasta
@@ -62,7 +67,8 @@ func dashOptometria(d *Dashboard) error {
 	enPeriodo := map[int64]bool{}
 	horas := map[int]int{}
 	for _, e := range exams {
-		if !inPeriod(e.CreatedAt) {
+		at := e.CreatedAt.In(posLoc)
+		if !inPeriod(at) {
 			continue
 		}
 		enPeriodo[e.ID] = true
@@ -71,13 +77,13 @@ func dashOptometria(d *Dashboard) error {
 			o.ConCita++
 		}
 		optoOf(e.CreatedByName).exams++
-		ts := e.CreatedAt.Format("2006-01-02 15:04:05")
+		ts := at.Format("2006-01-02 15:04:05")
 		if i := dashSerieIdx(&o.Serie, dashKey(ts, d.Modo), d.Modo); i >= 0 {
 			o.Serie[i].A++
 		}
-		horas[e.CreatedAt.Hour()]++
+		horas[at.Hour()]++
 	}
-	o.ExamenesPrev = dashCount("SELECT COUNT(*) FROM eye_exams WHERE created_at BETWEEN ? AND ?", a0, z0)
+	o.ExamenesPrev = dashCount("SELECT COUNT(*) FROM eye_exams WHERE created_at BETWEEN ? AND ?", a0u, z0u)
 	for h := 0; h < 24; h++ {
 		if n := horas[h]; n > 0 {
 			o.Horas = append(o.Horas, DashItem{K: dashPad(h), Label: dashHora(h), N: float64(n)})
@@ -102,7 +108,7 @@ func dashOptometria(d *Dashboard) error {
 				}
 			}
 			if vino {
-				if inPeriod(p.FirstAt) {
+				if inPeriod(p.FirstAt.In(posLoc)) {
 					o.Nuevos++
 				} else {
 					o.Recurrentes++
@@ -121,7 +127,7 @@ func dashOptometria(d *Dashboard) error {
 
 	// Órdenes de laboratorio y garantías
 	rows, err := db.DB.Query(`SELECT kind, COALESCE(created_by_name, ''), created_at FROM lab_order_sheets
-		WHERE created_at BETWEEN ? AND ?`, a1, z1)
+		WHERE created_at BETWEEN ? AND ?`, a1u, z1u)
 	if err != nil {
 		return err
 	}
@@ -132,6 +138,7 @@ func dashOptometria(d *Dashboard) error {
 			rows.Close()
 			return err
 		}
+		at = at.In(posLoc)
 		i := dashSerieIdx(&o.Serie, dashKey(at.Format("2006-01-02 15:04:05"), d.Modo), d.Modo)
 		if kind == "garantia" {
 			o.Garantias++
@@ -147,7 +154,7 @@ func dashOptometria(d *Dashboard) error {
 		}
 	}
 	rows.Close()
-	o.OrdenesPrev = dashCount("SELECT COUNT(*) FROM lab_order_sheets WHERE kind = 'laboratorio' AND created_at BETWEEN ? AND ?", a0, z0)
+	o.OrdenesPrev = dashCount("SELECT COUNT(*) FROM lab_order_sheets WHERE kind = 'laboratorio' AND created_at BETWEEN ? AND ?", a0u, z0u)
 
 	o.SinOrden = dashCount("SELECT COUNT(*) FROM orders WHERE pos_sale_id IS NOT NULL AND lab_sin_hoja = 1 AND created_at BETWEEN ? AND ?", a1, z1)
 	if p, err := ListVentasPendientesOrden(); err == nil {
@@ -159,4 +166,17 @@ func dashOptometria(d *Dashboard) error {
 	}
 	o.Optometristas = sortItems(o.Optometristas, 0)
 	return nil
+}
+
+// dashUTC pasa "YYYY-MM-DD hh:mm:ss" de hora de Hermosillo a la hora en
+// que lo guarda la base (la del servidor: UTC en Railway), para filtrar
+// columnas con DEFAULT CURRENT_TIMESTAMP como eye_exams.created_at.
+// Se usa time.Local porque es la misma zona con la que el driver lee
+// esas fechas (loc=Local), así funciona igual en local y en Railway.
+func dashUTC(local string) string {
+	t, err := time.ParseInLocation("2006-01-02 15:04:05", local, posLoc)
+	if err != nil {
+		return local
+	}
+	return t.In(time.Local).Format("2006-01-02 15:04:05")
 }

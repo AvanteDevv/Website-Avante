@@ -404,6 +404,11 @@ body.dark .ev-staff-gar{ color:#f2c26b; background:rgba(154,91,0,.25); }
 .appt-chip.is-missed{ color:#9a5b00; background:#fff3dc; }
 .appt-chip.is-noshow{ color:#b03a2e; background:#fdecea; }
 .appt-chip.is-arrived{ color:#0f6e6e; background:#e3f6f4; }
+/* Hay examen, pero sin graduación (sin terminar) o vacío (solo datos del paciente) */
+.appt-chip.is-partial{ color:#9a5b00; background:#fff3dc; }
+.appt-chip.is-empty{ color:#b03a2e; background:#fdecea; }
+body.dark .appt-chip.is-partial{ color:#f2c26b; background:rgba(154,91,0,.25); }
+body.dark .appt-chip.is-empty{ color:#f19a90; background:rgba(176,58,46,.25); }
 body.dark .appt-chip.is-arrived{ color:#7fdcd2; background:rgba(15,110,110,.25); }
 /* ¿Asistió? — dos botones juntos */
 .appt-att{ display:inline-flex; padding:3px; gap:3px; border-radius:100px; background:var(--blue-50); border:1px solid var(--line); }
@@ -687,7 +692,7 @@ body.dark .att-confirm-list{ background:rgba(4,28,255,.14); }
   .today-appt .appt-att button{ flex:1; min-height:38px; padding:0 6px; font-size:12px; }
   .today-appt-btn{ grid-area:btn; grid-column:auto; min-height:46px; padding-left:10px; padding-right:10px; }
   .today-appt > span:empty{ display:none; }
-  .today-appt.is-done .today-appt-btn{ grid-column:1 / -1; grid-row:3; }
+  .today-appt.is-done .today-appt-btn, .today-appt.is-partial .today-appt-btn, .today-appt.is-empty .today-appt-btn{ grid-column:1 / -1; grid-row:3; }
 
   /* ---------- Exámenes recientes ---------- */
   .ev-today + .panel .panel-head{ padding:20px 18px 16px; row-gap:16px; }
