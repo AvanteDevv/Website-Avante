@@ -68,6 +68,19 @@ type DashRecepcion struct {
 	CajaConceptos []DashItem  `json:"caja_conceptos"`
 	Cortes        int         `json:"cortes"`
 	CortesDif     float64     `json:"cortes_dif"`
+	// ¿Compraron? por categoría: de los que asistieron (sin chequeos),
+	// cuántos compraron, cuántos no y a cuántos no se les registró,
+	// separado por etiqueta, por quién hizo la cita y por cómo nos conocieron.
+	Conversion []DashConv `json:"conversion"`
+}
+
+type DashConv struct {
+	Grupo  string `json:"grupo"` // "tag" | "origen" | "como"
+	K      string `json:"k"`
+	Label  string `json:"label"`
+	Si     int    `json:"si"`
+	No     int    `json:"no"`
+	SinReg int    `json:"sin_reg"`
 }
 
 type DashInventario struct {
@@ -323,6 +336,23 @@ func dashRecepcion(d *Dashboard) error {
 	horas := map[int]int{}
 	type diaAgg struct{ asis, compro int }
 	dias := map[int]*diaAgg{}
+	type convAgg struct{ si, no, sr int }
+	conv := map[string]map[string]*convAgg{"tag": {}, "origen": {}, "como": {}}
+	sumConv := func(grupo, k string, compro sql.NullInt64) {
+		x := conv[grupo][k]
+		if x == nil {
+			x = &convAgg{}
+			conv[grupo][k] = x
+		}
+		switch {
+		case !compro.Valid:
+			x.sr++
+		case compro.Int64 == 1:
+			x.si++
+		default:
+			x.no++
+		}
+	}
 	for rows.Next() {
 		var fecha, hora, status, origen, cuest, tag string
 		var compro sql.NullInt64
@@ -331,6 +361,24 @@ func dashRecepcion(d *Dashboard) error {
 			return err
 		}
 		r.Citas++
+		known := false
+		for _, t := range dashTags {
+			if t[0] != "" && t[0] == tag {
+				known = true
+			}
+		}
+		if !known {
+			tag = ""
+		}
+		comoK := ""
+		if strings.HasPrefix(strings.TrimSpace(cuest), "{") {
+			var q map[string]interface{}
+			if json.Unmarshal([]byte(cuest), &q) == nil {
+				if v, ok := q["como_se_entero"].(string); ok {
+					comoK = strings.TrimSpace(v)
+				}
+			}
+		}
 		hh := -1
 		if len(hora) >= 2 {
 			h := 0
@@ -384,6 +432,15 @@ func dashRecepcion(d *Dashboard) error {
 			default:
 				r.NoCompro++
 			}
+			if tag != "chequeo" {
+				sumConv("tag", tag, compro)
+				if origen == "recepcion" {
+					sumConv("origen", "recepcion", compro)
+				} else {
+					sumConv("origen", "web", compro)
+				}
+				sumConv("como", comoK, compro)
+			}
 		case "no_asistio":
 			r.NoAsistio++
 			if idx >= 0 {
@@ -405,27 +462,47 @@ func dashRecepcion(d *Dashboard) error {
 		} else {
 			r.Web++
 		}
-		known := false
-		for _, t := range dashTags {
-			if t[0] != "" && t[0] == tag {
-				known = true
-			}
-		}
-		if !known {
-			tag = ""
-		}
 		tagN[tag]++
-		if strings.HasPrefix(strings.TrimSpace(cuest), "{") {
-			var q map[string]interface{}
-			if json.Unmarshal([]byte(cuest), &q) == nil {
-				if v, ok := q["como_se_entero"].(string); ok && strings.TrimSpace(v) != "" {
-					como[strings.TrimSpace(v)]++
-					r.ComoTotal++
-				}
-			}
+		if comoK != "" {
+			como[comoK]++
+			r.ComoTotal++
 		}
 	}
 	rows.Close()
+	addConv := func(grupo, k, label string) {
+		if x := conv[grupo][k]; x != nil {
+			r.Conversion = append(r.Conversion, DashConv{Grupo: grupo, K: k, Label: label, Si: x.si, No: x.no, SinReg: x.sr})
+		}
+	}
+	for _, t := range dashTags {
+		if t[0] != "chequeo" {
+			addConv("tag", t[0], t[1])
+		}
+	}
+	addConv("origen", "web", "Por la web")
+	addConv("origen", "recepcion", "Por recepción")
+	comoKeys := []string{}
+	for k := range conv["como"] {
+		if k != "" {
+			comoKeys = append(comoKeys, k)
+		}
+	}
+	// Las que más asistentes tienen primero.
+	sort.Slice(comoKeys, func(i, j int) bool {
+		a, b := conv["como"][comoKeys[i]], conv["como"][comoKeys[j]]
+		if na, nb := a.si+a.no+a.sr, b.si+b.no+b.sr; na != nb {
+			return na > nb
+		}
+		return comoKeys[i] < comoKeys[j]
+	})
+	for _, k := range comoKeys {
+		lbl := dashComo[k]
+		if lbl == "" {
+			lbl = strings.ToUpper(k[:1]) + strings.ReplaceAll(k[1:], "_", " ")
+		}
+		addConv("como", k, lbl)
+	}
+	addConv("como", "", "No contestaron")
 	for _, t := range dashTags {
 		r.PorTag = append(r.PorTag, DashItem{K: t[0], Label: t[1], N: float64(tagN[t[0]])})
 	}

@@ -269,6 +269,30 @@
   /* =======================================================
      RECEPCIÓN
      ======================================================= */
+  // ¿Compraron? por categoría: barra apilada sí / no / sin registrar por
+  // cada etiqueta, por quién hizo la cita y por cómo nos conocieron.
+  function convGrupo(titulo, items) {
+    items = (items || []).filter(function (x) { return x.si + x.no + x.sin_reg > 0; });
+    var body = items.length ? items.map(function (x, i) {
+      var tot = x.si + x.no + x.sin_reg, regs = x.si + x.no, p = regs ? Math.round(x.si * 100 / regs) : null;
+      var seg = function (n, c) { return n ? '<i style="--w:' + (n * 100 / tot).toFixed(1) + '%;--c:' + c + '"></i>' : ''; };
+      var tip = esc(x.label) + ': <b>' + x.si + '</b> sí compraron · <b>' + x.no + '</b> no' + (x.sin_reg ? ' · ' + x.sin_reg + ' sin registrar' : '') + ' (de ' + plural(tot, 'que asistió', 'que asistieron') + ')';
+      return '<div class="db-cv" style="--i:' + i + '" data-tip="' + esc(tip) + '">' +
+        '<div class="db-cv-top"><span>' + esc(x.label) + '</span><b>' + (p == null ? '—' : p + '%') + '</b></div>' +
+        '<div class="db-cv-bar">' + seg(x.si, C.green) + seg(x.no, C.red) + seg(x.sin_reg, C.grey) + '</div>' +
+        '<small><b class="is-si">' + x.si + ' sí</b> · <b class="is-no">' + x.no + ' no</b>' + (x.sin_reg ? ' · ' + x.sin_reg + ' sin registrar' : '') + '</small>' +
+      '</div>';
+    }).join('') : '<p class="db-cv-empty">Sin asistencias en este periodo.</p>';
+    return '<div class="db-cv-col"><h4>' + esc(titulo) + '</h4>' + body + '</div>';
+  }
+  function convCard(r) {
+    var cv = r.conversion || [];
+    var de = function (g) { return cv.filter(function (x) { return x.grupo === g; }); };
+    if (!cv.some(function (x) { return x.si + x.no + x.sin_reg > 0; })) return card('¿Compraron? por categoría', 'De los que asistieron, cuántos compraron y cuántos no, según cómo llegaron.', empty('Nadie asistió en este periodo.'), 'is-wide');
+    return card('¿Compraron? por categoría', 'De los que asistieron (sin chequeos), cuántos compraron y cuántos no. El % es de los que sí compraron, sobre los que ya tienen registrado si compraron.',
+      '<ul class="db-cv-legend"><li><i style="background:' + C.green + '"></i>Sí compraron</li><li><i style="background:' + C.red + '"></i>No compraron</li><li><i style="background:' + C.grey + '"></i>Sin registrar</li></ul>' +
+      '<div class="db-cv-grid">' + convGrupo('Etiqueta de la cita', de('tag')) + convGrupo('Quién hizo la cita', de('origen')) + convGrupo('Cómo nos conocieron', de('como')) + '</div>', 'is-wide');
+  }
   function paneRecepcion(d) {
     var r = d.recepcion, u = UNIDAD[d.modo];
     var marcadas = r.asistio + r.no_asistio;
@@ -308,6 +332,8 @@
           return { label: x.label, n: x.n, sub: plural(x.m, 'asistió', 'asistieron'), color: C.green, tip: x.label + ': <b>' + x.n + '</b> de ' + x.m + ' compraron' };
         }), { empty: 'Nadie asistió en este periodo.' })) +
     '</div>';
+
+    html += convCard(r);
 
     var cp = r.clarito_nuevos || [];
     html += '<div class="db-grid-2">' +
