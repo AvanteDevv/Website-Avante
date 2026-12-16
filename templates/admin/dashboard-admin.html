@@ -82,6 +82,20 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/></svg>
         <span>Administración</span>
       </button>
+{{if ne .StaffRoleKey "auxadmin"}}
+      <button type="button" role="tab" data-tab="estadisticas" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <span>Estadísticas</span>
+      </button>
+      <button type="button" role="tab" data-tab="contabilidad" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M12 10h2M16 10h0M8 14h2M12 14h2M8 18h2M12 18h4"/></svg>
+        <span>Contabilidad</span>
+      </button>
+      <button type="button" role="tab" data-tab="analisis" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20L21 6"/><path d="M3 9l18 9"/><circle cx="12.6" cy="13.5" r="2.2"/></svg>
+        <span>Análisis financiero</span>
+      </button>
+{{end}}
     </div>
 
     <div class="db-stage" id="dbStage" aria-live="polite">
@@ -91,6 +105,9 @@
       <section class="db-pane" data-pane="pos" role="tabpanel" hidden></section>
       <section class="db-pane" data-pane="marketing" role="tabpanel" hidden></section>{{end}}
       <section class="db-pane{{if eq .StaffRoleKey "auxadmin"}} is-on{{end}}" data-pane="administracion" role="tabpanel"{{if ne .StaffRoleKey "auxadmin"}} hidden{{end}}></section>
+      {{if ne .StaffRoleKey "auxadmin"}}<section class="db-pane" data-pane="estadisticas" role="tabpanel" hidden></section>
+      <section class="db-pane" data-pane="contabilidad" role="tabpanel" hidden></section>
+      <section class="db-pane" data-pane="analisis" role="tabpanel" hidden></section>{{end}}
     </div>
     <p class="db-error" id="dbError" hidden></p>
   </main>

@@ -681,8 +681,20 @@
     });
   }
 
+  // Pestañas que todavía no tienen contenido (se irán llenando).
+  var PRONTO = {
+    estadisticas: 'Aquí van a ir las estadísticas.',
+    contabilidad: 'Aquí va a ir la contabilidad.',
+    analisis: 'Aquí van a ir los análisis financieros, empezando por el punto de equilibrio: cuánto hay que vender para cubrir los costos fijos y variables (sin ganar ni perder).'
+  };
+  function sinPeriodo(tab) { return tab === 'administracion' || tab === 'marketing' || !!PRONTO[tab]; }
   function renderPane(tab, animate) {
     var pane = document.querySelector('.db-pane[data-pane="' + tab + '"]');
+    if (PRONTO[tab]) {
+      pane.innerHTML = '<div class="db-card is-wide"><div class="db-empty db-pronto"><b>Próximamente</b>' + esc(PRONTO[tab]) + '</div></div>';
+      if (animate !== false) animateIn(pane);
+      return;
+    }
     if (tab === 'administracion') {
       // Va aparte: nómina (hoy) y aguinaldo del año; no depende del periodo.
       if (!state.adm || state.adm.anio !== state.admAnio) { loadAdm(); return; }
@@ -720,8 +732,8 @@
       if (on && dir && !reduce) { void p.offsetWidth; p.classList.add(dir > 0 ? 'is-enter-r' : 'is-enter-l'); }
     });
     // El periodo no aplica a Administración (nómina de hoy, aguinaldo por año).
-    $('dbPeriodWrap').hidden = tab === 'administracion' || tab === 'marketing';
-    if (state.data || tab === 'administracion' || tab === 'marketing') renderPane(tab);
+    $('dbPeriodWrap').hidden = sinPeriodo(tab);
+    if (state.data || sinPeriodo(tab)) renderPane(tab);
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   }
   tabsSeg.addEventListener('click', function (e) {
@@ -767,7 +779,7 @@
         var y = window.pageYOffset;
         $('dbCaption').innerHTML = '<b>' + esc(cap(rangoTxt(d.desde, d.hasta))) + '</b> · comparado con ' + esc(rangoTxt(d.prev_desde, d.prev_hasta));
         document.querySelectorAll('.db-pane').forEach(function (p) { if (p.getAttribute('data-pane') !== state.tab) p.innerHTML = ''; });
-        if (state.tab !== 'marketing' && state.tab !== 'administracion') renderPane(state.tab);
+        if (!sinPeriodo(state.tab)) renderPane(state.tab);
         if (silent) window.scrollTo(0, y);
       })
       .catch(function (err) {
