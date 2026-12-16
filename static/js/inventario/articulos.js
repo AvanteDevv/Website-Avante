@@ -143,7 +143,7 @@
       if (f.cat && String(a.categoria_id) !== f.cat) return false;
       if (f.estado && estadoOf(a) !== f.estado) return false;
       if (words.length) {
-        var hay = I.norm((a.lc_tipo ? 'lente de contacto ' + (a.lc_tipo === 'torico' ? 'torico ' : 'esferico ') + lcGradTxt(a) + ' ' + (a.lc_color || 'transparente') + ' ' : '') + a.clave + ' ' + a.clave_alterna + ' ' + a.descripcion + ' ' + (a.marca || '') + ' ' + a.localizacion + ' ' + (a.color_principal || '') + ' ' + (a.colores_extra || []).join(' ') + ' ' + tipoNombre(a.tipo_armazon || '') + ' ' + (a.materiales || []).join(' '));
+        var hay = I.norm((a.lc_tipo ? 'lente de contacto ' + (LC_TXT[a.lc_tipo] || '') + ' ' + lcGradTxt(a) + ' ' + (a.lc_color || 'transparente') + ' ' : '') + a.clave + ' ' + a.clave_alterna + ' ' + a.descripcion + ' ' + (a.marca || '') + ' ' + a.localizacion + ' ' + (a.color_principal || '') + ' ' + (a.colores_extra || []).join(' ') + ' ' + tipoNombre(a.tipo_armazon || '') + ' ' + (a.materiales || []).join(' '));
         for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i]) === -1) return false;
       }
       return true;
@@ -309,7 +309,7 @@
         '<div class="inv-d-row"><span>Localización</span><strong>' + esc(a.localizacion || '—') + '</strong></div>' +
         (a.tipo_armazon ? '<div class="inv-d-row"><span>Tipo de armazón</span><strong>' + esc(tipoNombre(a.tipo_armazon)) + '</strong></div>' : '') +
         (a.materiales && a.materiales.length ? '<div class="inv-d-row"><span>Material</span><strong>' + esc(matsTxt(a.materiales)) + '</strong></div>' : '') +
-        (a.lc_tipo ? '<div class="inv-d-row"><span>Lente de contacto</span><strong>' + (a.lc_tipo === 'torico' ? 'Tórico' : 'Esférico') + '</strong></div>' +
+        (a.lc_tipo ? '<div class="inv-d-row"><span>Lente de contacto</span><strong>' + (LC_TXT[a.lc_tipo] || a.lc_tipo) + '</strong></div>' +
           '<div class="inv-d-row"><span>Graduación</span><strong>' + esc(lcGradTxt(a)) + '</strong></div>' +
           '<div class="inv-d-row"><span>Color</span><strong>' + esc(a.lc_color || 'Transparente') + '</strong></div>' : '') +
         (a.mica_tipo ? '<div class="inv-d-row"><span>Mica</span><strong>' + esc(MICA_TXT[a.mica_tipo] || a.mica_tipo) + '</strong></div>' : '') +
@@ -373,8 +373,12 @@
       var on = b.getAttribute('data-lc') === lc.tipo;
       b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    var tor = lc.tipo === 'torico';
+    var tor = lc.tipo === 'torico', plano = lc.tipo === 'plano';
     $('aLCCilWrap').hidden = !tor; $('aLCEjeWrap').hidden = !tor;
+    // Plano: sin graduación y siempre de color (transparente no tiene caso).
+    $('aLCGradField').hidden = plano;
+    $('aLCColorSeg').querySelector('[data-lcc=""]').hidden = plano;
+    if (plano && !lc.deColor) { lc.deColor = true; renderLCColor(); }
     $('aLCHint').textContent = tor ? 'Esfera y cilindro de 0.25 en 0.25 (el cilindro en negativo); eje de 1 a 180.' : 'De 0.25 en 0.25 (ej. -2.25 o +1.50).';
   }
   function renderLCColor() {
@@ -385,7 +389,8 @@
     var pal = $('aLCPalette');
     pal.hidden = !lc.deColor;
     if (!lc.deColor) return;
-    var list = colores.slice();
+    // "Transparente" ya es la otra opción (y un plano no puede serlo).
+    var list = colores.filter(function (c) { return !/transparente/i.test(c.nombre); });
     if (lc.color && !list.some(function (c) { return c.nombre.toLowerCase() === lc.color.toLowerCase(); })) list.push({ nombre: lc.color, hex: '#9aa0bb' });
     pal.innerHTML = list.map(function (c) {
       var on = lc.color && c.nombre.toLowerCase() === lc.color.toLowerCase();
@@ -553,8 +558,10 @@
       .finally(function () { btn.disabled = false; });
   });
   // "Esf -2.00" o "Esf -2.00 · Cil -0.75 · Eje 180" (lentes de contacto).
+  var LC_TXT = { esferico: 'Esférico', torico: 'Tórico', plano: 'Plano (sin graduación)' };
   function lcGradTxt(a) {
     var f = function (v) { return (v > 0 ? '+' : '') + Number(v).toFixed(2); };
+    if (a.lc_tipo === 'plano') return 'Sin graduación';
     if (a.lc_esfera == null) return '—';
     return 'Esf ' + f(a.lc_esfera) + (a.lc_tipo === 'torico' && a.lc_cilindro != null ? ' · Cil ' + f(a.lc_cilindro) + ' · Eje ' + (a.lc_eje || '—') : '');
   }
@@ -1308,7 +1315,7 @@
     // Lente de contacto: en lugar de lo del armazón va su graduación.
     var isLC = esLC() && !body.servicio;
     body.lc_tipo = isLC ? lc.tipo : '';
-    body.lc_esfera = isLC ? parseGrad($('aLCEsf').value) : null;
+    body.lc_esfera = isLC && lc.tipo !== 'plano' ? parseGrad($('aLCEsf').value) : null;
     body.lc_cilindro = isLC && lc.tipo === 'torico' ? parseGrad($('aLCCil').value) : null;
     body.lc_eje = isLC && lc.tipo === 'torico' && $('aLCEje').value ? parseInt($('aLCEje').value, 10) : null;
     body.lc_color = isLC && lc.deColor ? lc.color : '';
@@ -1333,8 +1340,10 @@
     if (!body.descripcion) return bad('Escribe la descripción del artículo.', 'general', 'aDesc');
     if (isLC) {
       var q = function (v) { return Math.abs(v * 4 - Math.round(v * 4)) < 1e-6; };
-      if (body.lc_esfera == null) return bad('Escribe la graduación (esfera) del lente de contacto.', 'general', 'aLCEsf');
-      if (isNaN(body.lc_esfera) || body.lc_esfera < -20 || body.lc_esfera > 20 || !q(body.lc_esfera)) return bad('La esfera va de -20.00 a +20.00, de 0.25 en 0.25.', 'general', 'aLCEsf');
+      if (lc.tipo === 'plano') {
+        if (!body.lc_color) return bad('Un lente plano (sin graduación) lleva color: elígelo.', 'general');
+      } else if (body.lc_esfera == null) return bad('Escribe la graduación (esfera) del lente de contacto.', 'general', 'aLCEsf');
+      else if (isNaN(body.lc_esfera) || body.lc_esfera < -20 || body.lc_esfera > 20 || !q(body.lc_esfera)) return bad('La esfera va de -20.00 a +20.00, de 0.25 en 0.25.', 'general', 'aLCEsf');
       if (lc.tipo === 'torico') {
         if (body.lc_cilindro == null || isNaN(body.lc_cilindro) || body.lc_cilindro === 0 || body.lc_cilindro < -10 || !q(body.lc_cilindro)) return bad('El cilindro va de -0.25 a -10.00, de 0.25 en 0.25.', 'general', 'aLCCil');
         if (!body.lc_eje || body.lc_eje < 1 || body.lc_eje > 180) return bad('El eje va de 1 a 180.', 'general', 'aLCEje');

@@ -14,8 +14,9 @@ import (
 // Un lente de contacto es un artículo de la categoría "Lentes de contacto"
 // (se crea sola al arrancar si no hay ninguna categoría con "contacto" en
 // el nombre). En lugar de tipo de armazón, mica, color y material, lleva:
-//   - lc_tipo:     "esferico" (solo miopía o hipermetropía) o "torico"
-//                  (miopía/hipermetropía con astigmatismo).
+//   - lc_tipo:     "esferico" (solo miopía o hipermetropía), "torico"
+//                  (miopía/hipermetropía con astigmatismo) o "plano" (sin
+//                  graduación, cosmético: siempre lleva color).
 //   - lc_esfera:   graduación esférica (-20.00 a +20.00, de 0.25 en 0.25).
 //   - lc_cilindro: solo tóricos: el astigmatismo (-0.25 a -10.00).
 //   - lc_eje:      solo tóricos: el eje del astigmatismo (1 a 180).
@@ -25,6 +26,7 @@ import (
 const (
 	LCEsferico = "esferico"
 	LCTorico   = "torico"
+	LCPlano    = "plano" // sin graduación (cosmético): siempre de color
 )
 
 // ErrLenteContacto: un dato del lente de contacto no es válido (el
@@ -46,8 +48,17 @@ func normLenteContacto(a *InvArticulo) error {
 	if len([]rune(a.LCColor)) > 40 {
 		a.LCColor = string([]rune(a.LCColor)[:40])
 	}
-	if a.LCTipo != LCEsferico && a.LCTipo != LCTorico {
+	if a.LCTipo != LCEsferico && a.LCTipo != LCTorico && a.LCTipo != LCPlano {
 		a.LCTipo, a.LCEsfera, a.LCCilindro, a.LCEje, a.LCColor = "", nil, nil, nil, ""
+		return nil
+	}
+	// Plano: sin graduación. Un lente plano transparente no tiene caso,
+	// así que el color es obligatorio.
+	if a.LCTipo == LCPlano {
+		a.LCEsfera, a.LCCilindro, a.LCEje = nil, nil, nil
+		if a.LCColor == "" {
+			return &ErrLenteContacto{"un lente plano (sin graduación) lleva color: elígelo"}
+		}
 		return nil
 	}
 	if a.LCEsfera == nil {

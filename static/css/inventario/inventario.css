@@ -1837,4 +1837,9 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
 .inv-lc-grad label{ display:flex; flex-direction:column; gap:4px; min-width:0; }
 .inv-lc-grad label[hidden]{ display:none; }
 .inv-lc-grad small{ font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
-.inv-lc-grad input{ width:100%; font-variant-numeric:tabular-nums; text-align:center; }
+.inv-lc-grad input{ width:100%; font-variant-numeric:tabular-nums; text-align:center; }.inv-seg button[hidden], .staff-field[hidden]{ display:none; }
+/* Con 3 tipos (esférico, tórico, plano) el selector necesita más ancho. */
+.inv-arm.inv-lc{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+.inv-lc-seg{ border-radius:18px; }
+.inv-lc-seg button{ min-width:0; padding-left:6px; padding-right:6px; border-radius:14px; white-space:normal; text-align:center; }
+@media (max-width:640px){ .inv-arm.inv-lc{ grid-template-columns:1fr; } }
