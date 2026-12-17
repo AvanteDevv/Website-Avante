@@ -26,6 +26,18 @@
         <h1>Dashboard</h1>
         <p>{{if eq .StaffRoleKey "auxadmin"}}La nómina del equipo y el aguinaldo del año.{{else}}Las estadísticas de Recepción, Optometría, Inventario, Punto de venta, Marketing (edades de la clientela) y Administración (nómina y aguinaldo) del periodo que elijas, comparadas contra el periodo anterior.{{end}}</p>
       </div>
+      {{/* Exporta todo lo de la pestaña abierta (indicadores, gráficas y tablas). */}}
+      <div class="db-xp db-xp-tab" id="dbXpTab">
+        <button type="button" class="db-xp-btn" data-xp-open aria-haspopup="true" aria-expanded="false" title="Exportar todo lo de esta pestaña">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Exportar pestaña</span>
+          <svg class="db-xp-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="db-xp-menu" role="menu">
+          <button type="button" role="menuitem" data-xp-fmt="xlsx"><b class="is-xlsx">XLS</b>Excel</button>
+          <button type="button" role="menuitem" data-xp-fmt="csv"><b class="is-csv">CSV</b>CSV</button>
+          <button type="button" role="menuitem" data-xp-fmt="pdf"><b class="is-pdf">PDF</b>PDF</button>
+        </div>
+      </div>
     </div>
 
     <!-- Sin internet: los números se quedan como estaban y se actualizan solos al volver -->
