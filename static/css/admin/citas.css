@@ -1425,3 +1425,6 @@ body.dark .ce-export-menu button:hover{ background:rgba(137,146,255,.14); }
   .ce-export-dd{ width:100%; }
   .ce-export-menu{ left:0; right:0; }
 }
+/* Logos (Excel, CSV, PDF) del bucket en lugar del cuadrito de color */
+.ce-export-menu b.has-logo{ background:none !important; width:30px; height:30px; border-radius:0; }
+.ce-export-menu b.has-logo img{ width:100%; height:100%; object-fit:contain; display:block; }

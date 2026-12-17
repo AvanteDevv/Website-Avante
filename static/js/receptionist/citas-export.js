@@ -233,6 +233,28 @@
     document.addEventListener('click', function (e) { if (!e.target.closest('#ceExportDD')) cerrarDD(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDD(); });
   }
+  /* Logos de Excel, CSV y PDF del bucket (clarito/logos/, los mismos de
+     Clarito+). Si no cargan, se queda el cuadrito de color con el texto. */
+  var LOGOS = { 'is-xlsx': 'logo-excel.webp', 'is-csv': 'logo-csv.png', 'is-pdf': 'logo-pdf.webp' }, logoOk = {};
+  function ponerLogos() {
+    Object.keys(LOGOS).forEach(function (k) {
+      if (logoOk[k] === false) return;
+      var src = '/media/clarito-logos/' + LOGOS[k];
+      var aplicar = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('.ce-export-menu b.' + k + ':not(.has-logo)'), function (b) {
+          b.classList.add('has-logo'); b.innerHTML = '<img src="' + src + '" alt="">';
+        });
+      };
+      if (logoOk[k]) { aplicar(); return; }
+      if (logoOk[k] === 0) return; // cargando: aplicar() corre al terminar
+      logoOk[k] = 0;
+      var im = new Image();
+      im.onload = function () { logoOk[k] = true; aplicar(); };
+      im.onerror = function () { logoOk[k] = false; };
+      im.src = src;
+    });
+  }
+  ponerLogos();
   $('ceExportBtn').addEventListener('click', function (e) {
     if (!dd) { abrirExp(); return; }
     e.stopPropagation();

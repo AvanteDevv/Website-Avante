@@ -464,3 +464,6 @@ body.dark .db-xp-menu button:hover{ background:rgba(137,146,255,.14); }
   .db-card-head.has-xp{ flex-direction:column; }
   .db-xp-menu{ left:0; right:auto; }
 }
+/* Logos (Excel, CSV, PDF) del bucket en lugar del cuadrito de color */
+.db-xp-menu b.has-logo{ background:none !important; width:30px; height:30px; border-radius:0; }
+.db-xp-menu b.has-logo img{ width:100%; height:100%; object-fit:contain; display:block; }
