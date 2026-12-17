@@ -36,7 +36,7 @@
   function plural(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
 
   /* ---------------- estado ---------------- */
-  var state = { period: 'mes', tab: TABS[0], data: null, seq: 0, desde: '', hasta: '', adm: null, admAnio: new Date().getFullYear(), admSeq: 0, mkt: null, mktAt: 0, mktSeq: 0 };
+  var state = { period: 'mes', tab: TABS[0], data: null, seq: 0, desde: '', hasta: '', adm: null, admAnio: new Date().getFullYear(), admSeq: 0, mkt: null, mktAt: 0, mktSeq: 0, xp: {} };
   try {
     var savedP = localStorage.getItem('dbPeriod');
     if (savedP && document.querySelector('#dbPeriod button[data-period="' + savedP + '"]') && savedP !== 'rango') state.period = savedP;
@@ -122,8 +122,18 @@
     return '<span class="db-delta ' + cls + '" data-tip="' + esc(tipTxt) + '">' + arrow + ' ' + Math.abs(p) + '%</span>';
   }
 
+  /* ---------- Exportar (CSV / Excel / PDF) ----------
+     Mientras se dibuja una pestaña, cada helper (kpi, hbars, donut,
+     columns, table) apunta aquí sus datos y card() los junta con su
+     título. Así lo que se exporta es exactamente lo que se ve. */
+  var XP = null;
+  function xpTxt(h) { var d = document.createElement('div'); d.innerHTML = String(h == null ? '' : h); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function xpAdd(t) { if (XP) XP.pend.push(t); }
+  function r2x(v) { return Math.round((+v || 0) * 100) / 100; }
+
   // valor: número (anima) — fmt: 'num' | 'money' | 'pct' | texto libre
   function kpi(o) {
+    if (XP) XP.kpis.push([o.label, o.text != null ? String(o.text) : fmtVal(+o.value || 0, o.fmt), xpTxt(o.sub)]);
     var v = o.text != null ? esc(o.text)
       : '<span data-count="' + (+o.value || 0) + '" data-fmt="' + (o.fmt || 'num') + '">' + fmtVal(0, o.fmt) + '</span>';
     return '<div class="db-kpi' + (o.tone ? ' is-' + o.tone : '') + (o.big ? ' is-big' : '') + '">' +
@@ -138,9 +148,24 @@
     return num(v);
   }
 
-  function card(title, note, body, cls) {
-    return '<div class="db-card' + (cls ? ' ' + cls : '') + '">' +
-      '<div class="db-card-head"><h3>' + esc(title) + '</h3>' + (note ? '<p>' + note + '</p>' : '') + '</div>' + body + '</div>';
+  // xpBtn: muestra en la tarjeta su propio botón de exportar.
+  function card(title, note, body, cls, xpBtn) {
+    var xi = -1;
+    if (XP) { XP.cards.push({ title: title, note: xpTxt(note), tables: XP.pend }); XP.pend = []; xi = XP.cards.length - 1; }
+    return '<div class="db-card' + (cls ? ' ' + cls : '') + '"' + (xi >= 0 ? ' data-xp="' + xi + '"' : '') + '>' +
+      '<div class="db-card-head' + (xpBtn ? ' has-xp' : '') + '"><div><h3>' + esc(title) + '</h3>' + (note ? '<p>' + note + '</p>' : '') + '</div>' +
+      (xpBtn ? xpMenu('Exportar esta tarjeta') : '') + '</div>' + body + '</div>';
+  }
+  function xpMenu(label) {
+    return '<div class="db-xp">' +
+      '<button type="button" class="db-xp-btn" data-xp-open aria-haspopup="true" aria-expanded="false" title="' + esc(label) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Exportar</span>' +
+        '<svg class="db-xp-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="db-xp-menu" role="menu">' +
+        '<button type="button" role="menuitem" data-xp-fmt="xlsx"><b class="is-xlsx">XLS</b>Excel</button>' +
+        '<button type="button" role="menuitem" data-xp-fmt="csv"><b class="is-csv">CSV</b>CSV</button>' +
+        '<button type="button" role="menuitem" data-xp-fmt="pdf"><b class="is-pdf">PDF</b>PDF</button>' +
+      '</div></div>';
   }
   function empty(txt) { return '<div class="db-empty">' + esc(txt) + '</div>'; }
 
@@ -151,6 +176,9 @@
     if (!items.length) return empty(o.empty || 'Sin datos en este periodo.');
     var max = Math.max.apply(null, items.map(function (x) { return x.n; })) || 1;
     var tot = o.total != null ? o.total : items.reduce(function (a, x) { return a + x.n; }, 0);
+    xpAdd({ head: ['Concepto', o.money ? 'Importe ($)' : 'Cantidad'].concat(o.noPct ? [] : ['%']), rows: items.map(function (x) {
+      return [x.label + (x.sub ? ' (' + x.sub + ')' : ''), r2x(x.n)].concat(o.noPct ? [] : [(tot ? Math.round(x.n * 100 / tot) : 0) + '%']);
+    }) });
     return '<div class="db-hbars">' + items.map(function (x, i) {
       var w = Math.max(x.n > 0 ? 2 : 0, x.n * 100 / max);
       var p = tot ? Math.round(x.n * 100 / tot) : 0;
@@ -167,6 +195,9 @@
     o = o || {};
     var tot = parts.reduce(function (a, x) { return a + (x.n > 0 ? x.n : 0); }, 0);
     if (!tot) return empty(o.empty || 'Sin datos en este periodo.');
+    xpAdd({ head: ['Concepto', o.money ? 'Importe ($)' : 'Cantidad', '%'], rows: parts.map(function (x) {
+      return [x.label, r2x(x.n), Math.round(Math.max(0, x.n) * 100 / tot) + '%'];
+    }) });
     var R = 54, C = 2 * Math.PI * R, acc = 0, segs = '';
     parts.forEach(function (x, i) {
       if (!(x.n > 0)) return;
@@ -198,6 +229,9 @@
     o = o || {};
     var n = rows.length;
     if (!n) return empty('Sin datos en este periodo.');
+    xpAdd({ head: ['Periodo'].concat(series.map(function (s) { return s.label + (o.money && !s.count ? ' ($)' : ''); })), rows: rows.map(function (r) {
+      return [r.label].concat(series.map(function (s) { return r2x(r[s.key]); }));
+    }) });
     var anyVal = rows.some(function (r) { return series.some(function (s) { return r[s.key] > 0; }); });
     var W = 760, H = 230, P = { l: 46, r: 10, t: 16, b: 30 };
     var tot = function (r) { return series.reduce(function (a, s) { return a + (r[s.key] || 0); }, 0); };
@@ -253,6 +287,7 @@
   function table(head, rows, o) {
     o = o || {};
     if (!rows.length) return empty(o.empty || 'Sin datos en este periodo.');
+    xpAdd({ head: head.map(function (h) { return h.t; }), rows: rows.map(function (r) { return r.map(xpTxt); }) });
     return '<div class="db-table-wrap"><table class="db-table"><thead><tr>' + head.map(function (h) {
       return '<th' + (h.num ? ' class="num"' : '') + '>' + esc(h.t) + '</th>';
     }).join('') + '</tr></thead><tbody>' + rows.map(function (r, i) {
@@ -289,9 +324,13 @@
     var cv = r.conversion || [];
     var de = function (g) { return cv.filter(function (x) { return x.grupo === g; }); };
     if (!cv.some(function (x) { return x.si + x.no + x.sin_reg > 0; })) return card('¿Compraron? por categoría', 'De los que asistieron, cuántos compraron y cuántos no, según cómo llegaron.', empty('Nadie asistió en este periodo.'), 'is-wide');
+    var GR = { tag: 'Etiqueta de la cita', origen: 'Quién hizo la cita', como: 'Cómo nos conocieron' };
+    xpAdd({ head: ['Grupo', 'Categoría', 'Sí compraron', 'No compraron', 'Sin registrar', 'Asistieron', '% sí compró'], rows: cv.filter(function (x) { return x.si + x.no + x.sin_reg > 0; }).map(function (x) {
+      return [GR[x.grupo] || x.grupo, x.label, x.si, x.no, x.sin_reg, x.si + x.no + x.sin_reg, (x.si + x.no) ? Math.round(x.si * 100 / (x.si + x.no)) + '%' : '—'];
+    }) });
     return card('¿Compraron? por categoría', 'De los que asistieron (sin chequeos), cuántos compraron y cuántos no. El % es de los que sí compraron, sobre los que ya tienen registrado si compraron.',
       '<ul class="db-cv-legend"><li><i style="background:' + C.green + '"></i>Sí compraron</li><li><i style="background:' + C.red + '"></i>No compraron</li><li><i style="background:' + C.grey + '"></i>Sin registrar</li></ul>' +
-      '<div class="db-cv-grid">' + convGrupo('Etiqueta de la cita', de('tag')) + convGrupo('Quién hizo la cita', de('origen')) + convGrupo('Cómo nos conocieron', de('como')) + '</div>', 'is-wide');
+      '<div class="db-cv-grid">' + convGrupo('Etiqueta de la cita', de('tag')) + convGrupo('Quién hizo la cita', de('origen')) + convGrupo('Cómo nos conocieron', de('como')) + '</div>', 'is-wide', true);
   }
   function paneRecepcion(d) {
     var r = d.recepcion, u = UNIDAD[d.modo];
@@ -688,8 +727,10 @@
     analisis: 'Aquí van a ir los análisis financieros, empezando por el punto de equilibrio: cuánto hay que vender para cubrir los costos fijos y variables (sin ganar ni perder).'
   };
   function sinPeriodo(tab) { return tab === 'administracion' || tab === 'marketing' || !!PRONTO[tab]; }
+  function xpEnd(tab) { state.xp[tab] = XP; XP = null; syncXp(); }
   function renderPane(tab, animate) {
     var pane = document.querySelector('.db-pane[data-pane="' + tab + '"]');
+    XP = { kpis: [], cards: [], pend: [] };
     if (PRONTO[tab]) {
       pane.innerHTML = '<div class="db-card is-wide"><div class="db-empty db-pronto"><b>Próximamente</b>' + esc(PRONTO[tab]) + '</div></div>';
       if (animate !== false) animateIn(pane);
@@ -698,7 +739,7 @@
     if (tab === 'administracion') {
       // Va aparte: nómina (hoy) y aguinaldo del año; no depende del periodo.
       if (!state.adm || state.adm.anio !== state.admAnio) { loadAdm(); return; }
-      pane.innerHTML = paneAdministracion(state.adm);
+      pane.innerHTML = paneAdministracion(state.adm); xpEnd(tab);
       if (animate !== false) animateIn(pane);
       return;
     }
@@ -706,12 +747,12 @@
       // Va aparte: es la clientela de hoy, no depende del periodo. Se
       // vuelve a pedir si ya pasaron más de 5 minutos.
       if (!state.mkt || Date.now() - state.mktAt > 5 * 60 * 1000) { loadMkt(); if (!state.mkt) return; }
-      pane.innerHTML = paneMarketing(state.mkt);
+      pane.innerHTML = paneMarketing(state.mkt); xpEnd(tab);
       if (animate !== false) animateIn(pane);
       return;
     }
     if (!state.data) return;
-    pane.innerHTML = RENDER[tab](state.data);
+    pane.innerHTML = RENDER[tab](state.data); xpEnd(tab);
     pane.setAttribute('data-for', state.data.desde + state.data.hasta);
     if (animate !== false) animateIn(pane);
   }
@@ -733,6 +774,7 @@
     });
     // El periodo no aplica a Administración (nómina de hoy, aguinaldo por año).
     $('dbPeriodWrap').hidden = sinPeriodo(tab);
+    syncXp();
     if (state.data || sinPeriodo(tab)) renderPane(tab);
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   }
@@ -856,6 +898,148 @@
   }, 15 * 1000);
   syncOnline();
   connect();
+
+  /* =======================================================
+     EXPORTAR: toda la pestaña (botón de arriba) o una tarjeta
+     (su propio botón). Excel = una hoja por sección; CSV = todo en
+     un archivo, por secciones; PDF = tablas con título.
+     ======================================================= */
+  var LIBS = {
+    xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+    jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    autotable: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'
+  };
+  var libLoaded = {};
+  function loadScript(src) {
+    if (libLoaded[src]) return libLoaded[src];
+    libLoaded[src] = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true; s.onload = res;
+      s.onerror = function () { libLoaded[src] = null; rej(new Error('No se pudo cargar una librería (¿sin internet?).')); };
+      document.head.appendChild(s);
+    });
+    return libLoaded[src];
+  }
+  function tabLabel(tab) { var b = tabsSeg.querySelector('[data-tab="' + tab + '"] span'); return b ? b.textContent.trim() : tab; }
+  function xpPeriodo(tab) {
+    if (tab === 'administracion') return 'Año ' + state.admAnio;
+    if (tab === 'marketing') return 'Clientela al ' + new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+    return state.data ? cap(rangoTxt(state.data.desde, state.data.hasta)) : '';
+  }
+  function slug(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  // Junta lo registrado de la pestaña (o de una tarjeta) en secciones.
+  function xpDoc(tab, ci) {
+    var x = state.xp[tab];
+    if (!x) return null;
+    var secs = [];
+    if (ci == null && x.kpis.length) secs.push({ title: 'Indicadores', note: '', head: ['Indicador', 'Valor', 'Detalle'], rows: x.kpis });
+    (ci == null ? x.cards : [x.cards[ci]]).forEach(function (c) {
+      if (!c) return;
+      c.tables.forEach(function (t, i) {
+        if (!t.rows.length) return;
+        secs.push({ title: c.title + (c.tables.length > 1 ? ' (' + (i + 1) + ')' : ''), note: c.note, head: t.head, rows: t.rows });
+      });
+    });
+    if (!secs.length) return null;
+    var titulo = 'Dashboard · ' + tabLabel(tab) + (ci != null && x.cards[ci] ? ' · ' + x.cards[ci].title : '');
+    var periodo = xpPeriodo(tab);
+    return { titulo: titulo, periodo: periodo, secs: secs, archivo: slug('dashboard ' + tabLabel(tab) + (ci != null && x.cards[ci] ? ' ' + x.cards[ci].title : '') + ' ' + periodo) };
+  }
+  function bajar(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+  function xpCSV(D) {
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var L = [[D.titulo], [D.periodo], []];
+    D.secs.forEach(function (s) { L.push([s.title]); L.push(s.head); s.rows.forEach(function (r) { L.push(r); }); L.push([]); });
+    // BOM para que Excel abra bien los acentos.
+    bajar(new Blob(['\ufeff' + L.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' }), D.archivo + '.csv');
+  }
+  function xpXLSX(D) {
+    return loadScript(LIBS.xlsx).then(function () {
+      var X = window.XLSX, wb = X.utils.book_new(), used = {};
+      D.secs.forEach(function (s) {
+        var aoa = [[s.title], [D.periodo]].concat(s.note ? [[s.note]] : []).concat([[]], [s.head], s.rows);
+        var ws = X.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = s.head.map(function (h, j) {
+          var w = Math.max(String(h).length, ...s.rows.map(function (r) { return String(r[j] == null ? '' : r[j]).length; }));
+          return { wch: Math.min(60, Math.max(10, w + 2)) };
+        });
+        // Excel no acepta [ ] : * ? / \ en el nombre de la hoja y máximo 31 letras.
+        var name = s.title.replace(/[\[\]:*?\/\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Hoja', base = name, k = 2;
+        while (used[name.toLowerCase()]) name = base.slice(0, 28) + ' ' + (k++);
+        used[name.toLowerCase()] = 1;
+        X.utils.book_append_sheet(wb, ws, name);
+      });
+      X.writeFile(wb, D.archivo + '.xlsx');
+    });
+  }
+  function xpPDF(D) {
+    return loadScript(LIBS.jspdf).then(function () { return loadScript(LIBS.autotable); }).then(function () {
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(4, 28, 255); doc.text('Avante Optics', M, 46);
+      doc.setTextColor(20); doc.setFontSize(12.5); doc.text(D.titulo, M, 66);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(110); doc.text(D.periodo, M, 81);
+      var y = 100;
+      D.secs.forEach(function (s) {
+        if (y > H - 110) { doc.addPage(); y = 50; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(20); doc.text(s.title, M, y);
+        y += 6;
+        if (s.note) {
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120);
+          var ln = doc.splitTextToSize(s.note, W - M * 2); doc.text(ln, M, y + 9); y += ln.length * 10 + 2;
+        }
+        // Columnas de puros números: a la derecha (encabezado incluido).
+        var numCol = s.head.map(function (h, j) { return s.rows.every(function (r) { return typeof r[j] === 'number' || /^-?[\d.,]+%?$|^—$/.test(String(r[j])); }) && j > 0; });
+        doc.autoTable({
+          startY: y + 4, head: [s.head], body: s.rows, margin: { left: M, right: M },
+          styles: { fontSize: 8.5, cellPadding: 4, overflow: 'linebreak' },
+          headStyles: { fillColor: [4, 28, 255], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 246, 255] },
+          didParseCell: function (h) { if (numCol[h.column.index]) h.cell.styles.halign = 'right'; }
+        });
+        y = doc.lastAutoTable.finalY + 24;
+      });
+      var n = doc.internal.getNumberOfPages();
+      for (var i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(150); doc.text('Página ' + i + ' de ' + n, W - M, H - 20, { align: 'right' }); }
+      doc.save(D.archivo + '.pdf');
+    });
+  }
+  function exportar(fmt, tab, ci) {
+    var D = xpDoc(tab, ci);
+    if (!D) { $('dbError').textContent = 'No hay datos para exportar en esta pestaña.'; $('dbError').hidden = false; return; }
+    var p = fmt === 'csv' ? Promise.resolve(xpCSV(D)) : fmt === 'xlsx' ? xpXLSX(D) : xpPDF(D);
+    p.catch(function (e) { $('dbError').textContent = e.message || 'No se pudo exportar.'; $('dbError').hidden = false; });
+  }
+  // El botón de arriba exporta la pestaña abierta; se apaga si no hay datos.
+  function syncXp() {
+    var b = $('dbXpTab'); if (!b) return;
+    var x = state.xp[state.tab];
+    b.querySelector('.db-xp-btn').disabled = !!PRONTO[state.tab] || !x || !(x.kpis.length || x.cards.some(function (c) { return c.tables.some(function (t) { return t.rows.length; }); }));
+  }
+  function cerrarXp(salvo) {
+    document.querySelectorAll('.db-xp.is-open').forEach(function (m) { if (m !== salvo) { m.classList.remove('is-open'); m.querySelector('[data-xp-open]').setAttribute('aria-expanded', 'false'); } });
+  }
+  document.addEventListener('click', function (e) {
+    var ob = e.target.closest('[data-xp-open]');
+    if (ob) {
+      var m = ob.closest('.db-xp'), on = !m.classList.contains('is-open');
+      cerrarXp(m); m.classList.toggle('is-open', on); ob.setAttribute('aria-expanded', on ? 'true' : 'false');
+      return;
+    }
+    var fb = e.target.closest('[data-xp-fmt]');
+    if (fb) {
+      var cardEl = fb.closest('.db-card[data-xp]');
+      cerrarXp();
+      exportar(fb.getAttribute('data-xp-fmt'), state.tab, cardEl ? +cardEl.getAttribute('data-xp') : null);
+      return;
+    }
+    cerrarXp();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarXp(); });
 
   syncPeriod();
   showTab(state.tab);

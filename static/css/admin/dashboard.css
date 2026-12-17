@@ -436,3 +436,31 @@ body.dark .db-mkt-wa{ color:#9aa3ff; }
 .db-table-wrap::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
 .db-table-wrap::-webkit-scrollbar-thumb:hover{ background:var(--blue-300, #8992FF); }
 .db-table-wrap::-webkit-scrollbar-corner{ background:transparent; }
+/* ---- Exportar (pestaña y tarjeta) ---- */
+.db-xp{ position:relative; flex-shrink:0; }
+.db-xp-btn{ display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px; border-radius:100px; border:1px solid var(--line); background:var(--white, #fff); color:var(--ink); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; transition:border-color .15s, background .15s; }
+.db-xp-btn:hover:not(:disabled){ border-color:var(--blue-600); }
+.db-xp-btn:disabled{ opacity:.45; cursor:not-allowed; }
+.db-xp-btn svg{ width:15px; height:15px; }
+.db-xp-btn .db-xp-caret{ width:12px; height:12px; transition:transform .2s; }
+.db-xp.is-open .db-xp-caret{ transform:rotate(180deg); }
+.db-xp-menu{ position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:170px; padding:6px; border-radius:14px; border:1px solid var(--line); background:var(--white, #fff); box-shadow:0 14px 34px rgba(20,22,60,.16); display:none; }
+.db-xp.is-open .db-xp-menu{ display:block; animation:dbXpIn .16s ease-out; }
+@keyframes dbXpIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
+.db-xp-menu button{ display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; border-radius:10px; background:none; color:var(--ink); font:inherit; font-size:13px; font-weight:600; text-align:left; cursor:pointer; }
+.db-xp-menu button:hover{ background:var(--blue-50, #eef0ff); }
+.db-xp-menu b{ display:inline-grid; place-items:center; width:34px; height:22px; border-radius:6px; font-size:9.5px; font-weight:800; letter-spacing:.03em; color:#fff; }
+.db-xp-menu b.is-xlsx{ background:#1f7a45; }
+.db-xp-menu b.is-csv{ background:#5b6477; }
+.db-xp-menu b.is-pdf{ background:#d33b2c; }
+body.dark .db-xp-btn, body.dark .db-xp-menu{ background:#17171c; border-color:rgba(255,255,255,.12); color:#f2f2f5; }
+body.dark .db-xp-menu button{ color:#f2f2f5; }
+body.dark .db-xp-menu button:hover{ background:rgba(137,146,255,.14); }
+.db-card-head.has-xp{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+.db-card-head.has-xp .db-xp-btn{ height:34px; padding:0 12px; font-size:12px; }
+.admin-header-row:has(> .db-xp-tab){ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+@media (max-width:620px){
+  .admin-header-row:has(> .db-xp-tab){ flex-direction:column; }
+  .db-card-head.has-xp{ flex-direction:column; }
+  .db-xp-menu{ left:0; right:auto; }
+}

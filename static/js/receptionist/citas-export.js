@@ -206,7 +206,40 @@
     $('ceExpRange').innerHTML = 'Se exporta: <b>' + esc(cap(rg.sub)) + '</b>';
     moveExp();
   }
-  $('ceExportBtn').addEventListener('click', function () {
+  /* ---------- menú Exportar: PDF / Excel / CSV ----------
+     Los tres usan este mismo modal para elegir el periodo. El PDF sigue
+     igual; Excel y CSV bajan la lista de citas del periodo. */
+  var formato = 'pdf';
+  var FMT = {
+    pdf: { titulo: 'Exportar reporte de citas', btn: 'Descargar PDF', hint: null },
+    xlsx: { titulo: 'Exportar citas a Excel', btn: 'Descargar Excel', hint: 'Un Excel con la lista de citas del periodo (fecha, hora, paciente, celular, quién la agendó, tipo, estado, si compró y cómo nos conoció) y una hoja con el resumen.' },
+    csv: { titulo: 'Exportar citas a CSV', btn: 'Descargar CSV', hint: 'Un CSV con la lista de citas del periodo (fecha, hora, paciente, celular, quién la agendó, tipo, estado, si compró y cómo nos conoció). Se abre en Excel o Google Sheets.' }
+  };
+  var hintEl = modal.querySelector('.ce-export-hint'), hintPdf = hintEl ? hintEl.textContent : '';
+  var dd = $('ceExportDD');
+  function cerrarDD() { if (!dd) return; dd.classList.remove('is-open'); $('ceExportBtn').setAttribute('aria-expanded', 'false'); }
+  if (dd) {
+    dd.addEventListener('click', function (e) {
+      var it = e.target.closest('[data-ce-fmt]');
+      if (!it) return;
+      cerrarDD();
+      formato = it.getAttribute('data-ce-fmt');
+      var f = FMT[formato] || FMT.pdf;
+      $('ceExportTitle').textContent = f.titulo;
+      $('ceExpGo').textContent = f.btn;
+      if (hintEl) hintEl.textContent = f.hint || hintPdf;
+      abrirExp();
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('#ceExportDD')) cerrarDD(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDD(); });
+  }
+  $('ceExportBtn').addEventListener('click', function (e) {
+    if (!dd) { abrirExp(); return; }
+    e.stopPropagation();
+    var on = !dd.classList.contains('is-open');
+    dd.classList.toggle('is-open', on); this.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+  function abrirExp() {
     var t = new Date();
     if (!$('ceExpDia').value) $('ceExpDia').value = iso(t);
     if (!$('ceExpSemana').value) $('ceExpSemana').value = iso(t);
@@ -215,7 +248,7 @@
     modal.classList.add('open'); document.body.style.overflow = 'hidden';
     syncExp();
     requestAnimationFrame(function () { moveExp(true); });
-  });
+  }
   function closeExp() { modal.classList.remove('open'); document.body.style.overflow = ''; }
   $('ceExportClose').addEventListener('click', closeExp);
   $('ceExpCancel').addEventListener('click', closeExp);
@@ -690,8 +723,64 @@
     });
   }
 
+  /* ---------- Excel / CSV: lista de citas del periodo ---------- */
+  var XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  function lista(rg) {
+    var tipoTxt = {}; TIPOS.forEach(function (t) { tipoTxt[t[0]] = t[1]; });
+    var estTxt = { asistio: 'Asistió', no_asistio: 'No asistió', cancelada: 'Cancelada', verificada: 'Por atender', pendiente: 'Pendiente' };
+    var agendada = {};
+    Array.prototype.forEach.call(document.querySelectorAll('#citasTableBody tr[data-id]'), function (tr) {
+      var td = tr.querySelectorAll('td'); agendada[tr.dataset.id] = td.length > 1 ? td[td.length - 2].textContent.replace(/\s+/g, ' ').trim() : '';
+    });
+    return rows().filter(function (r) { return inR(r, rg); }).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); }).map(function (r) {
+      // No asistió o cancelada = no compró (igual que en la tabla).
+      var compra = r.status === 'no_asistio' || r.status === 'cancelada' ? 'No compró' : r.compra.k ? COMPRA_TXT[r.compra.k] + (r.compra.meses ? ' · revisión en ' + r.compra.meses : '') : '—';
+      return [r.date, r.time, r.nombre, r.celular, r.origen === 'recepcion' ? 'Por recepción' : 'Por la web', tipoTxt[r.tag || 'web'] || 'Sin etiqueta',
+        estTxt[r.status] || r.status, compra, COMO[r.como] || r.como || '', agendada[r.id] || ''];
+    });
+  }
+  var LISTA_HEAD = ['Fecha', 'Hora', 'Paciente', 'Celular', 'Agendó', 'Tipo de cita', 'Estado', '¿Compró?', 'Cómo nos conoció', 'Agendada el'];
+  function archivoBase(rg) { return 'Citas Avante ' + (tipo === 'mes' ? rg.sub : rg.desde === rg.hasta ? rg.desde : rg.desde + ' a ' + rg.hasta); }
+  function bajar(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+  function exportarTabla(rg) {
+    var L = lista(rg);
+    if (!L.length) return Promise.reject(new Error('No hay citas en ese periodo.'));
+    if (formato === 'csv') {
+      var q = function (v) { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var txt = [LISTA_HEAD].concat(L).map(function (r) { return r.map(q).join(','); }).join('\r\n');
+      bajar(new Blob(['\ufeff' + txt], { type: 'text/csv;charset=utf-8' }), archivoBase(rg) + '.csv');
+      return Promise.resolve();
+    }
+    return loadLib(XLSX_SRC).then(function () {
+      var X = window.XLSX, wb = X.utils.book_new();
+      var ws = X.utils.aoa_to_sheet([LISTA_HEAD].concat(L));
+      ws['!cols'] = [12, 8, 30, 16, 14, 15, 13, 26, 20, 20].map(function (w) { return { wch: w }; });
+      ws['!autofilter'] = { ref: 'A1:J' + (L.length + 1) };
+      X.utils.book_append_sheet(wb, ws, 'Citas');
+      var s = stats(rows().filter(function (r) { return inR(r, rg); }));
+      var res = [[cap(rg.titulo)], [cap(rg.sub)], [], ['Concepto', 'Cantidad'],
+        ['Citas', s.total], ['Asistieron', s.asistio], ['No asistieron', s.no_asistio], ['Canceladas', s.cancelada], ['Por atender', s.verificada + s.pendiente],
+        ['Compraron', s.compro], ['No compraron (de los que asistieron)', s.nocompro], ['Sin registrar si compraron', s.sinreg], ['Chequeos', s.chequeos],
+        ['% compraron (sobre registrados)', s.conv == null ? '—' : Math.round(s.conv) + '%'], ['% asistencia (asistieron / marcadas)', s.tasa == null ? '—' : Math.round(s.tasa) + '%']];
+      var ws2 = X.utils.aoa_to_sheet(res); ws2['!cols'] = [{ wch: 38 }, { wch: 12 }];
+      X.utils.book_append_sheet(wb, ws2, 'Resumen');
+      X.writeFile(wb, archivoBase(rg) + '.xlsx');
+    });
+  }
+
   $('ceExpGo').addEventListener('click', function () {
     var btn = this, rg = expRange();
+    if (formato !== 'pdf') {
+      btn.disabled = true; btn.textContent = 'Generando…'; $('ceExpError').textContent = '';
+      loadSeg().then(function () { return exportarTabla(rg); })
+        .then(closeExp)
+        .catch(function (err) { $('ceExpError').textContent = (err && err.message) || 'No se pudo exportar.'; })
+        .finally(function () { btn.disabled = false; btn.textContent = (FMT[formato] || FMT.pdf).btn; });
+      return;
+    }
     btn.disabled = true; btn.textContent = 'Generando…'; $('ceExpError').textContent = '';
     var name = 'Citas Avante ' + (tipo === 'mes' ? rg.sub : rg.desde === rg.hasta ? rg.desde : rg.desde + ' a ' + rg.hasta) + '.pdf';
     loadSeg().then(function () { return makePdf(reportHTML(rg, rows()), name); })
