@@ -16,7 +16,9 @@ window.CitaCols = window.CitaCols || (function(){
     var td = row.querySelector('td.cita-col-compro');
     if (!td) return;
     var h;
-    if (row.dataset.status !== 'asistio') h = '<span class="cita-col-vacio">—</span>';
+    // No asistió = no compró (no hace falta registrarlo).
+    if (row.dataset.status === 'no_asistio') h = '<span class="cita-compro is-no" title="No asistió a su cita">No compró</span>';
+    else if (row.dataset.status !== 'asistio') h = '<span class="cita-col-vacio">—</span>';
     else if (row.dataset.tag === 'chequeo') h = '<span class="cita-compro is-chequeo" title="Los chequeos no cuentan como venta">Chequeo</span>';
     else if (!seg) h = '<span class="cita-compro is-sr" title="Recepción no ha registrado si compró">Sin registrar</span>';
     else if (seg.compro) h = '<span class="cita-compro is-si" title="' + esc('Revisión en ' + (MESES[seg.meses] || '1 año')) + '">Sí compró</span>';

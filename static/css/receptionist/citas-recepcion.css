@@ -905,12 +905,12 @@ body.dark .cal-action-noasistio:hover{ border-color:#666; background:rgba(255,25
   animation:dayItemIn .3s var(--ease);
 }
 .cliente-compro-chip.is-yes{ background:#e3f6ea; color:#1f7a4d; }
-.cliente-compro-chip.is-no{ background:#fde8e6; color:#b42318; }
+.cliente-compro-chip.is-no, .cliente-compro-chip.is-no-asis{ background:#fde8e6; color:#b42318; }
 .cliente-compro-chip.is-missing{ background:#fff4dc; color:#8a6a12; }
 .cliente-compro-chip.is-chequeo{ background:var(--accent-soft); color:var(--accent); }
 .cliente-compro-chip.is-na{ background:var(--accent-soft); color:var(--muted); }
 body.dark .cliente-compro-chip.is-yes{ background:rgba(31,157,85,.18); color:#6ee7a6; }
-body.dark .cliente-compro-chip.is-no{ background:rgba(180,35,24,.24); color:#f5a39b; }
+body.dark .cliente-compro-chip.is-no, body.dark .cliente-compro-chip.is-no-asis{ background:rgba(180,35,24,.24); color:#f5a39b; }
 body.dark .cliente-compro-chip.is-missing{ background:rgba(241,210,143,.14); color:#f3d795; }
 .cliente-compro-btn{
   border:0; background:none; padding:2px 0; cursor:pointer; font-family:var(--sans); font-size:12.5px; font-weight:700;
