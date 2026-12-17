@@ -579,3 +579,6 @@ body.dark .clr-signdoc-note{ background:rgba(255,193,7,.12); color:#ffcf5c; }
 .clr-wa-field textarea:focus{ outline:none; border-color:#25d366; }
 .clr-wa.is-off{ opacity:.45; pointer-events:none; }
 body.dark .clr-wa-phone, body.dark .clr-wa-field textarea{ background:rgba(255,255,255,.04); }
+/* WhatsApp solo con el ícono (visor del PDF) */
+.clr-wa.clr-wa-ico{ width:42px; height:42px; padding:0; justify-content:center; border-radius:50%; flex-shrink:0; }
+.clr-wa.clr-wa-ico svg{ width:20px; height:20px; }
