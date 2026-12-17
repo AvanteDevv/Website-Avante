@@ -16,8 +16,9 @@ window.CitaCols = window.CitaCols || (function(){
     var td = row.querySelector('td.cita-col-compro');
     if (!td) return;
     var h;
-    // No asistió = no compró (no hace falta registrarlo).
+    // No asistió o cancelada = no compró (no hace falta registrarlo).
     if (row.dataset.status === 'no_asistio') h = '<span class="cita-compro is-no" title="No asistió a su cita">No compró</span>';
+    else if (row.dataset.status === 'cancelada') h = '<span class="cita-compro is-no" title="La cita se canceló">No compró</span>';
     else if (row.dataset.status !== 'asistio') h = '<span class="cita-col-vacio">—</span>';
     else if (row.dataset.tag === 'chequeo') h = '<span class="cita-compro is-chequeo" title="Los chequeos no cuentan como venta">Chequeo</span>';
     else if (!seg) h = '<span class="cita-compro is-sr" title="Recepción no ha registrado si compró">Sin registrar</span>';
@@ -999,7 +1000,8 @@ window.CitasFiltro = (function(){
     var seg = CitaSeg.get(id);
     if (status !== 'asistio') {
       if (status === 'no_asistio') return { cls: 'is-no-asis', text: 'No compró · no asistió' };
-      var st = { cancelada: 'Cita cancelada', verificada: 'Todavía no asiste', pendiente: 'Todavía no asiste' };
+      if (status === 'cancelada') return { cls: 'is-no-asis', text: 'No compró · cita cancelada' };
+      var st = { verificada: 'Todavía no asiste', pendiente: 'Todavía no asiste' };
       return { cls: 'is-na', text: st[status] || 'Todavía no asiste' };
     }
     if (esChequeo(id)) {
