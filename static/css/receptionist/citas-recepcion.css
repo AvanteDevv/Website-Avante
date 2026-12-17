@@ -2187,3 +2187,25 @@ body.dark .cita-compro.is-si{ background:rgba(46,204,113,.16); color:#6fe0a0; }
 body.dark .cita-compro.is-no{ background:rgba(231,76,60,.16); color:#ff8b7d; }
 body.dark .cita-compro.is-sr{ background:rgba(255,255,255,.08); color:#b9b9b9; }
 body.dark .cita-compro.is-chequeo{ background:rgba(224,36,94,.18); color:#ff7aa2; }
+/* ---- Exportar: menú PDF / Excel / CSV ---- */
+.ce-export-dd{ position:relative; flex-shrink:0; }
+.ce-export-btn .ce-export-caret{ width:12px; height:12px; transition:transform .2s; }
+.ce-export-dd.is-open .ce-export-caret{ transform:rotate(180deg); }
+.ce-export-menu{ position:absolute; right:0; top:calc(100% + 6px); z-index:60; min-width:230px; padding:6px; border-radius:14px; border:1px solid var(--line); background:var(--white, #fff); box-shadow:0 14px 34px rgba(20,22,60,.16); display:none; }
+.ce-export-dd.is-open .ce-export-menu{ display:block; animation:ceXpIn .16s ease-out; }
+@keyframes ceXpIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
+.ce-export-menu button{ display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; border-radius:10px; background:none; color:var(--ink); font:inherit; font-size:13px; font-weight:700; text-align:left; cursor:pointer; }
+.ce-export-menu button:hover{ background:var(--blue-50, #eef0ff); }
+.ce-export-menu button span{ display:flex; flex-direction:column; line-height:1.2; }
+.ce-export-menu button small{ font-size:11px; font-weight:500; opacity:.65; }
+.ce-export-menu b{ display:inline-grid; place-items:center; width:34px; height:22px; border-radius:6px; font-size:9.5px; font-weight:800; letter-spacing:.03em; color:#fff; flex-shrink:0; }
+.ce-export-menu b.is-pdf{ background:#d33b2c; }
+.ce-export-menu b.is-xlsx{ background:#1f7a45; }
+.ce-export-menu b.is-csv{ background:#5b6477; }
+body.dark .ce-export-menu{ background:#17171c; border-color:rgba(255,255,255,.12); }
+body.dark .ce-export-menu button{ color:#f2f2f5; }
+body.dark .ce-export-menu button:hover{ background:rgba(137,146,255,.14); }
+@media (max-width:620px){
+  .ce-export-dd{ width:100%; }
+  .ce-export-menu{ left:0; right:0; }
+}
