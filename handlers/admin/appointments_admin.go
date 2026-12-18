@@ -176,6 +176,11 @@ type createAppointmentByStaffInput struct {
 	// WhatsApp: a quien "vino sin cita" o es chequeo no se le manda "tu
 	// cita quedó agendada".
 	Tag string `json:"tag"`
+	// Cliente del Punto de venta: ClientID = "Ya es cliente" (el que
+	// eligió recepción); ClienteNuevo = se crea el cliente con los datos
+	// de la cita. Sin ninguno, la cita queda sin ligar (como las de la web).
+	ClientID     int64 `json:"client_id"`
+	ClienteNuevo bool  `json:"cliente_nuevo"`
 }
 
 // apptLoc: la hora de la óptica (Hermosillo, sin horario de verano). La
@@ -312,6 +317,25 @@ func CreateAppointmentByStaff(c *gin.Context) {
 		return
 	}
 
+	// Ligar al cliente del Punto de venta (si falla, la cita ya quedó:
+	// solo se avisa en el log y se puede ligar desde el modal de la cita).
+	var cliente *models.PosClient
+	if input.ClientID > 0 {
+		if err := models.LigarCitaCliente(appt.ID, input.ClientID); err != nil {
+			log.Printf("admin.CreateAppointmentByStaff: no se pudo ligar la cita #%d al cliente %d: %v", appt.ID, input.ClientID, err)
+		} else {
+			cliente, _ = models.GetPosClient(input.ClientID)
+		}
+	} else if input.ClienteNuevo {
+		v, _ := c.Get("staff_name")
+		by, _ := v.(string)
+		if cli, _, err := models.ClienteNuevoDesdeCita(appt.ID, by); err != nil {
+			log.Printf("admin.CreateAppointmentByStaff: no se pudo crear el cliente de la cita #%d: %v", appt.ID, err)
+		} else {
+			cliente = cli
+		}
+	}
+
 	notifyBooked := shouldNotifyBooked(strings.TrimSpace(input.Tag), input.Status, date, input.Time)
 	// Requisitos de la Unison: a toda cita que todavía no pasa (aunque sea
 	// chequeo), si en "¿Viene de parte de…?" se eligió la Unison.
@@ -325,7 +349,7 @@ func CreateAppointmentByStaff(c *gin.Context) {
 
 	// El id lo usa el panel para guardar la etiqueta ("¿Cómo llegó?")
 	// de la cita recién creada sin tener que buscarla después.
-	c.JSON(http.StatusCreated, gin.H{"message": "Cita creada.", "id": appt.ID})
+	c.JSON(http.StatusCreated, gin.H{"message": "Cita creada.", "id": appt.ID, "cliente": cliente})
 }
 
 // ---------------------------------------------------------------------

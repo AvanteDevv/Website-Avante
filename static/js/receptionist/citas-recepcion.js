@@ -1,4 +1,78 @@
 /* =========================================================
+   CLIENTE DEL PUNTO DE VENTA ligado a cada cita
+   - load(): qué cliente tiene cada cita (GET /admin/citas/clientes).
+   - buscador(root, onPick): caja para buscar en la base de clientes del
+     Punto de venta (la misma búsqueda del POS) y elegir uno.
+   Lo usan "Crear cita" (Ya es cliente / Cliente nuevo) y el modal de la
+   cita (para ligar las que llegan de la web o corregir).
+   ========================================================= */
+window.CitaCliente = window.CitaCliente || (function(){
+  var map = {}, req = null;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ini(n){ return (String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function(w){ return w.charAt(0); }).join('') || '?').toUpperCase(); }
+  function load(force){
+    if (req && !force) return req;
+    req = fetch('/admin/citas/clientes', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function(r){ return r.ok ? r.json() : { items: {} }; })
+      .then(function(d){ map = d.items || {}; document.dispatchEvent(new CustomEvent('citacliente:change')); return map; })
+      .catch(function(){ return map; });
+    return req;
+  }
+  function get(id){ return map[String(id)] || null; }
+  function set(id, cli){
+    if (cli) map[String(id)] = { client_id: cli.id || cli.client_id, numero: cli.numero || '', nombre: cli.nombre || '', celular: cli.celular || '', clave: cli.clave || '' };
+    else delete map[String(id)];
+    document.dispatchEvent(new CustomEvent('citacliente:change'));
+  }
+  function buscar(q){
+    return fetch('/api/receptionist/pos/clientes?q=' + encodeURIComponent(q || ''), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function(r){ if (!r.ok) throw new Error('No se pudieron buscar los clientes.'); return r.json(); })
+      .then(function(d){ return d.items || []; });
+  }
+  function meta(c){
+    return 'No. ' + esc(c.numero || '—') + (c.celular ? ' · ' + esc(c.celular) : '') + (c.clave ? ' · Clarito+ ' + esc(c.clave) : '');
+  }
+  function buscador(root, onPick){
+    root.innerHTML =
+      '<div class="cc-find-box">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+        '<input type="search" class="cc-find-input" placeholder="Busca por nombre, celular o No. de cliente…" autocomplete="off" aria-label="Buscar cliente">' +
+      '</div><div class="cc-find-list" role="listbox"></div>';
+    var inp = root.querySelector('input'), list = root.querySelector('.cc-find-list'), t = null, seq = 0, items = [];
+    function render(msg){
+      list.innerHTML = msg ? '<p class="cc-find-empty">' + esc(msg) + '</p>' : items.length
+        ? items.slice(0, 8).map(function(c, i){
+            return '<button type="button" class="cc-find-opt" role="option" data-i="' + i + '"><span class="cc-find-av">' + esc(ini(c.nombre)) + '</span>' +
+              '<span class="cc-find-txt"><b>' + esc(c.nombre) + '</b><small>' + meta(c) + '</small></span></button>';
+          }).join('')
+        : '<p class="cc-find-empty">' + (inp.value.trim() ? 'No hay clientes con eso. Si es la primera vez que viene, es cliente nuevo.' : 'Escribe su nombre o celular.') + '</p>';
+    }
+    function go(){
+      var q = inp.value.trim(), my = ++seq;
+      if (!q) { items = []; render(); return; }
+      render('Buscando…');
+      buscar(q).then(function(r){ if (my !== seq) return; items = r; render(); })
+        .catch(function(err){ if (my === seq) render(err.message); });
+    }
+    inp.addEventListener('input', function(){ clearTimeout(t); t = setTimeout(go, 220); });
+    inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); if (items[0]) onPick(items[0]); }
+    });
+    list.addEventListener('click', function(e){
+      var b = e.target.closest('.cc-find-opt'); if (b) onPick(items[+b.getAttribute('data-i')]);
+    });
+    render();
+    return { focus: function(q){ inp.value = q || ''; go(); setTimeout(function(){ inp.focus(); }, 30); } };
+  }
+  // Tarjeta del cliente elegido / ligado.
+  function tarjeta(c){
+    return '<span class="cc-find-av">' + esc(ini(c.nombre)) + '</span><span class="cc-find-txt"><b>' + esc(c.nombre) + '</b><small>' + meta(c) + '</small></span>';
+  }
+  load();
+  return { load: load, get: get, set: set, buscar: buscar, buscador: buscador, tarjeta: tarjeta, esc: esc };
+})();
+
+/* =========================================================
    COLUMNAS DE LA TABLA: Tipo de cita (etiqueta) y ¿Compró?
    Se llenan con JS porque las etiquetas y el seguimiento llegan
    por API. Agendó (web / recepción) y Estado vienen del servidor.
@@ -1639,6 +1713,7 @@ window.CitasFiltro = (function(){
       }
 
       renderEventTags(id);
+      renderEventCli(id);
 
       document.getElementById('calEventCancel').onclick = function(){ closeEventModal(); askCancel(id); };
       document.getElementById('calEventAsistio').onclick = function(){ closeEventModal(); openAsistio(id); };
@@ -1667,6 +1742,74 @@ window.CitasFiltro = (function(){
       eventModal.classList.add('open');
       document.body.style.overflow = 'hidden';
     }
+    /* ---------- Cliente del Punto de venta de la cita ---------- */
+    var cliBody = document.getElementById('calEventCliBody');
+    var cliFindEl = document.getElementById('calEventCliFind');
+    var cliMsg = document.getElementById('calEventCliMsg');
+    var cliCita = null, cliSeq = 0;
+    var cliFinder = CitaCliente.buscador(cliFindEl, function(cli){ ligarCli(cliCita, { client_id: cli.id }); });
+    function cliEstado(txt, cls){
+      var st = document.getElementById('calEventCliState');
+      st.textContent = txt; st.className = 'cev-cli-state' + (cls ? ' ' + cls : '');
+    }
+    function cliAviso(txt, bad){ cliMsg.textContent = txt || ''; cliMsg.hidden = !txt; cliMsg.classList.toggle('is-bad', !!bad); }
+    var BTN_BUSCAR = '<button type="button" class="cev-cli-btn" data-cli="buscar">Buscar cliente</button>';
+    var BTN_NUEVO = '<button type="button" class="cev-cli-btn" data-cli="nuevo">Es cliente nuevo</button>';
+    function renderEventCli(id){
+      cliCita = id; cliFindEl.hidden = true; cliAviso('');
+      var my = ++cliSeq, cli = CitaCliente.get(id);
+      if (cli) {
+        cliEstado('Ligada', 'is-ok');
+        cliBody.innerHTML = '<div class="cev-cli-card">' + CitaCliente.tarjeta(cli) + '</div>' +
+          '<div class="cev-cli-actions"><button type="button" class="cev-cli-btn" data-cli="buscar">Cambiar</button>' +
+          '<button type="button" class="cev-cli-btn is-quiet" data-cli="quitar">Quitar</button></div>';
+        return;
+      }
+      cliEstado('Sin ligar', 'is-warn');
+      cliBody.innerHTML = '<p class="cev-cli-note">Esta cita todavía no está ligada a un cliente. Si ya había venido, búscalo; si es la primera vez, regístralo.</p>' +
+        '<div class="cev-cli-actions">' + BTN_BUSCAR + BTN_NUEVO + '</div>';
+      // ¿Ya existe alguien con su celular o nombre? Se sugiere (no se liga solo).
+      fetch('/admin/citas/' + id + '/cliente/sugerido', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function(r){ return r.ok ? r.json() : {}; })
+        .then(function(d){
+          if (my !== cliSeq || !d.cliente) return;
+          cliBody.innerHTML = '<p class="cev-cli-note">Parece que ya es cliente (mismo celular o nombre). ¿Es esta persona?</p>' +
+            '<div class="cev-cli-card is-sug">' + CitaCliente.tarjeta(d.cliente) + '</div>' +
+            '<div class="cev-cli-actions"><button type="button" class="cev-cli-btn is-main" data-cli="sug" data-cli-id="' + d.cliente.id + '">Sí, es esta persona</button>' +
+            BTN_BUSCAR + BTN_NUEVO + '</div>';
+        }).catch(function(){});
+    }
+    function ligarCli(id, body){
+      if (!id) return;
+      cliBody.classList.add('is-saving');
+      return fetch('/admin/citas/' + id + '/cliente', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'No se pudo guardar.'); return d; }); })
+        .then(function(d){
+          CitaCliente.set(id, d.cliente || null);
+          renderEventCli(id);
+          if (body.nuevo) cliAviso(d.ya_existia ? 'Ya estaba registrado con ese nombre y celular: se ligó a ese cliente.' : 'Se registró como cliente No. ' + (d.cliente && d.cliente.numero) + ' en el Punto de venta.');
+          else if (body.quitar) cliAviso('Se quitó el cliente de esta cita.');
+          else cliAviso('Listo: la cita quedó ligada a ' + (d.cliente ? d.cliente.nombre : 'ese cliente') + '.');
+        })
+        .catch(function(err){ cliAviso(err.message, true); })
+        .finally(function(){ cliBody.classList.remove('is-saving'); });
+    }
+    cliBody.addEventListener('click', function(e){
+      var b = e.target.closest('[data-cli]');
+      if (!b || cliBody.classList.contains('is-saving')) return;
+      var a = b.getAttribute('data-cli');
+      if (a === 'buscar') {
+        var row = tbody.querySelector('tr[data-id="' + cliCita + '"]');
+        cliFindEl.hidden = false; cliAviso('');
+        cliFinder.focus(row && !CitaCliente.get(cliCita) ? (row.dataset.nombre || '').trim() : '');
+      } else if (a === 'nuevo') ligarCli(cliCita, { nuevo: true });
+      else if (a === 'quitar') ligarCli(cliCita, { quitar: true });
+      else if (a === 'sug') ligarCli(cliCita, { client_id: +b.getAttribute('data-cli-id') });
+    });
+
     var eventTagsEl = document.getElementById('calEventTags');
     function renderEventTags(id){
       if (!eventTagsEl) return;
@@ -2868,7 +3011,60 @@ window.CitasFiltro = (function(){
     form.classList.toggle('is-editar', m === 'editar');
     form.classList.toggle('is-reagendar', m === 'reagendar');
     document.getElementById('crearCitaCurrent').hidden = m === 'create';
+    // "¿Es cliente?" solo al crear (al editar, el cliente se cambia en el modal de la cita).
+    document.getElementById('ccCli').hidden = m !== 'create';
   }
+
+  /* ---------- ¿Cliente nuevo o ya es cliente? ----------
+     Ya es cliente: se busca en la base del Punto de venta, se llenan sus
+     datos (se pueden corregir) y la cita queda ligada a él.
+     Cliente nuevo: al crear la cita también se guarda como cliente. */
+  var cc = { modo: 'nuevo', cli: null };
+  var ccFind = CitaCliente.buscador(document.getElementById('ccCliFind'), function(cli){ ccPick(cli); });
+  function ccSplit(full){
+    var w = String(full || '').trim().split(/\s+/).filter(Boolean);
+    if (w.length <= 1) return [w[0] || '', ''];
+    if (w.length === 2) return [w[0], w[1]];
+    if (w.length === 3) return [w[0], w[1] + ' ' + w[2]];
+    return [w.slice(0, w.length - 2).join(' '), w.slice(-2).join(' ')];
+  }
+  function ccPaint(){
+    var ex = cc.modo === 'existe';
+    document.querySelectorAll('#ccCli [data-cc-cli]').forEach(function(b){
+      var on = b.getAttribute('data-cc-cli') === cc.modo;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    document.getElementById('ccCliFind').hidden = !ex || !!cc.cli;
+    document.getElementById('ccCliPicked').hidden = !(ex && cc.cli);
+    if (cc.cli) document.getElementById('ccCliCard').innerHTML = CitaCliente.tarjeta(cc.cli);
+    document.getElementById('ccCliHint').textContent = !ex
+      ? 'Al crear la cita también se guarda como cliente en el Punto de venta, para que la próxima vez ya aparezca.'
+      : cc.cli ? 'La cita queda ligada a este cliente. Sus datos se llenaron solos; puedes corregirlos.' : 'Búscalo en los clientes del Punto de venta.';
+  }
+  function ccPick(cli){
+    cc.cli = cli;
+    var n = ccSplit(cli.nombre);
+    document.getElementById('crearCitaNombre').value = n[0];
+    document.getElementById('crearCitaApellido').value = n[1];
+    if (cli.celular) setCelular(cli.celular);
+    document.getElementById('crearCitaCorreo').value = cli.correo || '';
+    var nac = /^(\d{4})-(\d{2})-(\d{2})/.exec(cli.nacimiento || '');
+    if (nac) setNacimiento(+nac[1], +nac[2] - 1, +nac[3]);
+    else { nacHidden.value = ''; nacLabel.value = ''; }
+    ccPaint();
+  }
+  function ccReset(){ cc.modo = 'nuevo'; cc.cli = null; ccPaint(); }
+  document.getElementById('ccCli').addEventListener('click', function(e){
+    var b = e.target.closest('[data-cc-cli]');
+    if (!b) return;
+    cc.modo = b.getAttribute('data-cc-cli');
+    if (cc.modo === 'nuevo') cc.cli = null;
+    ccPaint();
+    if (cc.modo === 'existe' && !cc.cli) ccFind.focus(document.getElementById('crearCitaNombre').value.trim());
+  });
+  document.getElementById('ccCliChange').addEventListener('click', function(){
+    cc.cli = null; ccPaint(); ccFind.focus('');
+  });
 
   function openModal(){
     editId = null;
@@ -2905,6 +3101,7 @@ window.CitasFiltro = (function(){
     nacHidden.value = '';
     nacLabel.value = '';
     nacPicker.classList.remove('is-bad');
+    ccReset();
 
     var body = overlay.querySelector('.admin-modal-body');
     if (body) body.scrollTop = 0; // que no se quede donde iba la vez anterior
@@ -3128,6 +3325,7 @@ window.CitasFiltro = (function(){
       return;
     }
     if (occupied.indexOf(time) !== -1 && !canOverlap()) { errorEl.textContent = 'Esa hora ya está ocupada, elige otra.'; return; }
+    if (mode === 'create' && cc.modo === 'existe' && !cc.cli) { errorEl.textContent = 'Busca y elige al cliente, o marca "Cliente nuevo".'; return; }
     if (!nombre || !apellido) { errorEl.textContent = 'Completa nombre y apellido.'; return; }
     if (!/^\d{10}$/.test(celularDigits)) { errorEl.textContent = 'Ingresa un celular a 10 dígitos.'; return; }
     if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { errorEl.textContent = 'El correo no es válido.'; return; }
@@ -3168,7 +3366,10 @@ window.CitasFiltro = (function(){
         // "tu cita quedó agendada" (ya está aquí).
         tag: newTag || '',
         // Vino sin cita y se le dio a propósito una hora que ya tiene cita.
-        encimar: canOverlap() && occupied.indexOf(time) !== -1
+        encimar: canOverlap() && occupied.indexOf(time) !== -1,
+        // Cliente del Punto de venta: el que eligieron, o crearlo.
+        client_id: cc.modo === 'existe' && cc.cli ? cc.cli.id : 0,
+        cliente_nuevo: cc.modo === 'nuevo'
       })
     }).then(function(res){
       if (res.status === 409) {

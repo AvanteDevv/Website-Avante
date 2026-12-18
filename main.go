@@ -255,6 +255,10 @@ func main() {
 	db.EnsureAppointmentTagsTable()
 	// Quién hizo la cita (el cliente desde la página o recepción).
 	db.EnsureCitaOrigen()
+	// Cita ↔ cliente del Punto de venta (la primera vez liga las anteriores).
+	if db.EnsureCitaCliente() {
+		models.BackfillCitaClientes()
+	}
 	// Las citas hechas en la página llevan la etiqueta "Sitio web" sola.
 	db.EnsureSitioWebTags()
 	// Seguimiento al asistir: si compró y cada cuánto le toca su revisión.
@@ -583,6 +587,10 @@ func main() {
 		})
 		adminGroup.POST("/citas", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.CreateAppointmentByStaff)
 		adminGroup.PATCH("/citas/:id/estado", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentStatus)
+		// Cita ↔ cliente del Punto de venta
+		adminGroup.GET("/citas/clientes", citasStaff, handlers.CitasClientes)
+		adminGroup.GET("/citas/:id/cliente/sugerido", citasStaff, handlers.CitaClienteSugerido)
+		adminGroup.PUT("/citas/:id/cliente", citasStaff, handlers.NotifyCitasChanged(), handlers.CitaClienteLigar)
 		// Editar datos de la cita y/o reagendarla (recepción → Citas).
 		adminGroup.PUT("/citas/:id", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.UpdateAppointmentByStaff)
 		adminGroup.DELETE("/citas/:id", citasStaff, handlers.NotifyCitasChanged(), adminHandlers.DeleteAppointment)

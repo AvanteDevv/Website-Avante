@@ -1,0 +1,90 @@
+package handlers
+
+import (
+	"errors"
+	"log"
+	"net/http"
+	"strconv"
+
+	"avante-optics/models"
+
+	"github.com/gin-gonic/gin"
+)
+
+// CitasClientes — GET /admin/citas/clientes
+// Qué cliente del Punto de venta tiene ligado cada cita: { items: { "id": {…} } }.
+func CitasClientes(c *gin.Context) {
+	m, err := models.ListCitaClientes()
+	if err != nil {
+		log.Printf("citas.clientes: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron cargar los clientes de las citas."})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": m})
+}
+
+// CitaClienteSugerido — GET /admin/citas/:id/cliente/sugerido
+// El cliente que probablemente es (mismo celular o nombre); null = ninguno.
+func CitaClienteSugerido(c *gin.Context) {
+	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	cli, err := models.SugerirClienteCita(id)
+	if err != nil {
+		citaClienteError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"cliente": cli})
+}
+
+type citaClienteInput struct {
+	ClientID int64 `json:"client_id"` // ligar a este cliente
+	Nuevo    bool  `json:"nuevo"`     // crear el cliente con los datos de la cita
+	Quitar   bool  `json:"quitar"`    // desligar
+}
+
+// CitaClienteLigar — PUT /admin/citas/:id/cliente
+// Liga la cita a un cliente que ya existe, la desliga, o crea al cliente
+// en el Punto de venta con los datos de la cita.
+func CitaClienteLigar(c *gin.Context) {
+	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	var in citaClienteInput
+	if err := c.ShouldBindJSON(&in); err != nil || id <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Datos inválidos."})
+		return
+	}
+	switch {
+	case in.Quitar:
+		if err := models.LigarCitaCliente(id, 0); err != nil {
+			citaClienteError(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"cliente": nil})
+	case in.Nuevo:
+		cli, ya, err := models.ClienteNuevoDesdeCita(id, staffName(c))
+		if err != nil {
+			citaClienteError(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"cliente": cli, "ya_existia": ya})
+	case in.ClientID > 0:
+		if err := models.LigarCitaCliente(id, in.ClientID); err != nil {
+			citaClienteError(c, err)
+			return
+		}
+		cli, _ := models.GetPosClient(in.ClientID)
+		c.JSON(http.StatusOK, gin.H{"cliente": cli})
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Elige al cliente."})
+	}
+}
+
+func citaClienteError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, models.ErrCitaNoExiste):
+		c.JSON(http.StatusNotFound, gin.H{"error": "Esa cita ya no existe."})
+	case errors.Is(err, models.ErrClienteNoExiste):
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Ese cliente ya no existe."})
+	default:
+		log.Printf("citas.cliente: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo guardar el cliente de la cita."})
+	}
+}

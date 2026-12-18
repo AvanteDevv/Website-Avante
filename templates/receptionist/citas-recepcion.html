@@ -481,6 +481,18 @@
           <div class="cev-txt"><small>Celular</small><strong id="calEventTel">—</strong></div>
         </div>
       </div>
+      {{/* Cliente del Punto de venta ligado a la cita: las de la web llegan
+           sin ligar; aquí se liga (sugerencia, buscar o crear) o se corrige.
+           Lo llena citas-recepcion.js. */}}
+      <div class="cev-cli" id="calEventCli">
+        <div class="cev-cli-top">
+          <small>Cliente del Punto de venta</small>
+          <span class="cev-cli-state" id="calEventCliState"></span>
+        </div>
+        <div class="cev-cli-body" id="calEventCliBody"></div>
+        <div class="cc-cli-find cev-cli-find" id="calEventCliFind" hidden></div>
+        <p class="cev-cli-msg" id="calEventCliMsg" hidden></p>
+      </div>
       <span id="calEventWhen" hidden></span>
       <p class="cal-event-reason" id="calEventReason" hidden></p>
       {{/* Si asistió: si compró y cuándo le toca su revisión (lo llena citas-recepcion.js). */}}
@@ -651,6 +663,25 @@
         </div>
         <div class="crear-cita-extra" id="crearCitaExtra">
         <div class="form-section-title"><span class="form-section-num">2</span>Datos del cliente</div>
+        {{/* ¿Ya es cliente? Se busca en la base de clientes del Punto de venta
+             y la cita queda ligada a él. Si es nuevo, al crear la cita se
+             guarda como cliente para la próxima vez. (Solo al crear.) */}}
+        <div class="cc-cli" id="ccCli">
+          <div class="cc-cli-seg" role="radiogroup" aria-label="¿Es cliente?">
+            <button type="button" role="radio" data-cc-cli="nuevo" class="is-on" aria-checked="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>Cliente nuevo
+            </button>
+            <button type="button" role="radio" data-cc-cli="existe" aria-checked="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 11l2 2 4-4"/></svg>Ya es cliente
+            </button>
+          </div>
+          <div class="cc-cli-find" id="ccCliFind" hidden></div>
+          <div class="cc-cli-picked" id="ccCliPicked" hidden>
+            <div class="cc-cli-card" id="ccCliCard"></div>
+            <button type="button" class="cc-cli-change" id="ccCliChange">Cambiar</button>
+          </div>
+          <p class="cc-cli-hint" id="ccCliHint"></p>
+        </div>
         <div class="staff-form-row">
           <label class="staff-field">
             <span>Nombre</span>
