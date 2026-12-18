@@ -21,6 +21,11 @@ func EnsureLabEntregaExpress() {
 	if err := addColumnIfMissing("orders", "lab_express", "TINYINT(1) NOT NULL DEFAULT 0"); err != nil {
 		log.Printf("laboratorio: columna orders.lab_express: %v", err)
 	}
+	// Lente express desde el Punto de venta: se marca en el renglón del
+	// armazón/lente al vender; el pedido de esa venta nace como express.
+	if err := addColumnIfMissing("pos_sale_items", "express", "TINYINT(1) NOT NULL DEFAULT 0"); err != nil {
+		log.Printf("punto de venta: columna pos_sale_items.express: %v", err)
+	}
 
 	var done string
 	_ = DB.QueryRow("SELECT v FROM caja_config WHERE k = 'seed_status_autorizar'").Scan(&done)

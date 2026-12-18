@@ -217,6 +217,10 @@ type PosSaleItem struct {
 	// Números de rastreo de las piezas que salieron en este renglón
 	// (vacío en servicios y en ventas viejas sin piezas).
 	Rastreo []string `json:"rastreo,omitempty"`
+	// Express: lente express (solo en armazones/lentes; ver EsArmazonSQL).
+	// El pedido de la venta sale como urgente al optometrista y con la
+	// etiqueta «Express» en el laboratorio.
+	Express bool `json:"express,omitempty"`
 }
 
 type PosPayments struct {
@@ -282,9 +286,9 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 		var desc, clave string
 		var precio float64
 		var stock int
-		var servicio bool
-		err := tx.QueryRow("SELECT descripcion, COALESCE(clave,''), precio_venta, cantidad_actual, servicio FROM inventory_items WHERE id = ? FOR UPDATE", it.InventoryID).
-			Scan(&desc, &clave, &precio, &stock, &servicio)
+		var servicio, armazon bool
+		err := tx.QueryRow("SELECT descripcion, COALESCE(clave,''), precio_venta, cantidad_actual, servicio, "+EsArmazonSQL("inventory_items")+" FROM inventory_items WHERE id = ? FOR UPDATE", it.InventoryID).
+			Scan(&desc, &clave, &precio, &stock, &servicio, &armazon)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("un producto de la venta ya no existe en el inventario")
 		}
@@ -304,6 +308,7 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 			it.Descuento = 100
 		}
 		it.Descripcion, it.Clave, it.Precio = desc, clave, round2(precio)
+		it.Express = it.Express && armazon
 		it.Importe = round2(it.Precio * float64(it.Cantidad) * (1 - it.Descuento/100))
 		subtotal += it.Precio * float64(it.Cantidad)
 		total += it.Importe
@@ -398,8 +403,8 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 	s.ID, _ = res.LastInsertId()
 	for i, it := range s.Items {
 		if _, err := tx.Exec(
-			`INSERT INTO pos_sale_items (sale_id, inventory_id, clave, descripcion, cantidad, precio, descuento, importe) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			s.ID, it.InventoryID, it.Clave, it.Descripcion, it.Cantidad, it.Precio, it.Descuento, it.Importe,
+			`INSERT INTO pos_sale_items (sale_id, inventory_id, clave, descripcion, cantidad, precio, descuento, importe, express) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			s.ID, it.InventoryID, it.Clave, it.Descripcion, it.Cantidad, it.Precio, it.Descuento, it.Importe, it.Express,
 		); err != nil {
 			return nil, err
 		}
@@ -822,14 +827,14 @@ func GetPosSale(folio int64) (*PosSaleDetail, error) {
 		Scan(&d.Subtotal, &d.Descuento, &d.Cambio, &d.EfectivoRecibido, &d.Referencia); err != nil {
 		return nil, err
 	}
-	irows, err := db.DB.Query("SELECT COALESCE(inventory_id,0), clave, descripcion, cantidad, precio, descuento, importe FROM pos_sale_items WHERE sale_id = ? ORDER BY id", folio)
+	irows, err := db.DB.Query("SELECT COALESCE(inventory_id,0), clave, descripcion, cantidad, precio, descuento, importe, express FROM pos_sale_items WHERE sale_id = ? ORDER BY id", folio)
 	if err != nil {
 		return nil, err
 	}
 	defer irows.Close()
 	for irows.Next() {
 		var it PosSaleItem
-		if err := irows.Scan(&it.InventoryID, &it.Clave, &it.Descripcion, &it.Cantidad, &it.Precio, &it.Descuento, &it.Importe); err != nil {
+		if err := irows.Scan(&it.InventoryID, &it.Clave, &it.Descripcion, &it.Cantidad, &it.Precio, &it.Descuento, &it.Importe, &it.Express); err != nil {
 			return nil, err
 		}
 		d.Productos = append(d.Productos, it)

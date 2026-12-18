@@ -26,16 +26,20 @@
     if (d.toDateString() === ayer.toDateString()) return 'Ayer · ' + h;
     return d.getDate() + ' ' + MESES[d.getMonth()] + ' · ' + h;
   }
+  var BOLT = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>';
   function publico(n) { return /p[uú]blico en general/i.test(n || ''); }
 
   function render(list) {
     panel.hidden = !list.length;
     document.getElementById('vpCount').textContent = list.length;
+    var nExp = list.filter(function (v) { return v.express; }).length;
+    panel.classList.toggle('has-express', nExp > 0);
     listEl.innerHTML = list.map(function (v, i) {
       var q = new URLSearchParams({ pedido: v.pedidoId });
       if (!publico(v.cliente)) { q.set('nombre', v.cliente); if (v.celular) q.set('telefono', v.celular); }
-      return '<article class="vp-item" style="--i:' + Math.min(i, 10) + '">' +
+      return '<article class="vp-item' + (v.express ? ' is-express' : '') + '" style="--i:' + Math.min(i, 10) + '">' +
         '<div class="vp-main">' +
+          (v.express ? '<div class="vp-urgente-row"><span class="vp-urgente">' + BOLT + 'Urgente · Lente express</span><small>Hazle su orden de laboratorio ya</small></div>' : '') +
           '<div class="vp-top"><strong>Ticket ' + v.folio + '</strong><span class="vp-code">' + esc(v.code) + '</span><span class="vp-when">' + cuando(v.fecha) + '</span></div>' +
           '<div class="vp-client">' + esc(v.cliente) + (v.celular ? ' <small>' + esc(v.celular) + '</small>' : '') + '</div>' +
           '<div class="vp-prods">' + (v.productos || []).map(esc).join(' · ') + '</div>' +

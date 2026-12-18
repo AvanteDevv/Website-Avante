@@ -480,10 +480,11 @@
           el.hidden = !list.length;
         });
         if (last !== null && list.length > last && window.AvanteStaff) {
-          var v = list[0];
+          // La venta más nueva (los express van primero en la lista).
+          var v = list.reduce(function (a, b) { return new Date(b.fecha) > new Date(a.fecha) ? b : a; });
           window.AvanteStaff.toast({
-            title: 'Nueva venta · Ticket ' + v.folio,
-            body: (v.cliente || '') + ' — haz su orden de laboratorio',
+            title: (v.express ? '⚡ URGENTE · Express · ' : 'Nueva venta · ') + 'Ticket ' + v.folio,
+            body: (v.cliente || '') + (v.express ? ' — lente express: haz su orden de laboratorio YA' : ' — haz su orden de laboratorio'),
             href: '/optometrist/ordenes-lab',
             duration: 9000
           });

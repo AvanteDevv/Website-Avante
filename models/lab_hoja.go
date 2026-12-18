@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"errors"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -251,6 +252,9 @@ type VentaPendienteOrden struct {
 	Cajero     string    `json:"cajero"`
 	Fecha      time.Time `json:"fecha"`
 	TicketPath string    `json:"ticketPath"`
+	// Express: lente express (se marcó en el Punto de venta o en el
+	// laboratorio): urgente, va hasta arriba de la lista.
+	Express bool `json:"express"`
 }
 
 // ListVentasPendientesOrden — ventas (no canceladas, de los últimos 60
@@ -282,7 +286,7 @@ func ListVentasPendientesOrden() ([]VentaPendienteOrden, error) {
 		if err != nil || cancelada {
 			continue
 		}
-		v.PedidoID, v.Code = o.ID, o.OrderCode
+		v.PedidoID, v.Code, v.Express = o.ID, o.OrderCode, o.Express
 		rows, err := db.DB.Query(`SELECT it.cantidad, it.descripcion FROM pos_sale_items it
 			LEFT JOIN inventory_items inv ON inv.id = it.inventory_id WHERE it.sale_id = ? ORDER BY it.id`, v.Folio)
 		if err == nil {
@@ -300,6 +304,8 @@ func ListVentasPendientesOrden() ([]VentaPendienteOrden, error) {
 		}
 		out = append(out, v)
 	}
+	// Los express (urgentes) primero; lo demás queda en su orden.
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Express && !out[j].Express })
 	return out, nil
 }
 

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 
 	"avante-optics/db"
@@ -132,6 +133,12 @@ func CreatePosPedido(saleID int64, by string) (*PosPedido, error) {
 	}
 	if _, err := db.DB.Exec("UPDATE orders SET order_code = ? WHERE id = ?", code, id); err != nil {
 		return nil, err
+	}
+	// Lente express: si algún armazón/lente de la venta se marcó express,
+	// el trabajo nace con la etiqueta «Express» (urgente).
+	if _, err := db.DB.Exec(`UPDATE orders SET lab_express = 1 WHERE id = ?
+		AND EXISTS (SELECT 1 FROM pos_sale_items WHERE sale_id = ? AND express = 1)`, id, saleID); err != nil {
+		log.Printf("pos: express del pedido %d: %v", id, err)
 	}
 	AddOrderStatusHistory(id, status, by, "recepcion")
 	return &PosPedido{ID: id, Code: code, Status: status}, nil
