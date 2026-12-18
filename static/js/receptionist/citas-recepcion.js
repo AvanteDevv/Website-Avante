@@ -1789,6 +1789,13 @@ window.CitasFiltro = (function(){
       }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'No se pudo guardar.'); return d; }); })
         .then(function(d){
           CitaCliente.set(id, d.cliente || null);
+          // Tomó el nombre del cliente: se recarga para que la lista, la
+          // agenda y los filtros lo muestren, y se vuelve a abrir la cita.
+          if (d.renombrada) {
+            try { sessionStorage.setItem('citaReabrir', String(id)); } catch (e) {}
+            window.location.reload();
+            return;
+          }
           renderEventCli(id);
           if (body.nuevo) cliAviso(d.ya_existia ? 'Ya estaba registrado con ese nombre y celular: se ligó a ese cliente.' : 'Se registró como cliente No. ' + (d.cliente && d.cliente.numero) + ' en el Punto de venta.');
           else if (body.quitar) cliAviso('Se quitó el cliente de esta cita.');
@@ -1797,6 +1804,16 @@ window.CitasFiltro = (function(){
         .catch(function(err){ cliAviso(err.message, true); })
         .finally(function(){ cliBody.classList.remove('is-saving'); });
     }
+    (function(){
+      var re = null;
+      try { re = sessionStorage.getItem('citaReabrir'); sessionStorage.removeItem('citaReabrir'); } catch (e) {}
+      // Se espera a que carguen los clientes ligados para que no salga
+      // "Sin ligar" un instante.
+      if (re) CitaCliente.load().then(function(){
+        openEventModal(re);
+        cliAviso('Listo: la cita quedó ligada y ahora usa el nombre del cliente.');
+      });
+    })();
     cliBody.addEventListener('click', function(e){
       var b = e.target.closest('[data-cli]');
       if (!b || cliBody.classList.contains('is-saving')) return;

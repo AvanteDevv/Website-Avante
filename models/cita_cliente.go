@@ -209,3 +209,58 @@ func BackfillCitaClientes() {
 	}
 	log.Printf("citas: %d de %d citas anteriores quedaron ligadas a su cliente del Punto de venta", n, len(todas))
 }
+
+// splitClienteNombre separa el nombre completo del cliente en nombre y
+// apellidos como lo hace el modal de Crear cita: 2 palabras = nombre +
+// apellido; 3 = nombre + 2 apellidos; 4 o más = las 2 últimas son apellidos.
+func splitClienteNombre(full string) (string, string) {
+	w := strings.Fields(full)
+	switch {
+	case len(w) == 0:
+		return "", ""
+	case len(w) == 1:
+		return w[0], ""
+	case len(w) <= 3:
+		return w[0], strings.Join(w[1:], " ")
+	}
+	return strings.Join(w[:len(w)-2], " "), strings.Join(w[len(w)-2:], " ")
+}
+
+// CopiarClienteACita: al ligar una cita (p. ej. de la web) a un cliente que
+// ya existe, la cita toma su nombre tal como está en el Punto de venta. El
+// celular, correo y nacimiento de la cita se respetan; solo se llenan si
+// venían vacíos. Devuelve true si cambió el nombre.
+func CopiarClienteACita(apptID, clientID int64) (bool, error) {
+	d, err := getCitaDatos(apptID)
+	if err != nil {
+		return false, err
+	}
+	var nom, cel, correo, nac string
+	err = db.DB.QueryRow(`SELECT nombre, COALESCE(celular, ''), COALESCE(correo, ''), COALESCE(nacimiento, '')
+		FROM pos_clients WHERE id = ?`, clientID).Scan(&nom, &cel, &correo, &nac)
+	if err == sql.ErrNoRows {
+		return false, ErrClienteNoExiste
+	}
+	if err != nil {
+		return false, err
+	}
+	nombre, apellido := splitClienteNombre(nom)
+	if nombre == "" {
+		return false, nil
+	}
+	if len(nac) > 10 {
+		nac = nac[:10]
+	}
+	_, err = db.DB.Exec(`UPDATE appointments SET nombre = ?, apellido = ?,
+			celular = IF(COALESCE(celular, '') = '' AND ? <> '', ?, celular),
+			correo = IF(COALESCE(correo, '') = '' AND ? <> '', ?, correo),
+			fecha_nacimiento = IF(COALESCE(fecha_nacimiento, '') = '' AND ? <> '', ?, fecha_nacimiento)
+		WHERE id = ?`,
+		nombre, apellido, cel, cel, strings.TrimSpace(correo), strings.TrimSpace(correo), nac, nac, apptID)
+	if err != nil {
+		return false, err
+	}
+	cambio := NormalizePatientName(d.nombre+" "+d.apellido) != NormalizePatientName(nombre+" "+apellido) ||
+		strings.TrimSpace(d.nombre) != nombre || strings.TrimSpace(d.apellido) != apellido
+	return cambio, nil
+}

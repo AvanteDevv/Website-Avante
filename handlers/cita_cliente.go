@@ -70,8 +70,14 @@ func CitaClienteLigar(c *gin.Context) {
 			citaClienteError(c, err)
 			return
 		}
+		// La cita toma el nombre del cliente (las de la web traen el que
+		// escribió la persona, con errores o sin segundo apellido).
+		renombrada, err := models.CopiarClienteACita(id, in.ClientID)
+		if err != nil {
+			log.Printf("cita %d: no se copió el cliente %d: %v", id, in.ClientID, err)
+		}
 		cli, _ := models.GetPosClient(in.ClientID)
-		c.JSON(http.StatusOK, gin.H{"cliente": cli})
+		c.JSON(http.StatusOK, gin.H{"cliente": cli, "renombrada": renombrada})
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Elige al cliente."})
 	}

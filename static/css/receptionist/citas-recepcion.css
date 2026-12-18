@@ -2265,4 +2265,7 @@ body.dark .cev-cli-msg.is-bad, body.dark .cev-cli-btn.is-quiet{ color:#ff8b7d; }
 @media (max-width:620px){
   .cc-cli-seg button{ font-size:12px; padding:9px 6px; }
   .cc-cli-picked{ flex-direction:column; align-items:stretch; }
-}
+}body.dark .cc-find-input{ color:#f2f2f5 !important; caret-color:#f2f2f5; }
+body.dark .cc-find-input::placeholder{ color:rgba(242,242,245,.45); }
+body.dark .cc-find-box svg{ color:#f2f2f5; }
+body.dark .cc-find-opt:hover, body.dark .cc-find-opt:focus-visible{ border-color:var(--blue-600, #5b4bff); }
