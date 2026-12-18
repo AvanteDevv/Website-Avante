@@ -338,3 +338,6 @@ body.dark .vt-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
   }
 }
+/* Venta en $0 (servicio gratis / cortesía) */
+.vt-d-row.is-free strong{ color:#1f7a45; }
+body.dark .vt-d-row.is-free strong{ color:#7fe0a8; }

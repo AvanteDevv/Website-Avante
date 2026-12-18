@@ -277,7 +277,10 @@
     });
 
     // Formas de pago
-    if (m.formasPago) {
+    // Venta en $0 (servicio gratis o cortesía): no hubo cobro.
+    if (m.formasPago && !(total > 0)) {
+      out.push('<div class="tk-c tk-sub">&lt;&lt;&lt;&lt; SIN COBRO (CORTESÍA) &gt;&gt;&gt;&gt;</div>');
+    } else if (m.formasPago) {
       out.push('<div class="tk-c tk-sub">&lt;&lt;&lt;&lt; FORMAS DE PAGO &gt;&gt;&gt;&gt;</div>');
       var pagos = venta.pagos || {};
       FORMAS.forEach(function (f) {

@@ -713,3 +713,9 @@ body.dark .pos-cr-card.is-overdue{ background:rgba(231,76,60,.12); }
   .pos-credits-btn kbd, .pos-cr-section-head kbd{ display:none; }
 }.pos-propina .av-select{ width:100%; min-width:0; }
 .pos-propina .av-select-btn{ padding:10px 12px; }
+/* Venta en $0 (servicio gratis / cortesía) */
+.pos-free-note{ display:flex; gap:10px; align-items:flex-start; margin:0 0 14px; padding:12px 14px; border-radius:14px; background:#e9f8ef; color:#1f6b3c; font-size:12.5px; line-height:1.45; }
+.pos-free-note svg{ width:20px; height:20px; flex-shrink:0; margin-top:1px; }
+.pos-free-note b{ font-weight:800; }
+body.dark .pos-free-note{ background:rgba(46,204,113,.14); color:#7fe0a8; }
+.pos-methods.is-off{ opacity:.4; pointer-events:none; }

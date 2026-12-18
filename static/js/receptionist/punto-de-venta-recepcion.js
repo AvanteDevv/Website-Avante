@@ -876,7 +876,8 @@
     else if (v.credito > 0 && !client) err = 'Para dejar algo a crédito elige un cliente.';
     else if (v.credito > 0 && v.credito > disp) err = 'Le quedan ' + mxn.format(Math.max(0, disp)) + ' de crédito disponible a ' + client.nombre + ' (límite ' + mxn.format(client.limite) + ').';
     $('payError').textContent = err;
-    $('payAccept').disabled = saving || !!err || falta > 0 || payTotal <= 0;
+    // Total en $0 (servicio gratis o cortesía): se registra sin pedir pago.
+    $('payAccept').disabled = saving || !!err || falta > 0 || payTotal < 0;
 
     var showBox = v.credito > 0 && !!client;
     $('payCreditBox').hidden = !showBox;
@@ -918,6 +919,12 @@
     closeDrop();
     payTotal = totals().total;
     $('payTotal').textContent = mxn.format(payTotal);
+    // Venta en $0: no hay nada que cobrar; los campos de pago se apagan.
+    var gratis = round2(payTotal) === 0;
+    $('payFreeNote').hidden = !gratis;
+    $('payMethods').classList.toggle('is-off', gratis);
+    payInputs.forEach(function (i) { i.disabled = gratis || (i.getAttribute('data-pay') === 'credito' && !client); });
+    $('payRestBtn').parentNode.hidden = gratis;
     $('payLetras').textContent = T ? '(' + T.numeroALetras(payTotal).replace('M.N.', 'MXN') + ')' : '';
     payInputs.forEach(function (i) { i.value = ''; });
     $('payRef').value = '';
@@ -927,7 +934,7 @@
     }
     var credRow = $('payCreditRow');
     credRow.classList.toggle('is-disabled', !client);
-    credRow.querySelector('input').disabled = !client;
+    credRow.querySelector('input').disabled = !client || gratis;
     credRow.title = client ? 'Lo que el cliente queda a deber (lo paga después, p. ej. al recoger sus lentes)' : 'Elige un cliente para dejar algo a crédito';
     var warn = $('payDebtWarn');
     warn.hidden = !(client && client.saldo > 0);
@@ -939,7 +946,7 @@
     }
     lastMethod = 'efectivo';
     saving = false;
-    $('payAccept').textContent = 'Aceptar';
+    $('payAccept').textContent = round2(payTotal) === 0 ? 'Registrar sin cobro' : 'Aceptar';
     syncPay();
     openModal(payModal);
     setTimeout(function () { payModal.querySelector('[data-pay="efectivo"]').focus(); }, 80);
@@ -1003,7 +1010,7 @@
       refreshClient();
     }).catch(function (err) {
       saving = false;
-      $('payAccept').textContent = 'Aceptar';
+      $('payAccept').textContent = round2(payTotal) === 0 ? 'Registrar sin cobro' : 'Aceptar';
       $('payError').textContent = err.message;
       syncPay();
       $('payError').textContent = err.message;
