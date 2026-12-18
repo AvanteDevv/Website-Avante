@@ -448,7 +448,7 @@
       caja: 'Caja 1',
       cliente: v.cliente,
       cajero: v.cajero || cajero,
-      productos: v.productos.map(function (p) { return { descripcion: p.descripcion, cantidad: p.cantidad, precio: p.precio, descuento: p.descuento || 0, rastreo: p.rastreo || [] }; }),
+      productos: v.productos.map(function (p) { return { descripcion: p.descripcion, cantidad: p.cantidad, precio: p.precio, descuento: p.descuento || 0, rastreo: p.rastreo || [], express: !!p.express }; }),
       pedido: v.pedido_code || '',
       pagos: { efectivo: v.efectivo_recibido, tarjeta: v.tarjeta, transferencia: v.transferencia, vales: v.vales, cheque: v.cheque, credito: v.credito },
       cambio: v.cambio,

@@ -262,6 +262,7 @@
     out.push('<div class="tk-sep"></div>');
     (venta.productos || []).forEach(function (p) {
       out.push('<div class="tk-desc">' + esc(up(p.descripcion)) + '</div>');
+      if (p.express) out.push('<div class="tk-express">*** LENTE EXPRESS ***</div>');
       // Números de rastreo de las piezas vendidas (AVT000123, …).
       if (m.rastreo && p.rastreo && p.rastreo.length) {
         out.push('<div class="tk-rastreo">RASTREO: ' + p.rastreo.map(function (r) { return esc(r); }).join(', ') + '</div>');
@@ -355,6 +356,7 @@
     '.tk-row span{text-align:right;white-space:nowrap;}.tk-row span:first-child{text-align:left;}',
     '.tk-desc{word-break:break-word;}',
     '.tk-rastreo{word-break:break-word;font-size:.92em;}',
+    '.tk-express{font-weight:800;letter-spacing:.04em;}',
     '.tk-pedido{margin:1mm 0 2mm;}.tk-pedido-code{font-size:1.45em;letter-spacing:.06em;margin:.6mm 0;}.tk-pedido-hint{font-size:.9em;}',
     '.tk-barcode{display:block;max-width:100%;height:13mm;margin:1.2mm auto 1.6mm;background:#fff;}',
     '.tk-kv{display:grid;grid-template-columns:1fr auto;gap:2mm;padding-left:12%;}',
