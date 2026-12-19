@@ -175,7 +175,7 @@
           '<input type="checkbox" data-act="express"' + (l.express ? ' checked' : '') + '>' +
           '<span class="pos-express-track"></span>' +
           '<span class="pos-express-txt">' + BOLT + 'Lente express</span>' +
-          (l.express ? '<small>Urgente</small>' : '') +
+          '<small>Urgente</small>' +
         '</label>' : '') +
       '</div>';
     }).join('');
@@ -221,7 +221,16 @@
       if (q > l.stock) { q = l.stock; toast('Solo hay ' + l.stock + ' en existencia.'); }
       l.cantidad = q;
     }
-    if (inp.getAttribute('data-act') === 'express') l.express = inp.checked;
+    if (inp.getAttribute('data-act') === 'express') {
+      // Sin volver a pintar el carrito, para que el switch se deslice suave
+      // y se vea la animación amarilla al prenderlo.
+      l.express = inp.checked;
+      var row = inp.closest('.pos-line');
+      row.classList.toggle('is-express', l.express);
+      row.classList.remove('express-pop');
+      if (l.express) { void row.offsetWidth; row.classList.add('express-pop'); }
+      return;
+    }
     if (inp.getAttribute('data-act') === 'disc') {
       var d = parseFloat(inp.value);
       l.descuento = isNaN(d) ? 0 : Math.max(0, Math.min(100, d));
