@@ -120,17 +120,17 @@ func firstWord(s string) string {
 // había).
 func MarkCitaCompro(saleID, citaID, clientID int64, by string) int64 {
 	if citaID <= 0 && clientID > 0 {
-		var nombre, celular string
-		if db.DB.QueryRow(`SELECT nombre, celular FROM pos_clients WHERE id = ?`, clientID).Scan(&nombre, &celular) != nil {
-			return 0
-		}
+		// La cita de hoy de ESTE cliente: la que está ligada a él o, si no
+		// está ligada, la que coincide en celular Y nombre (igual que la
+		// lista "Citas de hoy" del POS). Antes bastaba el celular o el
+		// nombre, y en una familia que comparte celular se marcaba la cita
+		// de otra persona.
 		citas, err := ListPosCitasHoy()
 		if err != nil {
 			return 0
 		}
-		cel, want := last10(celular), NormalizePatientName(nombre)
 		for _, c := range citas {
-			if (len(cel) == 10 && c.Celular == cel) || (want != "" && NormalizePatientName(c.Nombre) == want) {
+			if c.ClientID == clientID {
 				citaID = c.ID
 				break
 			}
