@@ -27,18 +27,23 @@ func CitasClientes(c *gin.Context) {
 // El cliente que probablemente es (mismo celular o nombre); null = ninguno.
 func CitaClienteSugerido(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	cli, err := models.SugerirClienteCita(id)
+	sug, err := models.SugerirClienteCita(id)
 	if err != nil {
 		citaClienteError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"cliente": cli})
+	if sug == nil {
+		c.JSON(http.StatusOK, gin.H{"cliente": nil})
+		return
+	}
+	c.JSON(http.StatusOK, sug)
 }
 
 type citaClienteInput struct {
 	ClientID int64 `json:"client_id"` // ligar a este cliente
 	Nuevo    bool  `json:"nuevo"`     // crear el cliente con los datos de la cita
 	Quitar   bool  `json:"quitar"`    // desligar
+	Forzar   bool  `json:"forzar"`    // ligar aunque ya tenga otra cita ese día
 }
 
 // CitaClienteLigar — PUT /admin/citas/:id/cliente
@@ -66,6 +71,15 @@ func CitaClienteLigar(c *gin.Context) {
 		}
 		c.JSON(http.StatusOK, gin.H{"cliente": cli, "ya_existia": ya})
 	case in.ClientID > 0:
+		// Ese cliente ya tiene otra cita ligada el mismo día: si se liga
+		// esta también, la cita tomaría su nombre y habría dos iguales.
+		// Casi siempre es un familiar con el mismo celular. Se pregunta.
+		if !in.Forzar {
+			if otra := models.OtraCitaDelDia(id, in.ClientID); otra != nil {
+				c.JSON(http.StatusConflict, gin.H{"error": "Ese cliente ya tiene otra cita ese día.", "conflicto": otra})
+				return
+			}
+		}
 		if err := models.LigarCitaCliente(id, in.ClientID); err != nil {
 			citaClienteError(c, err)
 			return

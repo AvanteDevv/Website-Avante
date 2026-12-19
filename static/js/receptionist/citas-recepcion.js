@@ -1773,10 +1773,22 @@ window.CitasFiltro = (function(){
         .then(function(r){ return r.ok ? r.json() : {}; })
         .then(function(d){
           if (my !== cliSeq || !d.cliente) return;
-          cliBody.innerHTML = '<p class="cev-cli-note">Parece que ya es cliente (mismo celular o nombre). ¿Es esta persona?</p>' +
-            '<div class="cev-cli-card is-sug">' + CitaCliente.tarjeta(d.cliente) + '</div>' +
-            '<div class="cev-cli-actions"><button type="button" class="cev-cli-btn is-main" data-cli="sug" data-cli-id="' + d.cliente.id + '">Sí, es esta persona</button>' +
-            BTN_BUSCAR + BTN_NUEVO + '</div>';
+          var nom = CitaCliente.esc(d.cliente.nombre);
+          // Mismo celular pero otro nombre (o ya tiene su cita ese día):
+          // casi siempre es un familiar, así que lo primero es "cliente nuevo".
+          var dudosa = d.motivo === 'familiar' || !!d.otra_cita;
+          var POR = { mismo: 'mismo celular y nombre', parecido: 'mismo celular y nombre parecido', nombre: 'mismo nombre' };
+          var nota = d.motivo === 'familiar'
+            ? '<p class="cev-cli-note is-warn">Tiene el mismo celular que <b>' + nom + '</b>, pero otro nombre: <b>puede ser un familiar</b>. Si es otra persona, regístrala como cliente nueva.</p>'
+            : '<p class="cev-cli-note">Parece que ya es cliente (' + (POR[d.motivo] || 'mismo celular o nombre') + '). ¿Es esta persona?</p>';
+          if (d.otra_cita) nota += '<p class="cev-cli-note is-warn">Ojo: <b>' + nom + '</b> ya tiene su cita de este día' + (d.otra_cita.hora ? ' a las ' + h12(d.otra_cita.hora) : '.') + ' Si ligas esta también, habrá dos citas con su nombre.</p>';
+          cliBody.innerHTML = nota +
+            '<div class="cev-cli-card is-sug' + (dudosa ? ' is-dudosa' : '') + '">' + CitaCliente.tarjeta(d.cliente) + '</div>' +
+            '<div class="cev-cli-actions">' + (dudosa
+              ? '<button type="button" class="cev-cli-btn is-main" data-cli="nuevo">Es cliente nuevo</button>' +
+                '<button type="button" class="cev-cli-btn" data-cli="sug" data-cli-id="' + d.cliente.id + '"' + (d.otra_cita ? ' data-cli-forzar="1"' : '') + '>Sí, es la misma persona</button>' + BTN_BUSCAR
+              : '<button type="button" class="cev-cli-btn is-main" data-cli="sug" data-cli-id="' + d.cliente.id + '">Sí, es esta persona</button>' + BTN_BUSCAR + BTN_NUEVO) +
+            '</div>';
         }).catch(function(){});
     }
     function ligarCli(id, body){
@@ -1786,7 +1798,11 @@ window.CitasFiltro = (function(){
         method: 'PUT', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body)
-      }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'No se pudo guardar.'); return d; }); })
+      }).then(function(r){ return r.json().then(function(d){
+          if (r.status === 409 && d.conflicto) { var e = new Error(d.error); e.conflicto = d.conflicto; throw e; }
+          if (!r.ok) throw new Error(d.error || 'No se pudo guardar.');
+          return d;
+        }); })
         .then(function(d){
           CitaCliente.set(id, d.cliente || null);
           // Tomó el nombre del cliente: se recarga para que la lista, la
@@ -1801,8 +1817,30 @@ window.CitasFiltro = (function(){
           else if (body.quitar) cliAviso('Se quitó el cliente de esta cita.');
           else cliAviso('Listo: la cita quedó ligada a ' + (d.cliente ? d.cliente.nombre : 'ese cliente') + '.');
         })
-        .catch(function(err){ cliAviso(err.message, true); })
+        .catch(function(err){
+          if (err.conflicto) return cliConflicto(id, body.client_id, err.conflicto);
+          cliAviso(err.message, true);
+        })
         .finally(function(){ cliBody.classList.remove('is-saving'); });
+    }
+    // Ese cliente ya tiene su cita de ese día: se pregunta antes de ligar
+    // (si no, habría dos citas con el mismo nombre).
+    function cliConflicto(id, clientId, otra){
+      cliFindEl.hidden = true; cliAviso('');
+      cliEstado('Sin ligar', 'is-warn');
+      cliBody.innerHTML = '<div class="cev-cli-conf">' +
+          '<p><b>' + CitaCliente.esc(otra.nombre) + '</b> ya tiene su cita de este día' + (otra.hora ? ' a las <b>' + h12(otra.hora) + '</b>' : '.') + '</p>' +
+          '<p>Si ligas esta también, tomará su nombre y habrá <b>dos citas iguales</b>. Si es otra persona (por ejemplo un familiar con el mismo celular), regístrala como cliente nueva.</p>' +
+        '</div>' +
+        '<div class="cev-cli-actions">' +
+          '<button type="button" class="cev-cli-btn is-main" data-cli="nuevo">Es cliente nuevo</button>' +
+          '<button type="button" class="cev-cli-btn" data-cli="sug" data-cli-id="' + clientId + '" data-cli-forzar="1">Ligar de todas formas</button>' +
+          '<button type="button" class="cev-cli-btn is-quiet" data-cli="volver">Cancelar</button>' +
+        '</div>';
+    }
+    function h12(t){
+      var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if (!m) return t || '';
+      var h = +m[1]; return ((h % 12) || 12) + ':' + m[2] + (h < 12 ? ' a.m.' : ' p.m.');
     }
     (function(){
       var re = null;
@@ -1824,7 +1862,8 @@ window.CitasFiltro = (function(){
         cliFinder.focus(row && !CitaCliente.get(cliCita) ? (row.dataset.nombre || '').trim() : '');
       } else if (a === 'nuevo') ligarCli(cliCita, { nuevo: true });
       else if (a === 'quitar') ligarCli(cliCita, { quitar: true });
-      else if (a === 'sug') ligarCli(cliCita, { client_id: +b.getAttribute('data-cli-id') });
+      else if (a === 'sug') ligarCli(cliCita, { client_id: +b.getAttribute('data-cli-id'), forzar: b.hasAttribute('data-cli-forzar') });
+      else if (a === 'volver') renderEventCli(cliCita);
     });
 
     var eventTagsEl = document.getElementById('calEventTags');

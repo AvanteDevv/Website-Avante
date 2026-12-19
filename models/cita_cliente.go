@@ -54,6 +54,7 @@ func ListCitaClientes() (map[int64]CitaCliente, error) {
 
 type citaDatos struct {
 	nombre, apellido, celular, correo, nacimiento string
+	fecha                                         string // YYYY-MM-DD
 	clientID                                      int64
 }
 
@@ -61,8 +62,8 @@ func getCitaDatos(apptID int64) (*citaDatos, error) {
 	var d citaDatos
 	var cid sql.NullInt64
 	err := db.DB.QueryRow(`SELECT nombre, COALESCE(apellido, ''), COALESCE(celular, ''), COALESCE(correo, ''),
-			COALESCE(fecha_nacimiento, ''), client_id FROM appointments WHERE id = ?`, apptID).
-		Scan(&d.nombre, &d.apellido, &d.celular, &d.correo, &d.nacimiento, &cid)
+			COALESCE(fecha_nacimiento, ''), client_id, DATE_FORMAT(appt_date, '%Y-%m-%d') FROM appointments WHERE id = ?`, apptID).
+		Scan(&d.nombre, &d.apellido, &d.celular, &d.correo, &d.nacimiento, &cid, &d.fecha)
 	if err == sql.ErrNoRows {
 		return nil, ErrCitaNoExiste
 	}
@@ -76,18 +77,153 @@ func getCitaDatos(apptID int64) (*citaDatos, error) {
 	return &d, nil
 }
 
-// SugerirClienteCita: el cliente que probablemente es (mismo celular, o
-// mismo nombre). nil = ninguno. No liga nada.
-func SugerirClienteCita(apptID int64) (*PosClient, error) {
+// CitaSugerencia: el cliente que probablemente es y por qué.
+//   - "mismo":    mismo celular y mismo nombre.
+//   - "parecido": mismo celular y nombre parecido (lo escribió mal).
+//   - "nombre":   mismo nombre, otro celular (o sin celular).
+//   - "familiar": mismo celular pero OTRO nombre: casi siempre es un
+//     familiar que comparte el celular, no la misma persona.
+//
+// OtraCita: ese cliente ya tiene otra cita ligada el mismo día.
+type CitaSugerencia struct {
+	Cliente  *PosClient     `json:"cliente"`
+	Motivo   string         `json:"motivo"`
+	OtraCita *CitaConflicto `json:"otra_cita,omitempty"`
+}
+
+type CitaConflicto struct {
+	ID     int64  `json:"id"`
+	Hora   string `json:"hora"`
+	Nombre string `json:"nombre"`
+}
+
+// SugerirClienteCita: el cliente que probablemente es. nil = ninguno. No
+// liga nada.
+func SugerirClienteCita(apptID int64) (*CitaSugerencia, error) {
 	d, err := getCitaDatos(apptID)
 	if err != nil {
 		return nil, err
 	}
-	id := findPosClientFor(strings.TrimSpace(d.nombre+" "+d.apellido), d.celular)
+	want := NormalizePatientName(d.nombre + " " + d.apellido)
+	var id int64
+	motivo := ""
+	if cel := last10(d.celular); len(cel) == 10 {
+		// De los que tienen ese celular: el del mismo nombre, luego uno de
+		// nombre parecido; si ninguno, el más reciente (posible familiar).
+		rows, err := db.DB.Query("SELECT id, nombre FROM pos_clients WHERE celular = ? ORDER BY id DESC", cel)
+		if err == nil {
+			var parecido, otro int64
+			for rows.Next() {
+				var cid int64
+				var n string
+				if rows.Scan(&cid, &n) != nil {
+					continue
+				}
+				nn := NormalizePatientName(n)
+				switch {
+				case nn == want && id == 0:
+					id = cid
+				case parecido == 0 && nombresParecidos(nn, want):
+					parecido = cid
+				case otro == 0:
+					otro = cid
+				}
+			}
+			rows.Close()
+			switch {
+			case id > 0:
+				motivo = "mismo"
+			case parecido > 0:
+				id, motivo = parecido, "parecido"
+			case otro > 0:
+				id, motivo = otro, "familiar"
+			}
+		}
+	}
+	if id == 0 || motivo == "familiar" {
+		// ¿Está registrado con el mismo nombre (otro celular)? Gana sobre
+		// el familiar.
+		if nid := findPosClientFor(d.nombre+" "+d.apellido, ""); nid > 0 {
+			id, motivo = nid, "nombre"
+		}
+	}
 	if id == 0 {
 		return nil, nil
 	}
-	return GetPosClient(id)
+	cli, err := GetPosClient(id)
+	if err != nil || cli == nil {
+		return nil, err
+	}
+	return &CitaSugerencia{Cliente: cli, Motivo: motivo, OtraCita: OtraCitaDelDia(apptID, id)}, nil
+}
+
+// OtraCitaDelDia: otra cita (no cancelada) del mismo día ya ligada a ese
+// cliente. Si se liga esta también, habría dos citas con su nombre.
+func OtraCitaDelDia(apptID, clientID int64) *CitaConflicto {
+	var c CitaConflicto
+	err := db.DB.QueryRow(`SELECT b.id, COALESCE(TIME_FORMAT(b.appt_time, '%H:%i'), ''), TRIM(CONCAT(b.nombre, ' ', COALESCE(b.apellido, '')))
+		FROM appointments a JOIN appointments b ON b.appt_date = a.appt_date AND b.id <> a.id
+		WHERE a.id = ? AND b.client_id = ? AND COALESCE(b.status, '') <> 'cancelada'
+		ORDER BY b.appt_time LIMIT 1`, apptID, clientID).Scan(&c.ID, &c.Hora, &c.Nombre)
+	if err != nil {
+		return nil
+	}
+	return &c
+}
+
+// nombresParecidos: comparten el primer nombre, o alguna palabra (de 4
+// letras o más) igual o con 1–2 letras de diferencia. "luis carranzza" y
+// "luis alfredo carranza jimenez" sí; "ana familiar" y "prueba flujo" no.
+func nombresParecidos(a, b string) bool {
+	wa, wb := strings.Fields(a), strings.Fields(b)
+	if len(wa) == 0 || len(wb) == 0 {
+		return false
+	}
+	if wa[0] == wb[0] {
+		return true
+	}
+	for _, x := range wa {
+		if len([]rune(x)) < 4 {
+			continue
+		}
+		for _, y := range wb {
+			if len([]rune(y)) >= 4 && distLetras(x, y) <= 2 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func distLetras(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	prev := make([]int, len(rb)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		cur := make([]int, len(rb)+1)
+		cur[0] = i
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			cur[j] = min3(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(rb)]
+}
+
+func min3(a, b, c int) int {
+	if b < a {
+		a = b
+	}
+	if c < a {
+		a = c
+	}
+	return a
 }
 
 // LigarCitaCliente liga la cita al cliente (clientID 0 = la desliga).
