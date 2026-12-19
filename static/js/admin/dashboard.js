@@ -320,6 +320,39 @@
     }).join('') : '<p class="db-cv-empty">Sin asistencias en este periodo.</p>';
     return '<div class="db-cv-col"><h4>' + esc(titulo) + '</h4>' + body + '</div>';
   }
+  /* Ventas del año: lo vendido cada mes (Punto de venta, sin canceladas)
+     del año del periodo elegido, junto al mismo mes del año anterior. */
+  function ventasAnioCard(va) {
+    if (!va || !va.meses) return '';
+    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    var hayPrev = va.total_prev > 0;
+    var rows = va.meses.map(function (m) { return { label: cap(m.label), total: m.total, prev: m.prev, ventas: m.ventas, futuro: m.futuro }; });
+    var series = [{ key: 'total', label: String(va.anio), color: C.green }];
+    if (hayPrev) series.push({ key: 'prev', label: String(va.anio - 1), color: C.grey });
+    var chart = columns(rows, series, { money: true, allLabels: true,
+      extraTip: function (r) { return '<span class="db-tip-row">' + plural(r.ventas, 'venta', 'ventas') + ' en ' + va.anio + '</span>'; } });
+    // La tabla del exportar: una fila por mes con todo el detalle.
+    if (XP) {
+      XP.pend.pop();
+      xpAdd({ head: ['Mes', 'Ventas ' + va.anio, 'Vendido ' + va.anio + ' ($)', 'Vendido ' + (va.anio - 1) + ' ($)', 'Diferencia ($)'],
+        rows: va.meses.map(function (m) { return [cap(m.label), m.ventas, r2x(m.total), r2x(m.prev), r2x(m.total - m.prev)]; })
+          .concat([['Total', va.ventas, r2x(va.total), r2x(va.total_prev), r2x(va.total - va.total_prev)]]) });
+    }
+    var pasados = va.meses.filter(function (m) { return !m.futuro; });
+    var conVenta = pasados.filter(function (m) { return m.total > 0; });
+    var mejor = conVenta.reduce(function (a, m) { return !a || m.total > a.total ? m : a; }, null);
+    var prom = conVenta.length ? va.total / conVenta.length : 0;
+    var minis = '<div class="db-minis">' +
+      '<div class="db-mini is-green"><small>Vendido en ' + va.anio + '</small><b><span data-count="' + va.total + '" data-fmt="money">$0</span></b><em>' +
+        plural(va.ventas, 'venta', 'ventas') + (hayPrev ? ' · ' + (va.anio - 1) + ': ' + moneyS(va.total_prev) : '') + '</em></div>' +
+      '<div class="db-mini"><small>Mejor mes</small><b>' + (mejor ? cap(mejor.label) : '—') + '</b><em>' + (mejor ? moneyS(mejor.total) : 'sin ventas') + '</em></div>' +
+      '<div class="db-mini"><small>Promedio por mes</small><b><span data-count="' + Math.round(prom) + '" data-fmt="money">$0</span></b><em>' +
+        (conVenta.length ? 'de ' + plural(conVenta.length, 'mes con ventas', 'meses con ventas') : 'sin ventas') + '</em></div>' +
+    '</div>';
+    return card('Ventas del año ' + va.anio, 'Lo que se vendió cada mes en el Punto de venta (sin canceladas)' +
+      (hayPrev ? ', junto al mismo mes de ' + (va.anio - 1) : '') + '. Se toma el año del periodo elegido.', minis + chart, 'is-wide', true);
+  }
+
   function convCard(r) {
     var cv = r.conversion || [];
     var de = function (g) { return cv.filter(function (x) { return x.grupo === g; }); };
@@ -373,6 +406,7 @@
     '</div>';
 
     html += convCard(r);
+    html += ventasAnioCard(r.ventas_anio);
 
     var cp = r.clarito_nuevos || [];
     html += '<div class="db-grid-2">' +

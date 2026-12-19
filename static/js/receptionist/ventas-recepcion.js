@@ -585,6 +585,12 @@
       var a = new Date(y, mo, 1), z = new Date(y, mo + 1, 0);
       return { desde: iso(a), hasta: iso(z), titulo: 'Reporte del mes', sub: MESES_L[mo] + ' de ' + y };
     }
+    if (expTipo === 'anio') {
+      // Los 12 meses: la gráfica sale mes por mes (de enero a diciembre).
+      var an = parseInt($('vtExpAnio').value, 10);
+      if (!(an >= 2000 && an <= 2100)) an = t.getFullYear();
+      return { desde: an + '-01-01', hasta: an + '-12-31', titulo: 'Reporte del año', sub: 'año ' + an + ' (enero a diciembre)', anio: an };
+    }
     var r = rangeFor(state.period);
     return { desde: r.desde, hasta: r.hasta, titulo: 'Reporte de ventas', sub: periodLabel(r) };
   }
@@ -602,6 +608,7 @@
     if (!$('vtExpDia').value) $('vtExpDia').value = iso(t);
     if (!$('vtExpSemana').value) $('vtExpSemana').value = iso(t);
     if (!$('vtExpMes').value) $('vtExpMes').value = t.getFullYear() + '-' + pad(t.getMonth() + 1);
+    if (!$('vtExpAnio').value) $('vtExpAnio').value = t.getFullYear();
     $('vtExpError').textContent = '';
     expModal.classList.add('open'); document.body.style.overflow = 'hidden';
     requestAnimationFrame(function () { moveExp(true); syncExp(); });
@@ -617,7 +624,8 @@
     b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop');
     syncExp();
   });
-  ['vtExpDia', 'vtExpSemana', 'vtExpMes'].forEach(function (id) { $(id).addEventListener('change', syncExp); });
+  ['vtExpDia', 'vtExpSemana', 'vtExpMes', 'vtExpAnio'].forEach(function (id) { $(id).addEventListener('change', syncExp); });
+  $('vtExpAnio').addEventListener('input', syncExp);
 
   var LIBS = {
     h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
@@ -847,6 +855,7 @@
 
   function prevRange(r) {
     var a = parseISO(r.desde), z = parseISO(r.hasta);
+    if (expTipo === 'anio') return { desde: (r.anio - 1) + '-01-01', hasta: (r.anio - 1) + '-12-31' };
     if (expTipo === 'mes') { var pa = new Date(a.getFullYear(), a.getMonth() - 1, 1), pz = new Date(a.getFullYear(), a.getMonth(), 0); return { desde: iso(pa), hasta: iso(pz) }; }
     var days = Math.round((z - a) / 864e5) + 1;
     var pz2 = new Date(a); pz2.setDate(a.getDate() - 1);
@@ -909,10 +918,11 @@
   $('vtExpGo').addEventListener('click', function () {
     var r = expRange(), pr = prevRange(r), btn = this;
     btn.disabled = true; btn.textContent = 'Generando…'; $('vtExpError').textContent = '';
-    var q = function (x) { return api('/api/receptionist/pos/ventas?desde=' + x.desde + '&hasta=' + x.hasta + '&q=&estado='); };
+    // todo=1: un año puede pasar de 1,000 ventas (el tope de la tabla).
+    var q = function (x) { return api('/api/receptionist/pos/ventas?desde=' + x.desde + '&hasta=' + x.hasta + '&q=&estado=&todo=1'); };
     var qm = api('/api/receptionist/pos/ventas/por-material?desde=' + r.desde + '&hasta=' + r.hasta).then(function (d) { return d.items || []; }).catch(function () { return null; });
     Promise.all([q(r), q(pr).catch(function () { return null; }), qm]).then(function (res) {
-      var name = 'Ventas Avante ' + (expTipo === 'mes' ? r.sub : r.desde === r.hasta ? r.desde : r.desde + ' a ' + r.hasta) + '.pdf';
+      var name = 'Ventas Avante ' + (expTipo === 'mes' ? r.sub : expTipo === 'anio' ? String(r.anio) : r.desde === r.hasta ? r.desde : r.desde + ' a ' + r.hasta) + '.pdf';
       return makePdf(reportHTML(r, res[0], res[1], res[2]), name);
     }).then(function () { closeExp(); })
       .catch(function (err) { $('vtExpError').textContent = err.message || 'No se pudo generar el PDF.'; })

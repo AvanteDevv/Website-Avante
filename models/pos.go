@@ -705,7 +705,7 @@ type PosSalesTotals struct {
 // ListPosSales regresa las ventas del periodo (más nuevas primero) con lo
 // que se pagó en cada forma, lo que quedó a crédito y lo que todavía deben.
 func ListPosSales(f PosSalesFilter, limit int) ([]PosSaleRow, PosSalesTotals, error) {
-	if limit <= 0 || limit > 1000 {
+	if limit <= 0 || limit > 20000 {
 		limit = 500
 	}
 	today := PosToday()

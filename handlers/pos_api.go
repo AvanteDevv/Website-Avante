@@ -354,7 +354,13 @@ func PosListSales(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Fechas inválidas."})
 		return
 	}
-	items, totals, err := models.ListPosSales(f, 1000)
+	// La tabla trae hasta 1,000; el reporte en PDF (todo=1) puede pedir un
+	// año completo.
+	limit := 1000
+	if c.Query("todo") == "1" {
+		limit = 20000
+	}
+	items, totals, err := models.ListPosSales(f, limit)
 	if err != nil {
 		log.Printf("pos.ListSales: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron cargar las ventas."})

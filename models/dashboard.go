@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"sort"
 	"strconv"
 	"strings"
@@ -72,6 +73,68 @@ type DashRecepcion struct {
 	// cuántos compraron, cuántos no y a cuántos no se les registró,
 	// separado por etiqueta, por quién hizo la cita y por cómo nos conocieron.
 	Conversion []DashConv `json:"conversion"`
+	// Lo vendido en el Punto de venta los 12 meses del año del periodo
+	// (el año de "hasta"), comparado con el año anterior.
+	VentasAnio DashVentasAnio `json:"ventas_anio"`
+}
+
+type DashVentasAnio struct {
+	Anio      int            `json:"anio"`
+	Total     float64        `json:"total"`
+	Ventas    int            `json:"ventas"`
+	TotalPrev float64        `json:"total_prev"`
+	Meses     []DashVentaMes `json:"meses"`
+}
+
+type DashVentaMes struct {
+	Mes        int     `json:"mes"` // 1–12
+	Label      string  `json:"label"`
+	Total      float64 `json:"total"`
+	Ventas     int     `json:"ventas"`
+	Prev       float64 `json:"prev"`        // mismo mes del año anterior
+	PrevVentas int     `json:"prev_ventas"` // ventas de ese mes del año anterior
+	Futuro     bool    `json:"futuro"`      // mes que todavía no llega
+}
+
+// dashVentasAnio: total vendido (sin canceladas) por mes del año de
+// "hasta" y del anterior. pos_sales.created_at ya va en hora de Hermosillo.
+func dashVentasAnio(hasta string) DashVentasAnio {
+	anio := time.Now().In(posLoc).Year()
+	if t, err := time.Parse("2006-01-02", hasta); err == nil {
+		anio = t.Year()
+	}
+	v := DashVentasAnio{Anio: anio, Meses: make([]DashVentaMes, 12)}
+	hoy := time.Now().In(posLoc)
+	for i := range v.Meses {
+		v.Meses[i] = DashVentaMes{Mes: i + 1, Label: dashMeses[i],
+			Futuro: anio > hoy.Year() || (anio == hoy.Year() && i+1 > int(hoy.Month()))}
+	}
+	rows, err := db.DB.Query(`SELECT YEAR(created_at), MONTH(created_at), COUNT(*), COALESCE(SUM(total), 0)
+		FROM pos_sales WHERE cancelada = 0 AND created_at BETWEEN ? AND ?
+		GROUP BY YEAR(created_at), MONTH(created_at)`,
+		fmt.Sprintf("%d-01-01 00:00:00", anio-1), fmt.Sprintf("%d-12-31 23:59:59", anio))
+	if err != nil {
+		log.Printf("dashboard: ventas del año: %v", err)
+		return v
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var y, m, n int
+		var t float64
+		if rows.Scan(&y, &m, &n, &t) != nil || m < 1 || m > 12 {
+			continue
+		}
+		if y == anio {
+			v.Meses[m-1].Total, v.Meses[m-1].Ventas = round2(t), n
+			v.Total += t
+			v.Ventas += n
+		} else {
+			v.Meses[m-1].Prev, v.Meses[m-1].PrevVentas = round2(t), n
+			v.TotalPrev += t
+		}
+	}
+	v.Total, v.TotalPrev = round2(v.Total), round2(v.TotalPrev)
+	return v
 }
 
 type DashConv struct {
@@ -569,6 +632,7 @@ func dashRecepcion(d *Dashboard) error {
 	_ = db.DB.QueryRow("SELECT COUNT(*), COALESCE(SUM(diferencia), 0) FROM caja_cortes WHERE created_at BETWEEN ? AND ?", a1, z1).
 		Scan(&r.Cortes, &r.CortesDif)
 	r.CortesDif = round2(r.CortesDif)
+	r.VentasAnio = dashVentasAnio(d.Hasta)
 	return nil
 }
 
