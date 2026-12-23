@@ -91,6 +91,7 @@
 
   /* ---------- filtros ---------- */
   // Ya no se usan departamentos: las categorías son una sola lista.
+  function catExp(id) { return cats.some(function (c) { return c.id === id && c.permite_express; }); }
   function flatCats(deps) {
     var out = [];
     (deps || []).forEach(function (d) { (d.categorias || []).forEach(function (c) { out.push(c); }); });
@@ -298,7 +299,8 @@
       '<p class="inv-d-claves"><span>' + esc(a.clave || '—') + '</span></p>' +
       '<div class="inv-d-price"><small>Precio de venta' + (a.iva ? ' (con IVA)' : '') + '</small><strong>' + mxn.format(a.precio_1) + '</strong>' +
         (u1 != null ? '<span class="inv-d-util">' + (u1 >= 0 ? '+' : '') + I.round2(u1).toFixed(1) + ' % sobre costo</span>' : '') +
-        (a.promo_pct > 0 ? '<span class="inv-d-promo">Promoción −' + I.round2(a.promo_pct) + ' % · en Punto de venta ' + mxn.format(I.round2(a.precio_1 * (1 - a.promo_pct / 100))) + '</span>' : '') + '</div>' +
+        (a.promo_pct > 0 ? '<span class="inv-d-promo">Promoción −' + I.round2(a.promo_pct) + ' % · en Punto de venta ' + mxn.format(I.round2(a.precio_1 * (1 - a.promo_pct / 100))) + '</span>' : '') +
+        (a.precio_express > 0 && catExp(a.categoria_id) ? '<span class="inv-d-express">⚡ Express +' + mxn.format(a.precio_express) + '</span>' : '') + '</div>' +
       '<div class="inv-d-stock is-' + st + '">' +
         '<div><small>Cantidad disponible</small><strong>' + (a.servicio ? '—' : I.num(a.existencia)) + '</strong><em>' + esc(a.unidad_venta) + '</em></div>' +
         '<span class="inv-d-chip is-' + st + '">' + stLabel + '</span>' +
@@ -433,7 +435,13 @@
         '<i style="background:' + esc(c.hex) + '"></i><span>' + esc(c.nombre) + '</span>' + (on ? '<b>✓</b>' : '') + '</button>';
     }).join('');
   }
+  // Precio express: solo si la categoría del artículo permite express.
+  function syncExp() {
+    var c = cats.filter(function (x) { return String(x.id) === String(formCat); })[0];
+    $('aExpRow').hidden = !(c && c.permite_express) || $('aServicio').checked;
+  }
   function syncLC() {
+    syncExp();
     var s = $('aServicio').checked, on = esLC() && !s, acc = accCfg();
     $('aLC').hidden = !on;
     // Accesorio: del bloque de armazón solo color y/o material.
@@ -1277,6 +1285,7 @@
     claveAuto = !a || !!cm || (mode === 'clone' && !!(a.materiales && a.materiales.length));
     if (a && a.servicio) claveAuto = false;
     $('aPromo').value = a && a.promo_pct > 0 ? String(a.promo_pct) : '';
+    $('aPrecioExp').value = a && a.precio_express > 0 ? a.precio_express.toFixed(2) : '';
     prefilled = { precio: '', promo: '' };
     $('aDesc').value = a ? a.descripcion : '';
     formCat = a && a.categoria_id ? String(a.categoria_id) : '';
@@ -1368,6 +1377,7 @@
       maximo: intVal('aMaximo'),
       localizacion: $('aLocal').value.trim(),
       promo_pct: I.round2(Math.max(0, Math.min(100, parseFloat($('aPromo').value) || 0))),
+      precio_express: $('aExpRow').hidden ? 0 : I.round2(Math.max(0, parseFloat($('aPrecioExp').value) || 0)),
       tipo_armazon: formTipo,
       color_principal: colPrin,
       colores_extra: colExtra.slice(),
