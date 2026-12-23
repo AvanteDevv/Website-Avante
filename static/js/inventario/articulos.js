@@ -91,6 +91,8 @@
 
   /* ---------- filtros ---------- */
   // Ya no se usan departamentos: las categorías son una sola lista.
+  // Rayo de "express" (SVG propio: el emoji ⚡ se pierde en lo amarillo).
+  var BOLT = '<svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>';
   function catExp(id) { return cats.some(function (c) { return c.id === id && c.permite_express; }); }
   function flatCats(deps) {
     var out = [];
@@ -193,7 +195,7 @@
           '<div><span class="inv-clave">' + esc(a.clave || '—') + '</span>' +
           '<strong>' + esc(a.descripcion) + '</strong></div></div></td>' +
         '<td class="c-dep"><span class="inv-cat-cell">' + esc(a.categoria || 'Sin categoría') +
-          (a.es_express && expApto(a) ? '<em class="inv-tag-exp">⚡ Express</em>' : '') + '</span></td>' +
+          (a.es_express && expApto(a) ? '<em class="inv-tag-exp">' + BOLT + 'Express</em>' : '') + '</span></td>' +
         '<td class="num a-exist">' + existCell(a) + '</td>' +
         '<td class="num inv-price a-price">' + mxn.format(a.precio_1) + (a.promo_pct > 0 ? '<small class="inv-promo-tag">−' + I.round2(a.promo_pct) + ' %</small>' : '') + '</td>' +
       '</tr>';
@@ -307,7 +309,7 @@
       '<div class="inv-d-price"><small>Precio de venta' + (a.iva ? ' (con IVA)' : '') + '</small><strong>' + mxn.format(a.precio_1) + '</strong>' +
         (u1 != null ? '<span class="inv-d-util">' + (u1 >= 0 ? '+' : '') + I.round2(u1).toFixed(1) + ' % sobre costo</span>' : '') +
         (a.promo_pct > 0 ? '<span class="inv-d-promo">Promoción −' + I.round2(a.promo_pct) + ' % · en Punto de venta ' + mxn.format(I.round2(a.precio_1 * (1 - a.promo_pct / 100))) + '</span>' : '') +
-        (a.es_express && expApto(a) ? '<span class="inv-d-express">⚡ Mica express · urgente</span>' : '') + '</div>' +
+        (a.es_express && expApto(a) ? '<span class="inv-d-express">' + BOLT + 'Mica express · urgente</span>' : '') + '</div>' +
       '<div class="inv-d-stock is-' + st + '">' +
         '<div><small>Cantidad disponible</small><strong>' + (a.servicio ? '—' : I.num(a.existencia)) + '</strong><em>' + esc(a.unidad_venta) + '</em></div>' +
         '<span class="inv-d-chip is-' + st + '">' + stLabel + '</span>' +
@@ -1742,7 +1744,7 @@
     $('artExpText').innerHTML = (ids.length === 1 ? '¿<strong>Esta mica</strong> es' : '¿Estas <strong>' + I.num(ids.length) + ' micas</strong> son') +
       ' la versión express (urgente)?' + (ya ? ' <small>(' + (ya === ids.length ? 'ya ' + (ids.length === 1 ? 'es' : 'son todas') + ' express' : I.num(ya) + ' ya son express') + ')</small>' : '');
     $('artExpList').innerHTML = list.slice(0, 8).map(function (a) {
-      return '<li><span>' + esc(a.clave || '—') + '</span>' + esc(a.descripcion) + (a.es_express ? ' <em>⚡ express</em>' : '') + '</li>';
+      return '<li><span>' + esc(a.clave || '—') + '</span>' + esc(a.descripcion) + (a.es_express ? ' <em class="inv-exp-li">' + BOLT + 'express</em>' : '') + '</li>';
     }).join('') + (list.length > 8 ? '<li class="is-more">y ' + I.num(list.length - 8) + ' más</li>' : '');
     var skip = all.length - ids.length;
     $('artExpSkip').hidden = !skip;
