@@ -42,7 +42,7 @@
     $('catEmpty').textContent = cats.length ? 'Ninguna categoría coincide con la búsqueda.' : 'Todavía no hay categorías. Agrega la primera arriba.';
     $('catBody').innerHTML = list.map(function (c, i) {
       if (editCat === c.id) {
-        return '<tr data-id="' + c.id + '" style="--i:' + Math.min(i, 20) + '"><td colspan="4">' +
+        return '<tr data-id="' + c.id + '" style="--i:' + Math.min(i, 20) + '"><td colspan="5">' +
           '<form class="inv-inline-edit" data-form="cat">' +
             '<input type="text" maxlength="60" value="' + esc(c.nombre) + '" data-f="nombre" aria-label="Nombre">' +
             '<input type="number" class="is-num" min="0" max="100" step="0.01" value="' + (c.comision || '') + '" placeholder="Comisión %" data-f="comision" aria-label="Comisión">' +
@@ -54,7 +54,12 @@
         '<td><strong>' + esc(c.nombre) + '</strong></td>' +
         '<td class="num">' + (c.comision ? I.round2(c.comision) + ' %' : '<span class="inv-muted">—</span>') + '</td>' +
         '<td class="num">' + (c.articulos ? '<a href="' + I.base + '/articulos?cat=' + c.id + '">' + I.num(c.articulos) + '</a>' : '<span class="inv-muted">0</span>') + '</td>' +
-        '<td class="act">' +
+        // Permite lente express: sus artículos (micas) pueden llevar precio
+        // express y en el Punto de venta sale el toggle ⚡.
+        '<td class="inv-exp-td"><label class="inv-exp-switch" title="' + (c.permite_express ? 'Sus micas pueden llevar precio express' : 'Activar lente express en esta categoría') + '">' +
+          '<input type="checkbox" data-act="express"' + (c.permite_express ? ' checked' : '') + ' aria-label="Permite lente express en ' + esc(c.nombre) + '">' +
+          '<span class="inv-exp-track"></span><span class="inv-exp-txt">' + (c.permite_express ? 'Sí' : 'No') + '</span></label></td>' +
+        '<td class="act">'
           '<button type="button" class="inv-icon-btn" data-act="edit" title="Editar">' + PENCIL + '</button>' +
           '<button type="button" class="inv-icon-btn is-danger" data-act="del" title="Borrar">' + TRASH + '</button>' +
         '</td></tr>';
@@ -66,9 +71,26 @@
 
   $('catBuscar').addEventListener('input', I.debounce(function () { q = $('catBuscar').value; render(); }, 120));
 
+  // Toggle "Lente express" de la categoría.
+  $('catBody').addEventListener('change', function (e) {
+    if (e.target.getAttribute('data-act') !== 'express') return;
+    var inp = e.target, c = catById(Number(inp.closest('tr').getAttribute('data-id')));
+    if (!c) return;
+    var on = inp.checked;
+    inp.disabled = true;
+    I.api('/api/inventario/categorias/' + c.id + '/express', { method: 'PUT', body: { permite: on } })
+      .then(function () {
+        c.permite_express = on;
+        var t = inp.parentNode.querySelector('.inv-exp-txt'); if (t) t.textContent = on ? 'Sí' : 'No';
+        I.toast(on ? 'En ' + c.nombre + ' ya se puede poner precio express (Precios express o al editar cada mica).' : c.nombre + ' ya no lleva lente express.');
+      })
+      .catch(function (err) { inp.checked = !on; I.toast(err.message, 'error'); })
+      .finally(function () { inp.disabled = false; });
+  });
+
   $('catBody').addEventListener('click', function (e) {
     var act = e.target.closest('[data-act]');
-    if (!act) return;
+    if (!act || act.tagName === 'INPUT') return;
     var id = Number(act.closest('tr').getAttribute('data-id'));
     var a = act.getAttribute('data-act');
     if (a === 'edit') { editCat = id; render(); }

@@ -288,7 +288,7 @@ func ListVentasPendientesOrden() ([]VentaPendienteOrden, error) {
 		}
 		v.PedidoID, v.Code, v.Express = o.ID, o.OrderCode, o.Express
 		rows, err := db.DB.Query(`SELECT it.cantidad, it.descripcion FROM pos_sale_items it
-			LEFT JOIN inventory_items inv ON inv.id = it.inventory_id WHERE it.sale_id = ? ORDER BY it.id`, v.Folio)
+			LEFT JOIN inventory_items inv ON inv.id = it.inventory_id WHERE it.sale_id = ? AND it.cargo_express = 0 ORDER BY it.id`, v.Folio)
 		if err == nil {
 			for rows.Next() {
 				var q int

@@ -111,8 +111,16 @@ func saveLenteContacto(ex interface {
 	if a.ContenidoML != nil {
 		ml = math.Round(*a.ContenidoML*10) / 10
 	}
-	_, err := ex.Exec(`UPDATE inventory_items SET lc_tipo = ?, lc_esfera = ?, lc_cilindro = ?, lc_eje = ?, lc_color = ?, contenido_ml = ? WHERE id = ?`,
-		a.LCTipo, esf, cil, eje, a.LCColor, ml, id)
+	// Precio express: solo cuenta si la categoría permite express y no es
+	// servicio; si no, queda en 0.
+	pe := round2(a.PrecioExpress)
+	if pe < 0 {
+		pe = 0
+	}
+	_, err := ex.Exec(`UPDATE inventory_items SET lc_tipo = ?, lc_esfera = ?, lc_cilindro = ?, lc_eje = ?, lc_color = ?, contenido_ml = ?,
+			precio_express = IF(servicio = 0 AND COALESCE((SELECT ce.permite_express FROM inv_categorias ce WHERE ce.id = inventory_items.categoria_id), 0) = 1, ?, 0)
+		WHERE id = ?`,
+		a.LCTipo, esf, cil, eje, a.LCColor, ml, pe, id)
 	return err
 }
 

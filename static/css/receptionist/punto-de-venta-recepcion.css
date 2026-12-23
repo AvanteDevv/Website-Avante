@@ -752,4 +752,16 @@ body.dark .pos-express-track{ background:rgba(255,255,255,.18); }
 body.dark .pos-done-express{ color:#fbbf24; }.pos-line.is-express .pos-line-express small{ opacity:1; transform:none; }
 .pos-line.express-pop .pos-line-express small{ animation:posUrgShine 1s ease .15s; background-size:200% 100%; }
 @keyframes posUrgShine{ 0%{ filter:brightness(1); } 40%{ filter:brightness(1.25); } 100%{ filter:brightness(1); } }
-@media (prefers-reduced-motion:reduce){ .pos-line.express-pop, .pos-line.express-pop .pos-express-txt svg, .pos-line.express-pop .pos-line-express small{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ .pos-line.express-pop, .pos-line.express-pop .pos-express-txt svg, .pos-line.express-pop .pos-line-express small{ animation:none; } }/* Precio del express junto al toggle y su cobro debajo de la mica */
+.pos-express-txt em{ font-style:normal; font-weight:700; color:var(--muted); margin-left:2px; }
+.pos-line.is-express .pos-express-txt em{ color:#b45309; }
+.pos-line-xrow{ display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .35s cubic-bezier(.22,1,.36,1), opacity .25s ease, margin .35s ease; }
+.pos-line.is-express .pos-line-xrow{ grid-template-rows:1fr; opacity:1; margin-top:8px; }
+.pos-line-xrow-in{ overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:0; }
+.pos-line.is-express .pos-line-xrow-in{ padding:7px 10px; border-radius:10px; background:linear-gradient(135deg, rgba(251,191,36,.22), rgba(245,158,11,.16)); }
+.pos-line-xrow-in > span{ display:inline-flex; align-items:center; gap:5px; min-width:0; font-size:12px; font-weight:700; color:#92400e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pos-line-xrow-in > span svg{ width:12px; height:12px; flex-shrink:0; color:#f59e0b; }
+.pos-line-xrow-in > span small{ font-weight:600; opacity:.75; }
+.pos-line-xrow-in > strong{ font-size:13px; color:#92400e; font-variant-numeric:tabular-nums; flex-shrink:0; }
+body.dark .pos-line-xrow-in > span, body.dark .pos-line-xrow-in > strong, body.dark .pos-line.is-express .pos-express-txt em{ color:#fbbf24; }
+@media (prefers-reduced-motion:reduce){ .pos-line-xrow{ transition:none; } }

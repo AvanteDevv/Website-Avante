@@ -1848,3 +1848,25 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
 .inv-arm > [hidden]{ display:none; }
 .inv-ml-field{ max-width:220px; }
 .staff-form-row:has(> #aMarcaField[hidden]):has(> #aModeloField[hidden]){ display:none; }
+/* ---------- Lente express ---------- */
+/* Switch "Lente express" en Categorías (mismo estilo que el del Punto de venta) */
+.inv-exp-th{ text-align:center !important; white-space:nowrap; }
+.inv-exp-td{ text-align:center; }
+.inv-exp-switch{ display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none; }
+.inv-exp-switch input{ position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+.inv-exp-track{ position:relative; width:32px; height:18px; border-radius:100px; background:var(--line); flex-shrink:0; transition:background-color .3s ease, box-shadow .3s ease; }
+.inv-exp-track::after{ content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .35s cubic-bezier(.34,1.56,.64,1); }
+.inv-exp-switch input:checked + .inv-exp-track{ background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
+.inv-exp-switch input:checked + .inv-exp-track::after{ transform:translateX(14px); }
+.inv-exp-switch input:focus-visible + .inv-exp-track{ outline:2px solid #f59e0b; outline-offset:2px; }
+.inv-exp-switch input:disabled + .inv-exp-track{ opacity:.6; }
+.inv-exp-txt{ font-size:12px; font-weight:700; color:var(--muted); min-width:18px; text-align:left; }
+.inv-exp-switch input:checked ~ .inv-exp-txt{ color:#b45309; }
+body.dark .inv-exp-track{ background:rgba(255,255,255,.18); }
+body.dark .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#fbbf24; }
+
+/* Campo "Precio express" del artículo */
+.inv-exp-row{ margin-top:14px; padding:12px 14px; border-radius:14px; border:1px dashed #f59e0b; background:color-mix(in srgb, #f59e0b 6%, transparent); }
+.inv-exp-row .staff-field{ max-width:300px; }
+.inv-exp-row .inv-hint{ margin:6px 0 0; }
+.inv-d-express{ display:inline-flex; margin-top:4px; padding:2px 10px; border-radius:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; font-size:11px; font-weight:800; }

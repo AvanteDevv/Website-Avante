@@ -100,7 +100,10 @@ type InvArticulo struct {
 	LCColor    string   `json:"lc_color"`
 	// Líquidos (Líquido limpiador…): contenido en ml.
 	ContenidoML *float64 `json:"contenido_ml"`
-	UpdatedAt   string   `json:"updated_at"`
+	// Micas: lo que cuesta hacerla express (solo si su categoría permite
+	// express). 0 = no se puede hacer express.
+	PrecioExpress float64 `json:"precio_express"`
+	UpdatedAt     string  `json:"updated_at"`
 	// Foto principal (URL) y, al traer uno solo, todas sus fotos.
 	Foto  string    `json:"foto"`
 	Fotos []InvFoto `json:"fotos,omitempty"`
@@ -117,7 +120,7 @@ const invArticuloSelect = `
 	       i.mayoreo_2, i.mayoreo_3, i.mayoreo_4,
 	       i.cantidad_actual, i.inv_minimo, i.inv_maximo, i.localizacion, i.promo_pct,
 	       i.tipo_armazon, i.color_principal, i.colores_extra, i.mica_tipo, i.materiales,
-	       i.lc_tipo, i.lc_esfera, i.lc_cilindro, i.lc_eje, i.lc_color, i.contenido_ml,
+	       i.lc_tipo, i.lc_esfera, i.lc_cilindro, i.lc_eje, i.lc_color, i.contenido_ml, i.precio_express,
 	       DATE_FORMAT(i.updated_at, '%Y-%m-%dT%H:%i:%s'),
 	       COALESCE(` + invFotoPrincipalSQL + `, 0)
 	FROM inventory_items i
@@ -137,7 +140,7 @@ func scanInvArticulo(sc interface{ Scan(...interface{}) error }) (InvArticulo, e
 		&a.Mayoreo2, &a.Mayoreo3, &a.Mayoreo4,
 		&a.Existencia, &a.Minimo, &a.Maximo, &a.Localizacion, &a.PromoPct,
 		&a.TipoArmazon, &a.ColorPrincipal, &extra, &a.MicaTipo, &mats,
-		&a.LCTipo, &lcEsf, &lcCil, &lcEje, &a.LCColor, &ml, &a.UpdatedAt, &fotoID)
+		&a.LCTipo, &lcEsf, &lcCil, &lcEje, &a.LCColor, &ml, &a.PrecioExpress, &a.UpdatedAt, &fotoID)
 	if ml.Valid {
 		v := ml.Float64
 		a.ContenidoML = &v
@@ -1025,6 +1028,8 @@ type InvCategoria struct {
 	Nombre         string  `json:"nombre"`
 	Comision       float64 `json:"comision"`
 	Articulos      int     `json:"articulos"`
+	// PermiteExpress: sus artículos (micas) pueden llevar precio express.
+	PermiteExpress bool `json:"permite_express"`
 }
 
 type InvDepartamento struct {
@@ -1062,7 +1067,7 @@ func ListInvDepartamentos() ([]InvDepartamento, error) {
 
 	crows, err := db.DB.Query(`
 		SELECT c.id, c.departamento_id, c.nombre, c.comision,
-		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id)
+		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id), c.permite_express
 		FROM inv_categorias c ORDER BY c.nombre`)
 	if err != nil {
 		return nil, err
@@ -1070,7 +1075,7 @@ func ListInvDepartamentos() ([]InvDepartamento, error) {
 	defer crows.Close()
 	for crows.Next() {
 		var c InvCategoria
-		if err := crows.Scan(&c.ID, &c.DepartamentoID, &c.Nombre, &c.Comision, &c.Articulos); err != nil {
+		if err := crows.Scan(&c.ID, &c.DepartamentoID, &c.Nombre, &c.Comision, &c.Articulos, &c.PermiteExpress); err != nil {
 			return nil, err
 		}
 		if i, ok := idx[c.DepartamentoID]; ok {
@@ -1203,7 +1208,7 @@ func invCatNombreUsado(nombre string, exceptID int64) (bool, error) {
 func ListInvCategorias() ([]InvCategoria, error) {
 	rows, err := db.DB.Query(`
 		SELECT c.id, c.departamento_id, c.nombre, c.comision,
-		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id)
+		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id), c.permite_express
 		FROM inv_categorias c ORDER BY c.nombre, c.id`)
 	if err != nil {
 		return nil, err
@@ -1212,7 +1217,7 @@ func ListInvCategorias() ([]InvCategoria, error) {
 	out := []InvCategoria{}
 	for rows.Next() {
 		var c InvCategoria
-		if err := rows.Scan(&c.ID, &c.DepartamentoID, &c.Nombre, &c.Comision, &c.Articulos); err != nil {
+		if err := rows.Scan(&c.ID, &c.DepartamentoID, &c.Nombre, &c.Comision, &c.Articulos, &c.PermiteExpress); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

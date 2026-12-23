@@ -262,7 +262,6 @@
     out.push('<div class="tk-sep"></div>');
     (venta.productos || []).forEach(function (p) {
       out.push('<div class="tk-desc">' + esc(up(p.descripcion)) + '</div>');
-      if (p.express) out.push('<div class="tk-express">*** LENTE EXPRESS ***</div>');
       // Números de rastreo de las piezas vendidas (AVT000123, …).
       if (m.rastreo && p.rastreo && p.rastreo.length) {
         out.push('<div class="tk-rastreo">RASTREO: ' + p.rastreo.map(function (r) { return esc(r); }).join(', ') + '</div>');

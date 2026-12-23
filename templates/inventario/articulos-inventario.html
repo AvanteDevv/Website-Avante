@@ -317,6 +317,15 @@
           <div class="inv-prices" id="aPrices">
             <!-- se llena con JS: precio 1 a 4 -->
           </div>
+          {{/* Precio express: solo en categorías con "Lente express" activado
+               (Inventario › Categorías). Vacío = esta mica no se hace express. */}}
+          <div class="inv-exp-row" id="aExpRow" hidden>
+            <label class="staff-field">
+              <span>⚡ Precio express <em>(lo que se cobra aparte si la hacen express)</em></span>
+              <span class="inv-money"><span>$</span><input type="number" id="aPrecioExp" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></span>
+            </label>
+            <p class="inv-hint">Déjalo vacío si esta mica <strong>no</strong> se puede hacer express. En el Punto de venta, al prender <strong>⚡ Lente express</strong>, se agrega este cobro debajo de la mica.</p>
+          </div>
           <div class="inv-promo-row">
             <label class="staff-field">
               <span>Promoción <em>(% de descuento; el Punto de venta lo pone solo)</em></span>

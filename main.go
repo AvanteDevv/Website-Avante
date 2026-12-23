@@ -292,6 +292,7 @@ func main() {
 	db.EnsureLabHojaColumn()
 	// Entrega estimada y «lente express» por trabajo; «Recibido» → «A autorizar», sin «Aprobado».
 	db.EnsureLabEntregaExpress()
+	db.EnsurePrecioExpress()
 	// Inventario: código de cada color (catálogo de la tienda) para la clave
 	// automática de armazones, promoción por artículo y reglas de precio/promo.
 	db.EnsureInvClavesPromo()
@@ -633,6 +634,7 @@ func main() {
 		adminGroup.GET("/inventario", onlyAdmin, handlers.AdminInventarioArticulosPage)
 		adminGroup.GET("/inventario/articulos", onlyAdmin, handlers.AdminInventarioArticulosPage)
 		adminGroup.GET("/inventario/categorias", onlyAdmin, handlers.AdminInventarioCategoriasPage)
+		adminGroup.GET("/inventario/precios-express", onlyAdmin, handlers.AdminPreciosExpressPage)
 		// Ya no hay departamentos: el link viejo lleva a Categorías.
 		adminGroup.GET("/inventario/departamentos", onlyAdmin, func(c *gin.Context) { c.Redirect(http.StatusMovedPermanently, "/admin/inventario/categorias") })
 		adminGroup.GET("/inventario/ajustes", onlyAdmin, handlers.AdminInventarioAjustesPage)
@@ -693,6 +695,8 @@ func main() {
 		receptionistGroup.GET("/configuracion", handlers.RequireRole(handlers.RoleReceptionist), handlers.ConfigPage("configuracion-recepcion.html", "receptionist-configuracion"))
 		receptionistGroup.GET("/punto-de-venta", handlers.ReceptionistPuntoDeVentaPage)
 		receptionistGroup.GET("/ventas", handlers.ReceptionistVentasPage)
+		// Precio express de las micas (también en Inventario).
+		receptionistGroup.GET("/precios-express", handlers.RecepcionPreciosExpressPage)
 		receptionistGroup.GET("/corte-de-caja", handlers.CorteCajaPage)
 		receptionistGroup.GET("/clarito-plus", handlers.ClaritoPlusPage)
 		receptionistGroup.GET("/plantillas", handlers.ReceptionistPlantillasPage)
@@ -716,6 +720,7 @@ func main() {
 		inventarioGroup.GET("", func(c *gin.Context) { c.Redirect(http.StatusFound, "/inventario/articulos") })
 		inventarioGroup.GET("/articulos", handlers.InventarioArticulosPage)
 		inventarioGroup.GET("/categorias", handlers.InventarioCategoriasPage)
+		inventarioGroup.GET("/precios-express", handlers.InventarioPreciosExpressPage)
 		inventarioGroup.GET("/departamentos", func(c *gin.Context) { c.Redirect(http.StatusMovedPermanently, "/inventario/categorias") })
 		inventarioGroup.GET("/ajustes", handlers.InventarioAjustesPage)
 		inventarioGroup.GET("/movimientos", handlers.InventarioMovimientosPage)
@@ -778,6 +783,7 @@ func main() {
 		apiInventario.POST("/categorias", handlers.InvCreateCategoria)
 		apiInventario.PUT("/categorias/:id", handlers.InvUpdateCategoria)
 		apiInventario.DELETE("/categorias/:id", handlers.InvDeleteCategoria)
+		apiInventario.PUT("/categorias/:id/express", handlers.InvCategoriaExpress)
 		apiInventario.GET("/ajustes", handlers.InvListAjustes)
 		apiInventario.GET("/ajustes/:id", handlers.InvGetAjuste)
 		apiInventario.POST("/ajustes", handlers.InvAplicarAjuste)
@@ -808,6 +814,13 @@ func main() {
 		apiInventario.DELETE("/reglas/:id", handlers.InvDeleteRegla)
 	}
 
+	// Precio express de las micas: lo ponen el admin, Inventario y recepción.
+	apiExpress := router.Group("/api/precios-express", handlers.RequireAdminAuth(),
+		handlers.RequireRole(handlers.RoleAdmin, handlers.RoleInventario, handlers.RoleReceptionist), handlers.NotifyInventarioChanged())
+	{
+		apiExpress.GET("", handlers.ListPreciosExpress)
+		apiExpress.PUT("", handlers.SetPreciosExpress)
+	}
 	apiReceptionist := router.Group("/api/receptionist", handlers.RequireAdminAuth(), handlers.RequireRole(handlers.RoleAdmin, handlers.RoleReceptionist))
 	{
 		apiReceptionist.GET("/ticket-plantilla", handlers.GetTicketTemplate)
