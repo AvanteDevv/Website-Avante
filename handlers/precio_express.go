@@ -10,33 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Precios express: la misma página para el admin (Inventario), la cuenta
-// de Inventario y recepción.
-func preciosExpressPage(panel, active, base string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.HTML(http.StatusOK, "precios-express.html", WithStaff(c, gin.H{
-			"Panel": panel, "ActivePage": active, "InvBase": base, "CanCost": invCanCost(c),
-		}))
-	}
-}
-
-var (
-	AdminPreciosExpressPage      = preciosExpressPage("admin", "admin-inv-express", "/admin/inventario")
-	InventarioPreciosExpressPage = preciosExpressPage("inventario", "inv-express", "/inventario")
-	RecepcionPreciosExpressPage  = preciosExpressPage("recepcion", "receptionist-precios-express", "/inventario")
-)
-
-// ListPreciosExpress — GET /api/precios-express → { categorias, items }
-func ListPreciosExpress(c *gin.Context) {
-	cats, items, err := models.ListMicasExpress()
-	if err != nil {
-		invFail(c, "ListPreciosExpress", err, "No se pudieron cargar las micas.")
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"categorias": cats, "items": items})
-}
-
-// SetPreciosExpress — PUT /api/precios-express { ids: [..], precio }
+// SetPreciosExpress — PUT /api/inventario/articulos/precio-express { ids: [..], precio }
 // El mismo precio express a una o varias micas (0 = quitar el express).
 func SetPreciosExpress(c *gin.Context) {
 	var in struct {

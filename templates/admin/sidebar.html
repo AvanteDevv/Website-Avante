@@ -118,7 +118,6 @@
         <div class="cuenta-nav-children-inner">
           <a href="/admin/inventario" class="cuenta-nav-link cuenta-nav-child{{if or (eq .ActivePage "admin-inv-articulos") (eq .ActivePage "admin-inventario")}} active{{end}}"><i data-feather="package"></i><span>Artículos</span><span class="cuenta-nav-tooltip">Inventario · Artículos</span></a>
           <a href="/admin/inventario/categorias" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-inv-categorias"}} active{{end}}"><i data-feather="folder"></i><span>Categorías</span><span class="cuenta-nav-tooltip">Inventario · Categorías</span></a>
-          <a href="/admin/inventario/precios-express" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-inv-express"}} active{{end}}"><i data-feather="zap"></i><span>Precios express</span><span class="cuenta-nav-tooltip">Inventario · Precio express de las micas</span></a>
           <a href="/admin/inventario/ajustes" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-inv-ajustes"}} active{{end}}"><i data-feather="sliders"></i><span>Ajustes</span><span class="cuenta-nav-tooltip">Inventario · Ajustes</span></a>
           <a href="/admin/inventario/movimientos" class="cuenta-nav-link cuenta-nav-child{{if eq .ActivePage "admin-inv-movimientos"}} active{{end}}"><i data-feather="repeat"></i><span>Movimientos</span><span class="cuenta-nav-tooltip">Inventario · Movimientos</span></a>
         </div>

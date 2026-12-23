@@ -99,6 +99,10 @@
   }
   var catSel = I.select($('fCategoria'), { placeholder: 'Todas las categorías', onChange: function (v) { f.cat = v; apply(); } });
   function buildFilterSelects() {
+    // Filtros de lente express: solo si alguna categoría lo permite.
+    var hayExp = cats.some(function (c) { return c.permite_express; });
+    Array.prototype.forEach.call(document.querySelectorAll('.inv-chip-exp'), function (b) { b.hidden = !hayExp; });
+    if (!hayExp && (f.estado === 'express' || f.estado === 'sinexpress')) setEstado('');
     catSel.setOptions([{ value: '', label: 'Todas las categorías' }].concat(cats.map(function (c) {
       return { value: String(c.id), label: c.nombre, hint: c.articulos + (c.articulos === 1 ? ' artículo' : ' artículos') };
     })));
@@ -142,7 +146,9 @@
     var words = I.norm(f.q).split(/\s+/).filter(Boolean);
     filtered = items.filter(function (a) {
       if (f.cat && String(a.categoria_id) !== f.cat) return false;
-      if (f.estado && estadoOf(a) !== f.estado) return false;
+      if (f.estado === 'express') { if (!(a.precio_express > 0 && catExp(a.categoria_id))) return false; }
+      else if (f.estado === 'sinexpress') { if (a.servicio || !catExp(a.categoria_id) || a.precio_express > 0) return false; }
+      else if (f.estado && estadoOf(a) !== f.estado) return false;
       if (words.length) {
         var hay = I.norm((a.lc_tipo ? 'lente de contacto ' + (LC_TXT[a.lc_tipo] || '') + ' ' + lcGradTxt(a) + ' ' + (a.lc_color || 'transparente') + ' ' : '') + a.clave + ' ' + a.clave_alterna + ' ' + a.descripcion + ' ' + (a.marca || '') + ' ' + a.localizacion + ' ' + (a.color_principal || '') + ' ' + (a.colores_extra || []).join(' ') + ' ' + tipoNombre(a.tipo_armazon || '') + ' ' + (a.materiales || []).join(' '));
         for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i]) === -1) return false;
@@ -1644,9 +1650,17 @@
   function syncDelSel() {
     if (!canBulk) return;
     var ids = delSelIds();
+    // Eliminar: solo el admin (el botón solo existe para él).
     var btn = $('artDelSel');
-    btn.hidden = !ids.length;
-    btn.lastChild.textContent = ids.length === 1 ? 'Eliminar 1 seleccionado' : 'Eliminar ' + I.num(ids.length) + ' seleccionados';
+    if (btn) {
+      btn.hidden = !ids.length;
+      btn.lastChild.textContent = ids.length === 1 ? 'Eliminar 1 seleccionado' : 'Eliminar ' + I.num(ids.length) + ' seleccionados';
+    }
+    // Precio express: si entre los seleccionados hay micas de una categoría
+    // con lente express.
+    var nExp = ids.filter(function (id) { return expApto(byId[id]); }).length;
+    $('artExpSel').hidden = !nExp;
+    $('artExpSel').lastChild.textContent = 'Precio express (' + I.num(nExp) + ')';
     var all = $('artSelAll');
     var inList = filtered.filter(function (a) { return delSel[a.id]; }).length;
     all.checked = filtered.length > 0 && inList === filtered.length;
@@ -1660,7 +1674,7 @@
       render();
     });
     var artDelModal = $('artDelModal');
-    $('artDelSel').addEventListener('click', function () {
+    if ($('artDelSel')) $('artDelSel').addEventListener('click', function () {
       var list = delSelIds().map(function (id) { return byId[id]; });
       if (!list.length) return;
       var conExist = list.filter(function (a) { return !a.servicio && a.existencia > 0; });
@@ -1678,7 +1692,7 @@
       $('artDelOk').textContent = list.length === 1 ? 'Sí, eliminar' : 'Sí, eliminar ' + I.num(list.length);
       I.openModal(artDelModal);
     });
-    $('artDelOk').addEventListener('click', function () {
+    if ($('artDelOk')) $('artDelOk').addEventListener('click', function () {
       var ids = delSelIds(), btn = this;
       if (!ids.length) return;
       btn.disabled = true;
@@ -1693,6 +1707,59 @@
         .finally(function () { btn.disabled = false; });
     });
   }
+
+  /* =======================================================
+     PRECIO EXPRESS A VARIAS MICAS (seleccionados)
+     Solo cuenta en artículos de una categoría con "Lente express"
+     (Inventario › Categorías); en el Punto de venta su toggle ⚡ agrega
+     este cobro debajo de la mica.
+     ======================================================= */
+  function expApto(a) { return !!a && !a.servicio && catExp(a.categoria_id); }
+  var artExpModal = $('artExpModal');
+  function expIds() { return delSelIds().filter(function (id) { return expApto(byId[id]); }); }
+  $('artExpSel').addEventListener('click', function () {
+    var ids = expIds(), all = delSelIds();
+    if (!ids.length) return;
+    var list = ids.map(function (id) { return byId[id]; });
+    $('artExpText').innerHTML = (ids.length === 1 ? 'Precio express de <strong>esta mica</strong>:' : 'El mismo precio express a estas <strong>' + I.num(ids.length) + ' micas</strong>:');
+    $('artExpList').innerHTML = list.slice(0, 8).map(function (a) {
+      return '<li><span>' + esc(a.clave || '—') + '</span>' + esc(a.descripcion) + (a.precio_express > 0 ? ' <em>hoy ' + mxn.format(a.precio_express) + '</em>' : '') + '</li>';
+    }).join('') + (list.length > 8 ? '<li class="is-more">y ' + I.num(list.length - 8) + ' más</li>' : '');
+    var skip = all.length - ids.length;
+    $('artExpSkip').hidden = !skip;
+    $('artExpSkip').textContent = skip ? (skip === 1 ? '1 seleccionado no es' : I.num(skip) + ' seleccionados no son') + ' de una categoría con lente express: no se toca' + (skip === 1 ? '.' : 'n.') : '';
+    var precios = list.map(function (a) { return a.precio_express || 0; });
+    var igual = precios.every(function (p) { return p === precios[0]; });
+    $('artExpPrecio').value = igual && precios[0] > 0 ? precios[0].toFixed(2) : '';
+    $('artExpQuitar').hidden = !list.some(function (a) { return a.precio_express > 0; });
+    $('artExpError').textContent = '';
+    I.openModal(artExpModal);
+    setTimeout(function () { $('artExpPrecio').focus(); $('artExpPrecio').select(); }, 80);
+  });
+  function guardarExp(precio, btn) {
+    var ids = expIds();
+    if (!ids.length) return;
+    btn.disabled = true;
+    I.api('/api/inventario/articulos/precio-express', { method: 'PUT', body: { ids: ids, precio: precio } }).then(function (d) {
+      ids.forEach(function (id) { if (byId[id]) byId[id].precio_express = precio; });
+      I.closeModal(artExpModal);
+      var n = d.actualizadas != null ? d.actualizadas : ids.length;
+      I.toast(precio > 0
+        ? 'Precio express ' + mxn.format(precio) + ' en ' + (n === 1 ? '1 mica.' : I.num(n) + ' micas.')
+        : 'Se quitó el express de ' + (n === 1 ? '1 mica.' : I.num(n) + ' micas.'));
+      delSel = {};
+      apply(true);
+      if (selectedId && byId[selectedId]) renderDetail();
+    }).catch(function (e) { $('artExpError').textContent = e.message; })
+      .finally(function () { btn.disabled = false; });
+  }
+  $('artExpOk').addEventListener('click', function () {
+    var v = I.round2(parseFloat(String($('artExpPrecio').value || '').replace(',', '.')));
+    if (!(v > 0)) { $('artExpError').textContent = 'Escribe el precio express (o usa «Quitar express»).'; $('artExpPrecio').focus(); return; }
+    guardarExp(v, this);
+  });
+  $('artExpPrecio').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('artExpOk').click(); } });
+  $('artExpQuitar').addEventListener('click', function () { guardarExp(0, this); });
 
   /* =======================================================
      NÚMEROS DE RASTREO (uno por pieza: AVT000001…)

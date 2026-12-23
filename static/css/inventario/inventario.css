@@ -1123,8 +1123,8 @@ body.dark .inv-hint-rule{ color:#5fd6a4; }
 body.dark .inv-grp-rule-ico.is-promo{ background:rgba(27,175,122,.16); color:#5fd6a4; }
 
 /* Eliminar varios artículos (solo admin) */
-.inv-table tbody tr.is-marked:not(.is-selected) td{ background:#fdecea; }
-body.dark .inv-table tbody tr.is-marked:not(.is-selected) td{ background:rgba(226,85,74,.12); }
+.inv-table tbody tr.is-marked:not(.is-selected) td{ background:var(--accent-soft); }
+body.dark .inv-table tbody tr.is-marked:not(.is-selected) td{ background:rgba(137,146,255,.12); }
 .inv-del-list{ list-style:none; margin:8px 0 0; padding:0; max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:12px; }
 .inv-del-list li{ padding:7px 11px; font-size:12.5px; color:var(--ink); border-top:1px solid var(--line); }
 .inv-del-list li:first-child{ border-top:0; }
@@ -1529,8 +1529,8 @@ body.dark .inv-chip.t-ticket{ background:rgba(90,110,255,.18); color:#a9b4ff; }
   body.dark .inv-table.is-arts tbody tr.is-selected .inv-exist.is-low{ background:rgba(255,193,7,.16); color:#ffd36e; }
   body.dark .inv-table.is-arts tbody tr.is-selected .inv-exist.is-over{ background:rgba(37,99,235,.22); color:#8fb4ff; }
   .inv-table.is-arts tbody tr.is-selected .inv-thumb{ border-color:var(--line); }
-  .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:#fdecea; }
-  body.dark .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:rgba(226,85,74,.12); }
+  .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:var(--accent-soft); }
+  body.dark .inv-table.is-arts tbody tr.is-marked:not(.is-selected){ background:rgba(137,146,255,.12); }
 }
 
 /* Admin → Inventario en celular: las 4 pestañas en una fila, del mismo ancho */
@@ -1870,3 +1870,14 @@ body.dark .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#fbbf24; }
 .inv-exp-row .staff-field{ max-width:300px; }
 .inv-exp-row .inv-hint{ margin:6px 0 0; }
 .inv-d-express{ display:inline-flex; margin-top:4px; padding:2px 10px; border-radius:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; font-size:11px; font-weight:800; }
+/* Artículos: precio express a varios seleccionados */
+.inv-exp-sel{ border-color:#f59e0b !important; color:#92400e !important; background:color-mix(in srgb, #f59e0b 10%, var(--white)) !important; animation:invExpIn .3s cubic-bezier(.22,1.4,.36,1); }
+.inv-exp-sel:hover{ background:color-mix(in srgb, #f59e0b 18%, var(--white)) !important; }
+.inv-exp-bolt{ margin-right:2px; }
+@keyframes invExpIn{ from{ opacity:0; transform:scale(.9); } to{ opacity:1; transform:none; } }
+.inv-chips button.inv-chip-exp.is-on{ background:linear-gradient(135deg, #fbbf24, #f59e0b); border-color:transparent; color:#451a03; }
+.inv-exp-modal-field{ margin-top:12px; max-width:260px; }
+.inv-exp-ok{ background:linear-gradient(135deg, #fbbf24, #f59e0b) !important; border-color:transparent !important; color:#451a03 !important; }
+.inv-exp-quitar{ color:#b03a2e !important; }
+body.dark .inv-exp-sel{ color:#fbbf24 !important; background:rgba(245,158,11,.12) !important; }
+@media (prefers-reduced-motion:reduce){ .inv-exp-sel{ animation:none; } }
