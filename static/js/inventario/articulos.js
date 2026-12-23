@@ -452,7 +452,8 @@
     // Accesorio: del bloque de armazón solo color y/o material.
     $('aArmazon').hidden = s || on || mica || (!!acc && !acc.color && !acc.material);
     // Una mica no es armazón: su clave se escribe a mano.
-    if (mica && claveAuto) { claveAuto = false; updateClave(); }
+    if (mica && claveAuto) claveAuto = false;
+    if (mica) updateClave();
     $('aArmazon').classList.toggle('is-acc', !!acc);
     $('aArmCol').hidden = !!acc;
     $('aColorField').hidden = !!acc && !acc.color;
@@ -806,10 +807,14 @@
     input.classList.toggle('is-auto', claveAuto);
     $('aClaveHelp').classList.toggle('is-manual', !claveAuto);
     if (!claveAuto) {
+      // Lo que quedó a medias de la clave automática (…-MIC-…-…) se borra.
+      if (input.value.indexOf('…') >= 0) input.value = '';
       input.classList.remove('is-partial');
-      input.placeholder = 'Ej. AC13';
-      box.innerHTML = '<p class="inv-hint">Ahora la clave se escribe a mano (estuches, líquidos, servicios…).</p>';
-      $('aClaveMode').innerHTML = $('aServicio').checked ? '' : '<button type="button" class="inv-clave-mode" data-clave-mode="auto">Es un armazón: armar la clave sola</button>';
+      var mica = esMica();
+      input.placeholder = mica ? 'Ej. MIC-MONO-156' : 'Ej. AC13';
+      box.innerHTML = '<p class="inv-hint">' + (mica ? 'Las micas no son armazón: su clave se escribe a mano.' : 'Ahora la clave se escribe a mano (estuches, líquidos, servicios…).') + '</p>';
+      // A una mica no se le ofrece armar la clave de armazón.
+      $('aClaveMode').innerHTML = $('aServicio').checked || mica ? '' : '<button type="button" class="inv-clave-mode" data-clave-mode="auto">Es un armazón: armar la clave sola</button>';
       return;
     }
     var p = claveParts();
@@ -1078,7 +1083,9 @@
   ['aClave'].forEach(function (id) {
     $(id).addEventListener('input', function () {
       var pos = this.selectionStart;
-      this.value = this.value.toUpperCase().replace(/\s/g, '-').replace(/[^A-Z0-9./-]/g, '');
+      // Sin acentos (MICA ÓPTICA → MICA-OPTICA) y sin guiones/puntos al inicio.
+      this.value = this.value.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s/g, '-').replace(/[^A-Z0-9./-]/g, '').replace(/^[./-]+/, '');
       try { this.setSelectionRange(pos, pos); } catch (e) {}
     });
   });
@@ -1434,6 +1441,8 @@
     function bad(msg, tab, field) { err.textContent = msg; setTab(tab); if (field) setTimeout(function () { $(field).focus(); }, 60); }
     if (claveAuto && !body.clave) return bad('Para armar la clave falta: ' + missingClave().join(', ') + '.', 'general', missingClave().length === 1 && !$('aModelo').value ? 'aModelo' : null);
     if (!body.clave) return bad('Escribe la clave del artículo.', 'general', 'aClave');
+    // Misma regla que el servidor: letras/números al inicio; luego también - . /
+    if (body.clave.length > 60 || !/^[A-Z0-9][A-Z0-9./-]*$/.test(body.clave)) return bad('La clave solo puede llevar letras, números, guiones (-), puntos (.) y diagonales (/), y debe empezar con letra o número (máximo 60).', 'general', claveAuto ? null : 'aClave');
     if (!body.descripcion) return bad('Escribe la descripción del artículo.', 'general', 'aDesc');
     if (acc && acc.ml && body.contenido_ml != null && (isNaN(body.contenido_ml) || body.contenido_ml <= 0 || body.contenido_ml > 10000)) return bad('El contenido va de 1 a 10,000 ml.', 'general', 'aML');
     if (isLC) {
@@ -1480,6 +1489,8 @@
       });
     }).catch(function (e2) {
       err.textContent = e2.message;
+      // Si el error es de la clave o la descripción, se regresa a General.
+      if (/clave|descripci/i.test(e2.message)) { setTab('general'); setTimeout(function () { var c = $(/descripci/i.test(e2.message) ? 'aDesc' : 'aClave'); if (c && !c.readOnly) c.focus(); }, 60); }
     }).finally(function () {
       btn.disabled = false; syncSaveBtn();
     });
