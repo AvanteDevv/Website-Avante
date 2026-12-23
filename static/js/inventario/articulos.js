@@ -91,9 +91,6 @@
 
   /* ---------- filtros ---------- */
   // Ya no se usan departamentos: las categorías son una sola lista.
-  // Rayo de "express" (SVG propio: el emoji ⚡ se pierde en lo amarillo).
-  var BOLT = '<svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>';
-  function catExp(id) { return cats.some(function (c) { return c.id === id && c.permite_express; }); }
   function flatCats(deps) {
     var out = [];
     (deps || []).forEach(function (d) { (d.categorias || []).forEach(function (c) { out.push(c); }); });
@@ -101,10 +98,6 @@
   }
   var catSel = I.select($('fCategoria'), { placeholder: 'Todas las categorías', onChange: function (v) { f.cat = v; apply(); } });
   function buildFilterSelects() {
-    // Filtros de lente express: solo si alguna categoría lo permite.
-    var hayExp = cats.some(function (c) { return c.permite_express; });
-    Array.prototype.forEach.call(document.querySelectorAll('.inv-chip-exp'), function (b) { b.hidden = !hayExp; });
-    if (!hayExp && (f.estado === 'express' || f.estado === 'sinexpress')) setEstado('');
     catSel.setOptions([{ value: '', label: 'Todas las categorías' }].concat(cats.map(function (c) {
       return { value: String(c.id), label: c.nombre, hint: c.articulos + (c.articulos === 1 ? ' artículo' : ' artículos') };
     })));
@@ -148,9 +141,7 @@
     var words = I.norm(f.q).split(/\s+/).filter(Boolean);
     filtered = items.filter(function (a) {
       if (f.cat && String(a.categoria_id) !== f.cat) return false;
-      if (f.estado === 'express') { if (!(a.es_express && expApto(a))) return false; }
-      else if (f.estado === 'sinexpress') { if (!expApto(a) || a.es_express) return false; }
-      else if (f.estado && estadoOf(a) !== f.estado) return false;
+      if (f.estado && estadoOf(a) !== f.estado) return false;
       if (words.length) {
         var hay = I.norm((a.lc_tipo ? 'lente de contacto ' + (LC_TXT[a.lc_tipo] || '') + ' ' + lcGradTxt(a) + ' ' + (a.lc_color || 'transparente') + ' ' : '') + a.clave + ' ' + a.clave_alterna + ' ' + a.descripcion + ' ' + (a.marca || '') + ' ' + a.localizacion + ' ' + (a.color_principal || '') + ' ' + (a.colores_extra || []).join(' ') + ' ' + tipoNombre(a.tipo_armazon || '') + ' ' + (a.materiales || []).join(' '));
         for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i]) === -1) return false;
@@ -194,8 +185,7 @@
           (a.foto ? '<img class="inv-thumb" src="' + esc(a.foto) + '" alt="" loading="lazy">' : '<span class="inv-thumb is-empty" aria-hidden="true"></span>') +
           '<div><span class="inv-clave">' + esc(a.clave || '—') + '</span>' +
           '<strong>' + esc(a.descripcion) + '</strong></div></div></td>' +
-        '<td class="c-dep"><span class="inv-cat-cell">' + esc(a.categoria || 'Sin categoría') +
-          (a.es_express && expApto(a) ? '<em class="inv-tag-exp">' + BOLT + 'Express</em>' : '') + '</span></td>' +
+        '<td class="c-dep">' + esc(a.categoria || 'Sin categoría') + '</td>' +
         '<td class="num a-exist">' + existCell(a) + '</td>' +
         '<td class="num inv-price a-price">' + mxn.format(a.precio_1) + (a.promo_pct > 0 ? '<small class="inv-promo-tag">−' + I.round2(a.promo_pct) + ' %</small>' : '') + '</td>' +
       '</tr>';
@@ -308,8 +298,7 @@
       '<p class="inv-d-claves"><span>' + esc(a.clave || '—') + '</span></p>' +
       '<div class="inv-d-price"><small>Precio de venta' + (a.iva ? ' (con IVA)' : '') + '</small><strong>' + mxn.format(a.precio_1) + '</strong>' +
         (u1 != null ? '<span class="inv-d-util">' + (u1 >= 0 ? '+' : '') + I.round2(u1).toFixed(1) + ' % sobre costo</span>' : '') +
-        (a.promo_pct > 0 ? '<span class="inv-d-promo">Promoción −' + I.round2(a.promo_pct) + ' % · en Punto de venta ' + mxn.format(I.round2(a.precio_1 * (1 - a.promo_pct / 100))) + '</span>' : '') +
-        (a.es_express && expApto(a) ? '<span class="inv-d-express">' + BOLT + 'Mica express · urgente</span>' : '') + '</div>' +
+        (a.promo_pct > 0 ? '<span class="inv-d-promo">Promoción −' + I.round2(a.promo_pct) + ' % · en Punto de venta ' + mxn.format(I.round2(a.precio_1 * (1 - a.promo_pct / 100))) + '</span>' : '') + '</div>' +
       '<div class="inv-d-stock is-' + st + '">' +
         '<div><small>Cantidad disponible</small><strong>' + (a.servicio ? '—' : I.num(a.existencia)) + '</strong><em>' + esc(a.unidad_venta) + '</em></div>' +
         '<span class="inv-d-chip is-' + st + '">' + stLabel + '</span>' +
@@ -445,11 +434,11 @@
     }).join('');
   }
   // Mica: categoría de micas (Inventario › Categorías → "Micas · express").
-  // No lleva datos de armazón; solo si es la versión express.
+  // No lleva datos de armazón; el servicio express se elige en el Punto de
+  // venta (precio: botón Express de arriba).
   function esMica() { return !$('aServicio').checked && cats.some(function (c) { return String(c.id) === String(formCat) && c.permite_express; }); }
   function syncLC() {
     var mica = esMica();
-    $('aMicaExpWrap').hidden = !mica;
     var s = $('aServicio').checked, on = esLC() && !s && !mica, acc = mica ? null : accCfg();
     $('aLC').hidden = !on;
     // Accesorio: del bloque de armazón solo color y/o material.
@@ -1302,7 +1291,6 @@
     claveAuto = !a || !!cm || (mode === 'clone' && !!(a.materiales && a.materiales.length));
     if (a && a.servicio) claveAuto = false;
     $('aPromo').value = a && a.promo_pct > 0 ? String(a.promo_pct) : '';
-    $('aMicaExp').checked = !!(a && a.es_express);
     prefilled = { precio: '', promo: '' };
     $('aDesc').value = a ? a.descripcion : '';
     formCat = a && a.categoria_id ? String(a.categoria_id) : '';
@@ -1394,7 +1382,6 @@
       maximo: intVal('aMaximo'),
       localizacion: $('aLocal').value.trim(),
       promo_pct: I.round2(Math.max(0, Math.min(100, parseFloat($('aPromo').value) || 0))),
-      es_express: esMica() && $('aMicaExp').checked,
       tipo_armazon: formTipo,
       color_principal: colPrin,
       colores_extra: colExtra.slice(),
@@ -1676,11 +1663,6 @@
       btn.hidden = !ids.length;
       btn.lastChild.textContent = ids.length === 1 ? 'Eliminar 1 seleccionado' : 'Eliminar ' + I.num(ids.length) + ' seleccionados';
     }
-    // Precio express: si entre los seleccionados hay micas de una categoría
-    // con lente express.
-    var nExp = ids.filter(function (id) { return expApto(byId[id]); }).length;
-    $('artExpSel').hidden = !nExp;
-    $('artExpSel').lastChild.textContent = 'Mica express (' + I.num(nExp) + ')';
     var all = $('artSelAll');
     var inList = filtered.filter(function (a) { return delSel[a.id]; }).length;
     all.checked = filtered.length > 0 && inList === filtered.length;
@@ -1727,52 +1709,6 @@
         .finally(function () { btn.disabled = false; });
     });
   }
-
-  /* =======================================================
-     MICAS EXPRESS (seleccionados): marcar o quitar a varias a la vez.
-     Solo en artículos de una categoría de micas (Inventario ›
-     Categorías). Al vender una mica express, la venta sale como express.
-     ======================================================= */
-  function expApto(a) { return !!a && !a.servicio && catExp(a.categoria_id); }
-  var artExpModal = $('artExpModal');
-  function expIds() { return delSelIds().filter(function (id) { return expApto(byId[id]); }); }
-  $('artExpSel').addEventListener('click', function () {
-    var ids = expIds(), all = delSelIds();
-    if (!ids.length) return;
-    var list = ids.map(function (id) { return byId[id]; });
-    var ya = list.filter(function (a) { return a.es_express; }).length;
-    $('artExpText').innerHTML = (ids.length === 1 ? '¿<strong>Esta mica</strong> es' : '¿Estas <strong>' + I.num(ids.length) + ' micas</strong> son') +
-      ' la versión express (urgente)?' + (ya ? ' <small>(' + (ya === ids.length ? 'ya ' + (ids.length === 1 ? 'es' : 'son todas') + ' express' : I.num(ya) + ' ya son express') + ')</small>' : '');
-    $('artExpList').innerHTML = list.slice(0, 8).map(function (a) {
-      return '<li><span>' + esc(a.clave || '—') + '</span>' + esc(a.descripcion) + (a.es_express ? ' <em class="inv-exp-li">' + BOLT + 'express</em>' : '') + '</li>';
-    }).join('') + (list.length > 8 ? '<li class="is-more">y ' + I.num(list.length - 8) + ' más</li>' : '');
-    var skip = all.length - ids.length;
-    $('artExpSkip').hidden = !skip;
-    $('artExpSkip').textContent = skip ? (skip === 1 ? '1 seleccionado no es' : I.num(skip) + ' seleccionados no son') + ' de una categoría de micas: no se toca' + (skip === 1 ? '.' : 'n.') : '';
-    $('artExpQuitar').hidden = !ya;
-    $('artExpOk').hidden = ya === ids.length;
-    $('artExpError').textContent = '';
-    I.openModal(artExpModal);
-  });
-  function guardarExp(on, btn) {
-    var ids = expIds();
-    if (!ids.length) return;
-    btn.disabled = true;
-    I.api('/api/inventario/articulos/express', { method: 'PUT', body: { ids: ids, express: on } }).then(function (d) {
-      ids.forEach(function (id) { if (byId[id]) byId[id].es_express = on; });
-      I.closeModal(artExpModal);
-      var n = d.actualizadas != null ? d.actualizadas : ids.length;
-      I.toast(on
-        ? (n === 1 ? '1 mica marcada' : I.num(n) + ' micas marcadas') + ' como express.'
-        : 'Se quitó el express de ' + (n === 1 ? '1 mica.' : I.num(n) + ' micas.'));
-      delSel = {};
-      apply(true);
-      if (selectedId && byId[selectedId]) renderDetail();
-    }).catch(function (e) { $('artExpError').textContent = e.message; })
-      .finally(function () { btn.disabled = false; });
-  }
-  $('artExpOk').addEventListener('click', function () { guardarExp(true, this); });
-  $('artExpQuitar').addEventListener('click', function () { guardarExp(false, this); });
 
   /* =======================================================
      NÚMEROS DE RASTREO (uno por pieza: AVT000001…)
@@ -2222,6 +2158,55 @@
   } catch (e) {}
   load(false);
   loadArmazonData();
+
+  /* ---------- Servicio express de micas (admin e inventario) ----------
+     Un solo precio por mica. Se apaga cuando no hay material; en el Punto
+     de venta las micas muestran el toggle ⚡ Servicio express. */
+  (function () {
+    var btn = $('tbExpress'), ov = $('expModal');
+    if (!btn || !ov) return;
+    var badge = $('tbExpressVal'), inp = $('expPrecio'), on = $('expOn'), set = $('expSet');
+    var cfg = { activo: false, precio: 0 };
+    function pintaBadge() {
+      badge.textContent = cfg.activo ? mxn.format(cfg.precio) : (cfg.precio > 0 ? 'Apagado' : 'Sin precio');
+      badge.classList.toggle('is-off', !cfg.activo);
+      btn.classList.toggle('is-on', cfg.activo);
+    }
+    function valor() { var v = parseFloat(inp.value); return isFinite(v) && v > 0 ? I.round2(v) : 0; }
+    function sync() {
+      set.classList.toggle('is-off', !on.checked);
+      var v = valor();
+      $('expIntro').innerHTML = on.checked
+        ? 'En el Punto de venta, cada <b>mica</b> (categorías con <i>Micas · express</i>) muestra el toggle <b>Servicio express</b>. Al prenderlo se cobra aparte y el pedido sale <b>urgente</b> al optometrista y con <b>Express</b> en el laboratorio.'
+        : 'Con el servicio apagado, el Punto de venta no ofrece express en las micas (por ejemplo, si no hay material).';
+      $('expExample').innerHTML = on.checked
+        ? (v > 0 ? 'Ejemplo: un par de micas express = 2 × ' + mxn.format(v) + ' = <b>' + mxn.format(I.round2(v * 2)) + '</b> además del precio de las micas.' : 'Escribe el precio del servicio por mica.')
+        : '';
+    }
+    I.api('/api/inventario/express').then(function (d) { cfg = d; pintaBadge(); }).catch(function () {});
+    btn.addEventListener('click', function () {
+      on.checked = cfg.activo;
+      inp.value = cfg.precio > 0 ? cfg.precio.toFixed(2) : '';
+      $('expError').textContent = '';
+      sync();
+      I.openModal(ov);
+      if (!cfg.precio) setTimeout(function () { inp.focus(); }, 60);
+    });
+    on.addEventListener('change', function () { sync(); if (on.checked && !valor()) inp.focus(); });
+    inp.addEventListener('input', sync);
+    $('expSave').addEventListener('click', function () {
+      var v = valor();
+      if (on.checked && !v) { $('expError').textContent = 'Escribe el precio del servicio express.'; inp.focus(); return; }
+      var sb = this; sb.disabled = true;
+      I.api('/api/inventario/express', { method: 'PUT', body: { activo: on.checked, precio: v } }).then(function (d) {
+        cfg = d;
+        pintaBadge();
+        I.closeModal(ov);
+        I.toast(cfg.activo ? 'Servicio express: ' + mxn.format(cfg.precio) + ' por mica.' : 'Servicio express apagado.');
+      }).catch(function (er) { $('expError').textContent = er.message; })
+        .finally(function () { sb.disabled = false; });
+    });
+  })();
 
   /* ---------- Límite de piezas (solo admin) ---------- */
   (function () {

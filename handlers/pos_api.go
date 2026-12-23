@@ -256,6 +256,8 @@ func PosCreateSale(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": "Solo hay " + strconv.Itoa(se.Disponible) + " en existencia de " + se.Descripcion + "."})
 		case errors.Is(err, models.ErrPosClientNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": "Ese cliente ya no existe."})
+		case errors.Is(err, models.ErrExpressNoDisponible):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "El servicio express no está disponible ahora (lo apagaron en Inventario). Quítalo de la mica para cobrar."})
 		case errors.Is(err, models.ErrPosCreditLimit):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "El crédito pasa del límite del cliente (" + strings.TrimPrefix(err.Error(), models.ErrPosCreditLimit.Error()+": ") + ")."})
 		case strings.HasPrefix(err.Error(), "tarjeta") || strings.HasPrefix(err.Error(), "falta") ||

@@ -217,11 +217,17 @@ type PosSaleItem struct {
 	// Números de rastreo de las piezas que salieron en este renglón
 	// (vacío en servicios y en ventas viejas sin piezas).
 	Rastreo []string `json:"rastreo,omitempty"`
-	// Express: es una mica express (ver EsExpressSQL; lo decide el
-	// inventario, no el navegador). El pedido de la venta sale como
-	// urgente al optometrista y con la etiqueta «Express» en el laboratorio.
+	// Express: en esta mica se pidió el servicio express (solo micas, ver
+	// EsMicaSQL). Se cobra aparte el renglón "SERVICIO EXPRESS" y el pedido
+	// sale urgente al optometrista y con «Express» en el laboratorio.
 	Express bool `json:"express,omitempty"`
+	// CargoExpress: este renglón es el cobro del servicio express (sin
+	// artículo de inventario), justo debajo de su mica.
+	CargoExpress bool `json:"cargo_express,omitempty"`
 }
+
+// ErrExpressNoDisponible: pidieron express pero el servicio está apagado.
+var ErrExpressNoDisponible = errors.New("el servicio express no está disponible ahora")
 
 type PosPayments struct {
 	Efectivo      float64 `json:"efectivo"`
@@ -280,15 +286,17 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 
 	// Productos: precio y existencia salen del inventario.
 	var subtotal, total float64
-	stocks := make([]int, len(s.Items)) // existencia antes de vender (kárdex)
+	stocks := make([]int, len(s.Items))          // existencia antes de vender (kárdex)
+	cargos := make([]*PosSaleItem, len(s.Items)) // servicio express de cada mica
+	var exp *ExpressServicio
 	for i := range s.Items {
 		it := &s.Items[i]
 		var desc, clave string
 		var precio float64
 		var stock int
-		var servicio, express bool
-		err := tx.QueryRow("SELECT descripcion, COALESCE(clave,''), precio_venta, cantidad_actual, servicio, "+EsExpressSQL("inventory_items")+" FROM inventory_items WHERE id = ? FOR UPDATE", it.InventoryID).
-			Scan(&desc, &clave, &precio, &stock, &servicio, &express)
+		var servicio, mica bool
+		err := tx.QueryRow("SELECT descripcion, COALESCE(clave,''), precio_venta, cantidad_actual, servicio, "+EsMicaSQL("inventory_items")+" FROM inventory_items WHERE id = ? FOR UPDATE", it.InventoryID).
+			Scan(&desc, &clave, &precio, &stock, &servicio, &mica)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("un producto de la venta ya no existe en el inventario")
 		}
@@ -308,10 +316,27 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 			it.Descuento = 100
 		}
 		it.Descripcion, it.Clave, it.Precio = desc, clave, round2(precio)
-		it.Express = express // mica express: la venta sale como express
+		it.CargoExpress = false
+		it.Express = it.Express && mica
 		it.Importe = round2(it.Precio * float64(it.Cantidad) * (1 - it.Descuento/100))
 		subtotal += it.Precio * float64(it.Cantidad)
 		total += it.Importe
+		// Servicio express: renglón aparte con el precio del servicio (por
+		// mica vendida; por ahora sin descuento), justo debajo de ella.
+		if it.Express {
+			if exp == nil {
+				e := GetExpressServicio()
+				exp = &e
+			}
+			if !exp.Activo {
+				return nil, ErrExpressNoDisponible
+			}
+			c := &PosSaleItem{Clave: "EXPRESS", Descripcion: "SERVICIO EXPRESS", Cantidad: it.Cantidad,
+				Precio: exp.Precio, Importe: round2(exp.Precio * float64(it.Cantidad)), CargoExpress: true}
+			cargos[i] = c
+			subtotal += c.Importe
+			total += c.Importe
+		}
 		// Los servicios no llevan existencia: no se descuentan ni van al kárdex.
 		if servicio {
 			stocks[i] = -1
@@ -321,6 +346,18 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 			return nil, err
 		}
 		stocks[i] = stock
+	}
+	// El cobro express va en la lista justo después de su mica (sin
+	// existencia: como un servicio).
+	if exp != nil {
+		items, st := make([]PosSaleItem, 0, len(s.Items)+1), make([]int, 0, len(s.Items)+1)
+		for i := range s.Items {
+			items, st = append(items, s.Items[i]), append(st, stocks[i])
+			if cargos[i] != nil {
+				items, st = append(items, *cargos[i]), append(st, -1)
+			}
+		}
+		s.Items, stocks = items, st
 	}
 	s.Subtotal, s.Total = round2(subtotal), round2(total)
 	s.Descuento = round2(s.Subtotal - s.Total)
@@ -402,9 +439,13 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 	}
 	s.ID, _ = res.LastInsertId()
 	for i, it := range s.Items {
+		var invArg interface{}
+		if it.InventoryID > 0 {
+			invArg = it.InventoryID
+		}
 		if _, err := tx.Exec(
-			`INSERT INTO pos_sale_items (sale_id, inventory_id, clave, descripcion, cantidad, precio, descuento, importe, express) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			s.ID, it.InventoryID, it.Clave, it.Descripcion, it.Cantidad, it.Precio, it.Descuento, it.Importe, it.Express,
+			`INSERT INTO pos_sale_items (sale_id, inventory_id, clave, descripcion, cantidad, precio, descuento, importe, express, cargo_express) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			s.ID, invArg, it.Clave, it.Descripcion, it.Cantidad, it.Precio, it.Descuento, it.Importe, it.Express, it.CargoExpress,
 		); err != nil {
 			return nil, err
 		}
@@ -712,7 +753,7 @@ func ListPosSales(f PosSalesFilter, limit int) ([]PosSaleRow, PosSalesTotals, er
 	estadoExpr := `CASE WHEN s.cancelada = 1 THEN 'cancelada' WHEN COALESCE(cr.saldo,0) <= 0 THEN 'pagada'
 		WHEN cr.vence IS NOT NULL AND cr.vence < ? THEN 'vencida' ELSE 'debe' END`
 	query := `SELECT s.id, DATE_FORMAT(s.created_at, '%Y-%m-%dT%H:%i:%s'), COALESCE(s.client_id, 0), s.cliente, s.cajero,
-			COALESCE((SELECT SUM(i.cantidad) FROM pos_sale_items i WHERE i.sale_id = s.id), 0),
+			COALESCE((SELECT SUM(i.cantidad) FROM pos_sale_items i WHERE i.sale_id = s.id AND i.cargo_express = 0), 0),
 			s.total, s.efectivo - s.cambio, s.tarjeta, s.transferencia, s.vales, s.cheque, s.credito,
 			COALESCE(cr.saldo, 0), COALESCE(DATE_FORMAT(cr.vence, '%Y-%m-%d'), ''), ` + estadoExpr + `,
 			COALESCE((SELECT o.order_code FROM orders o WHERE o.pos_sale_id = s.id ORDER BY o.id LIMIT 1), ''),
@@ -827,14 +868,14 @@ func GetPosSale(folio int64) (*PosSaleDetail, error) {
 		Scan(&d.Subtotal, &d.Descuento, &d.Cambio, &d.EfectivoRecibido, &d.Referencia); err != nil {
 		return nil, err
 	}
-	irows, err := db.DB.Query("SELECT COALESCE(inventory_id,0), clave, descripcion, cantidad, precio, descuento, importe, express FROM pos_sale_items WHERE sale_id = ? ORDER BY id", folio)
+	irows, err := db.DB.Query("SELECT COALESCE(inventory_id,0), clave, descripcion, cantidad, precio, descuento, importe, express, cargo_express FROM pos_sale_items WHERE sale_id = ? ORDER BY id", folio)
 	if err != nil {
 		return nil, err
 	}
 	defer irows.Close()
 	for irows.Next() {
 		var it PosSaleItem
-		if err := irows.Scan(&it.InventoryID, &it.Clave, &it.Descripcion, &it.Cantidad, &it.Precio, &it.Descuento, &it.Importe, &it.Express); err != nil {
+		if err := irows.Scan(&it.InventoryID, &it.Clave, &it.Descripcion, &it.Cantidad, &it.Precio, &it.Descuento, &it.Importe, &it.Express, &it.CargoExpress); err != nil {
 			return nil, err
 		}
 		d.Productos = append(d.Productos, it)
@@ -875,7 +916,7 @@ func ListPosSalesByID(folio int64) ([]PosSaleRow, PosSalesTotals, error) {
 func listPosSalesWhere(cond string, arg interface{}) ([]PosSaleRow, PosSalesTotals, error) {
 	today := PosToday()
 	rows, err := db.DB.Query(`SELECT s.id, DATE_FORMAT(s.created_at, '%Y-%m-%dT%H:%i:%s'), COALESCE(s.client_id, 0), s.cliente, s.cajero,
-			COALESCE((SELECT SUM(i.cantidad) FROM pos_sale_items i WHERE i.sale_id = s.id), 0),
+			COALESCE((SELECT SUM(i.cantidad) FROM pos_sale_items i WHERE i.sale_id = s.id AND i.cargo_express = 0), 0),
 			s.total, s.efectivo - s.cambio, s.tarjeta, s.transferencia, s.vales, s.cheque, s.credito,
 			COALESCE(cr.saldo, 0), COALESCE(DATE_FORMAT(cr.vence, '%Y-%m-%d'), ''),
 			CASE WHEN s.cancelada = 1 THEN 'cancelada' WHEN COALESCE(cr.saldo,0) <= 0 THEN 'pagada' WHEN cr.vence IS NOT NULL AND cr.vence < ? THEN 'vencida' ELSE 'debe' END,

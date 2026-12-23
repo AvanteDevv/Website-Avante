@@ -2,11 +2,14 @@ package db
 
 import "log"
 
-// EnsureMicaExpress — micas express:
+// EnsureMicaExpress — micas y servicio express:
 //   - inv_categorias.permite_express: la categoría es de micas (sus
-//     artículos no llevan datos de armazón y se pueden marcar express).
-//   - inventory_items.es_express: esa mica es la versión express (urgente).
-//     Su precio es el normal; al venderla, la venta sale como express.
+//     artículos no llevan datos de armazón y en el Punto de venta pueden
+//     llevar el servicio express).
+//   - pos_sale_items.cargo_express: el renglón "SERVICIO EXPRESS" que se
+//     agrega a la venta debajo de la mica (sin artículo de inventario).
+//     Su precio y si está disponible se ponen en Inventario › Artículos
+//     → botón Express (tabla settings).
 //
 // La primera vez, las categorías que se llaman MICA… quedan activadas
 // (se puede cambiar en Inventario › Categorías).
@@ -28,7 +31,7 @@ func EnsureMicaExpress() {
 			log.Printf("mica express: %d categoría(s) MICA… activadas", k)
 		}
 	}
-	if err := addColumnIfMissing("inventory_items", "es_express", "TINYINT(1) NOT NULL DEFAULT 0"); err != nil {
-		log.Printf("mica express: columna inventory_items.es_express: %v", err)
+	if err := addColumnIfMissing("pos_sale_items", "cargo_express", "TINYINT(1) NOT NULL DEFAULT 0"); err != nil {
+		log.Printf("mica express: columna pos_sale_items.cargo_express: %v", err)
 	}
 }

@@ -792,6 +792,6 @@ func dashPos(d *Dashboard) error {
 		trow.Close()
 	}
 	p.Piezas = dashCount(`SELECT COALESCE(SUM(it.cantidad), 0) FROM pos_sale_items it JOIN pos_sales s ON s.id = it.sale_id
-		WHERE s.cancelada = 0 AND s.created_at BETWEEN ? AND ?`, a1, z1)
+		WHERE s.cancelada = 0 AND it.cargo_express = 0 AND s.created_at BETWEEN ? AND ?`, a1, z1)
 	return nil
 }

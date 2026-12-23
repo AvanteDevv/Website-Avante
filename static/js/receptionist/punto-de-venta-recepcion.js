@@ -63,7 +63,6 @@
           (p.foto ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy">'
                   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="14" r="3.5"/><circle cx="18" cy="14" r="3.5"/><path d="M9.5 14h5M2.5 13 4 7h3M21.5 13 20 7h-3"/></svg>') +
           (inCart ? '<span class="pos-prod-qty">' + inCart.cantidad + '</span>' : '') +
-          (p.express ? '<span class="pos-prod-exp">' + BOLT + 'Express</span>' : '') +
         '</span>' +
         '<span class="pos-prod-body">' +
           (p.clave ? '<span class="pos-prod-clave">' + esc(p.clave) + '</span>' : '') +
@@ -89,7 +88,7 @@
       .then(function (d) {
         if (my !== reqId) return;
         products = (d.items || []).map(function (p) {
-          return { id: p.id, clave: p.clave || '', descripcion: p.descripcion || '', precio_venta: Number(p.precio_venta) || 0, cantidad_actual: Number(p.cantidad_actual) || 0, servicio: !!p.servicio, express: !!p.express, foto: p.foto || '', promo: Math.max(0, Math.min(100, Number(p.promo_pct) || 0)) };
+          return { id: p.id, clave: p.clave || '', descripcion: p.descripcion || '', precio_venta: Number(p.precio_venta) || 0, cantidad_actual: Number(p.cantidad_actual) || 0, servicio: !!p.servicio, mica: !!p.mica, foto: p.foto || '', promo: Math.max(0, Math.min(100, Number(p.promo_pct) || 0)) };
         });
         renderProducts();
       })
@@ -127,15 +126,34 @@
   /* =======================================================
      VENTA (carrito)
      ======================================================= */
-  var lines = [];          // { id, clave, descripcion, precio, cantidad, descuento, stock, express }
+  var lines = [];          // { id, clave, descripcion, precio, cantidad, descuento, stock, mica, express }
   var linesEl = $('posLines');
   var lastAddedId = null;
 
   function lineOf(id) { return lines.filter(function (l) { return l.id === id; })[0]; }
   function lineImporte(l) { return round2(l.precio * l.cantidad * (1 - (l.descuento || 0) / 100)); }
+  // Servicio express de las micas (Inventario › Artículos → Express): un
+  // precio por mica, se cobra aparte (sin descuento por ahora).
+  var expCfg = { activo: false, precio: 0 };
+  function expOk() { return expCfg.activo && expCfg.precio > 0; }
+  function lineExpress(l) { return l.express && expOk() ? round2(expCfg.precio * l.cantidad) : 0; }
+  function loadExpress() {
+    return fetch('/api/receptionist/pos/express', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        var antes = expOk();
+        expCfg = { activo: !!d.activo, precio: Number(d.precio) || 0 };
+        if (!expOk() && lines.some(function (l) { return l.express; })) {
+          lines.forEach(function (l) { l.express = false; });
+          toast('El servicio express se apagó en Inventario: se quitó de la venta.');
+        }
+        if (antes !== expOk() || lines.some(function (l) { return l.mica; })) renderCart();
+      }).catch(function () {});
+  }
   function totals() {
     var sub = 0, total = 0, n = 0;
-    lines.forEach(function (l) { sub += l.precio * l.cantidad; total += lineImporte(l); n += l.cantidad; });
+    lines.forEach(function (l) { var x = lineExpress(l); sub += l.precio * l.cantidad + x; total += lineImporte(l) + x; n += l.cantidad; });
     return { sub: round2(sub), total: round2(total), desc: round2(sub - total), items: n };
   }
 
@@ -146,7 +164,7 @@
       l.cantidad += 1;
     } else {
       // Si el artículo está en promoción (Inventario), el descuento ya va puesto.
-      lines.push({ id: p.id, clave: p.clave, descripcion: p.descripcion, precio: p.precio_venta, cantidad: 1, descuento: p.promo || 0, stock: avail(p), servicio: !!p.servicio, express: !!p.express });
+      lines.push({ id: p.id, clave: p.clave, descripcion: p.descripcion, precio: p.precio_venta, cantidad: 1, descuento: p.promo || 0, stock: avail(p), servicio: !!p.servicio, mica: !!p.mica, express: false });
     }
     lastAddedId = p.id;
     renderCart();
@@ -155,7 +173,7 @@
 
   function renderCart() {
     linesEl.innerHTML = lines.map(function (l) {
-      return '<div class="pos-line' + (l.id === lastAddedId ? ' is-new' : '') + (l.express ? ' is-express' : '') + '" data-id="' + l.id + '">' +
+      return '<div class="pos-line' + (l.id === lastAddedId ? ' is-new' : '') + (l.express && expOk() ? ' is-express' : '') + '" data-id="' + l.id + '">' +
         '<div class="pos-line-top">' +
           '<div class="pos-line-name">' + (l.clave ? '<small>' + esc(l.clave) + '</small>' : '') + '<span>' + esc(l.descripcion) + '</span></div>' +
           '<button type="button" class="pos-line-del" data-act="del" aria-label="Quitar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' +
@@ -170,10 +188,19 @@
           '<label class="pos-line-disc" title="Descuento %"><input type="number" min="0" max="100" step="1" value="' + (l.descuento || '') + '" placeholder="0" data-act="disc"><span>%</span></label>' +
           '<strong class="pos-line-total">' + mxn.format(lineImporte(l)) + '</strong>' +
         '</div>' +
-        // Mica express (Inventario): la venta sale como express. Le llega
-        // urgente al optometrista y al laboratorio con la etiqueta «Express».
-        (l.express ? '<div class="pos-line-exp-badge" title="Le llega urgente al optometrista y al laboratorio con la etiqueta Express">' +
-          BOLT + '<span>Mica express</span><small>Urgente</small></div>' : '') +
+        // Servicio express: aparece solo en las micas (si está disponible).
+        // Al prenderlo se agrega su cobro debajo; el optometrista lo ve como
+        // urgente y el laboratorio con la etiqueta «Express».
+        (l.mica && expOk() ? '<label class="pos-line-express" title="Se cobra aparte ' + mxn.format(expCfg.precio) + ' por mica y le llega urgente al optometrista y al laboratorio">' +
+          '<input type="checkbox" data-act="express"' + (l.express ? ' checked' : '') + '>' +
+          '<span class="pos-express-track"></span>' +
+          '<span class="pos-express-txt">' + BOLT + 'Servicio express <em>+' + mxn.format(expCfg.precio) + '</em></span>' +
+          '<small>Urgente</small>' +
+        '</label>' +
+        '<div class="pos-line-xrow" aria-hidden="' + (l.express ? 'false' : 'true') + '"><div class="pos-line-xrow-in">' +
+          '<span>' + BOLT + 'Servicio express' + (l.cantidad > 1 ? ' <small>× ' + l.cantidad + '</small>' : '') + '</span>' +
+          '<strong>' + mxn.format(round2(expCfg.precio * l.cantidad)) + '</strong>' +
+        '</div></div>' : '') +
       '</div>';
     }).join('');
     lastAddedId = null;
@@ -221,6 +248,19 @@
       if (!(q > 0)) q = 1;
       if (q > l.stock) { q = l.stock; toast('Solo hay ' + l.stock + ' en existencia.'); }
       l.cantidad = q;
+    }
+    if (inp.getAttribute('data-act') === 'express') {
+      // Sin volver a pintar el carrito, para que el switch se deslice suave
+      // y se vea la animación amarilla al prenderlo.
+      l.express = inp.checked && expOk();
+      var row = inp.closest('.pos-line');
+      row.classList.toggle('is-express', l.express);
+      var xr = row.querySelector('.pos-line-xrow');
+      if (xr) xr.setAttribute('aria-hidden', l.express ? 'false' : 'true');
+      row.classList.remove('express-pop');
+      if (l.express) { void row.offsetWidth; row.classList.add('express-pop'); }
+      renderTotals(); // el cobro express entra o sale del total
+      return;
     }
     if (inp.getAttribute('data-act') === 'disc') {
       var d = parseFloat(inp.value);
@@ -977,7 +1017,7 @@
       body: {
         client_id: saleClient ? saleClient.id : 0,
         cita_id: saleCita ? saleCita.id : 0,
-        productos: lines.map(function (l) { return { inventory_id: l.id, cantidad: l.cantidad, descuento: l.descuento || 0 }; }),
+        productos: lines.map(function (l) { return { inventory_id: l.id, cantidad: l.cantidad, descuento: l.descuento || 0, express: !!(l.express && l.mica && expOk()) }; }),
         pagos: s.v,
         referencia: $('payRef').value.trim(),
         // Propina (aparte del total; la de efectivo no entra al corte de caja).
@@ -1009,7 +1049,7 @@
         (saleClient ? '<br>' + esc(saleClient.nombre) : '') +
         (d.cita_id ? '<br><span class="pos-done-cita">En Citas quedó: asistió y compró.</span>' : '') +
         (v.pedido && v.pedido.code ? '<br>Clave de rastreo <strong>' + esc(v.pedido.code) + '</strong>' : '') +
-        ((v.productos || []).some(function (p) { return p.express; }) ? '<br><span class="pos-done-express">' + BOLT + 'Mica express: le llegó como urgente al optometrista.</span>' : '');
+        ((v.productos || []).some(function (p) { return p.express; }) ? '<br><span class="pos-done-express">' + BOLT + 'Servicio express: le llegó como urgente al optometrista.</span>' : '');
       var cr = v.pagos && v.pagos.credito > 0;
       $('posDoneCredit').hidden = !cr;
       $('posDoneCredits').hidden = !cr;
@@ -1086,7 +1126,7 @@
     closeModal($('posDoneModal'));
     lines = []; client = null; saleCita = null; lastSale = null;
     renderCart(); renderClient(); renderProducts();
-    searchInput.value = ''; searchProducts();
+    searchInput.value = ''; searchProducts(); loadExpress();
     searchInput.focus();
   }
   $('posDoneNew').addEventListener('click', newSale);
@@ -1355,6 +1395,10 @@
   renderClient();
   renderCart();
   searchProducts();
+  // El precio/disponibilidad del express lo cambian en Inventario: se vuelve
+  // a leer al regresar a esta pestaña.
+  loadExpress();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) loadExpress(); });
 })();
 
 // Forma de la propina: dropdown animado (av-select.js).

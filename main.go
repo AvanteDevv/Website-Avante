@@ -293,6 +293,7 @@ func main() {
 	// Entrega estimada y «lente express» por trabajo; «Recibido» → «A autorizar», sin «Aprobado».
 	db.EnsureLabEntregaExpress()
 	db.EnsureMicaExpress()
+	db.EnsureLabStock()
 	// Inventario: código de cada color (catálogo de la tienda) para la clave
 	// automática de armazones, promoción por artículo y reglas de precio/promo.
 	db.EnsureInvClavesPromo()
@@ -631,6 +632,7 @@ func main() {
 		// el sidebar del admin. Solo el admin pone el precio de compra.
 		// Admin → Laboratorio: el tablero de trabajos del laboratorio.
 		adminGroup.GET("/laboratorio", onlyAdmin, handlers.AdminLaboratorioPage)
+		adminGroup.GET("/laboratorio/inventario", onlyAdmin, handlers.AdminLabInventarioPage)
 		adminGroup.GET("/inventario", onlyAdmin, handlers.AdminInventarioArticulosPage)
 		adminGroup.GET("/inventario/articulos", onlyAdmin, handlers.AdminInventarioArticulosPage)
 		adminGroup.GET("/inventario/categorias", onlyAdmin, handlers.AdminInventarioCategoriasPage)
@@ -728,7 +730,8 @@ func main() {
 	{
 		laboratorioGroup.GET("", func(c *gin.Context) { c.Redirect(http.StatusFound, "/laboratorio/trabajos") })
 		laboratorioGroup.GET("/trabajos", handlers.LaboratorioPage("trabajos"))
-		laboratorioGroup.GET("/inventario", handlers.LaboratorioPage("inventario"))
+		// Inventario propio del laboratorio (micas terminadas, bases y catálogo).
+		laboratorioGroup.GET("/inventario", handlers.LabInventarioPage)
 		// Historial clínico (el mismo de optometría y recepción, solo consulta).
 		laboratorioGroup.GET("/historial-clinico", handlers.LabHistorialClinicoPage)
 	}
@@ -743,6 +746,14 @@ func main() {
 		apiLaboratorio.GET("/pedidos/:id/historial", handlers.LabOrderHistory)
 		apiLaboratorio.GET("/pedidos/:id/historia-clinica", handlers.LabPatientFile)
 		apiLaboratorio.GET("/inventario", handlers.LabInventario)
+		// Inventario propio del laboratorio
+		apiLaboratorio.GET("/stock", handlers.LabListStock)
+		apiLaboratorio.POST("/stock", handlers.LabCreateStock)
+		apiLaboratorio.PUT("/stock/:id", handlers.LabUpdateStock)
+		apiLaboratorio.PATCH("/stock/:id/cantidad", handlers.LabStockCantidad)
+		apiLaboratorio.DELETE("/stock/:id", handlers.LabDeleteStock)
+		apiLaboratorio.POST("/opciones", handlers.LabAddOpcion)
+		apiLaboratorio.DELETE("/opciones/:id", handlers.LabDeleteOpcion)
 		apiLaboratorio.GET("/hojas", handlers.LabSearchHojas)
 		apiLaboratorio.GET("/hojas/:id", handlers.LabGetHoja)
 		apiLaboratorio.PUT("/pedidos/:id/hoja", handlers.LabLinkHoja)
@@ -780,8 +791,9 @@ func main() {
 		apiInventario.PUT("/categorias/:id", handlers.InvUpdateCategoria)
 		apiInventario.DELETE("/categorias/:id", handlers.InvDeleteCategoria)
 		apiInventario.PUT("/categorias/:id/express", handlers.InvCategoriaExpress)
-		// Marcar varias micas como express a la vez (Artículos → seleccionados).
-		apiInventario.PUT("/articulos/express", handlers.SetArticulosExpress)
+		// Servicio express (precio y si está disponible).
+		apiInventario.GET("/express", handlers.GetExpressServicio)
+		apiInventario.PUT("/express", handlers.SetExpressServicio)
 		apiInventario.GET("/ajustes", handlers.InvListAjustes)
 		apiInventario.GET("/ajustes/:id", handlers.InvGetAjuste)
 		apiInventario.POST("/ajustes", handlers.InvAplicarAjuste)
@@ -814,6 +826,8 @@ func main() {
 
 	apiReceptionist := router.Group("/api/receptionist", handlers.RequireAdminAuth(), handlers.RequireRole(handlers.RoleAdmin, handlers.RoleReceptionist))
 	{
+		// Servicio express (precio y si está disponible) para el Punto de venta.
+		apiReceptionist.GET("/pos/express", handlers.GetExpressServicio)
 		apiReceptionist.GET("/ticket-plantilla", handlers.GetTicketTemplate)
 		apiReceptionist.PUT("/ticket-plantilla", handlers.SaveTicketTemplate)
 		// Consultas: buscar en el inventario (sin precio de costo).

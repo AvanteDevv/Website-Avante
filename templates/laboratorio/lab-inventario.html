@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario — Laboratorio · Avante Optics</title>
+<link rel="icon" type="image/png" href="/static/images/avante-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Public+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet">
+{{if eq .Panel "admin"}}
+<link rel="stylesheet" href="/static/css/admin/userbar.css">
+<link rel="stylesheet" href="/static/css/admin/sidebar.css">
+{{else}}
+<link rel="stylesheet" href="/static/css/receptionist/userbar-receptionist.css">
+<link rel="stylesheet" href="/static/css/receptionist/sidebar-receptionist.css">
+{{end}}
+<link rel="stylesheet" href="/static/css/receptionist/citas-recepcion.css">
+<link rel="stylesheet" href="/static/css/inventario/inventario.css">
+<link rel="stylesheet" href="/static/css/laboratorio/lab-inventario.css">
+</head>
+<body class="cuenta-body admin-body">
+
+{{if eq .Panel "admin"}}{{template "admin-userbar" .}}{{else}}{{template "laboratorio-userbar" .}}{{end}}
+
+<div class="cuenta-shell">
+  {{if eq .Panel "admin"}}{{template "admin-sidebar" .}}{{else}}{{template "laboratorio-sidebar" .}}{{end}}
+
+  <main class="cuenta-main admin-main inv-page li-page" id="liPage">
+    <div class="admin-header">
+      <div>
+        <h1>Inventario del laboratorio</h1>
+        <p>Las micas terminadas y las bases que tiene el laboratorio, con su cantidad y su mínimo. Aparte del inventario de la tienda. Por ahora se actualiza a mano.</p>
+      </div>
+    </div>
+
+    <div class="inv-seg li-tabs" id="liTabs" role="tablist" aria-label="Sección">
+      <button type="button" class="is-on" data-tab="stock" role="tab">Stock</button>
+      <button type="button" data-tab="catalogo" role="tab">Catálogo</button>
+    </div>
+
+    <!-- ===================== STOCK ===================== -->
+    <section class="li-pane" data-pane="stock">
+      <div class="li-kpis" id="liKpis"></div>
+
+      <section class="admin-panel inv-list-panel">
+        <div class="inv-filters">
+          <div class="search-box inv-search-box">
+            <div class="search-box-glow"></div>
+            <div class="search-box-inner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="liSearch" placeholder="Buscar material, tratamiento, marca o graduación…" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="inv-filter-selects">
+            <div class="inv-filter-select" id="liFMaterial"></div>
+            <div class="inv-filter-select" id="liFLente"></div>
+          </div>
+          <button type="button" class="btn solid small li-add" id="liAdd">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Agregar
+          </button>
+        </div>
+        <div class="inv-chips" id="liChips" role="group" aria-label="Filtrar">
+          <button type="button" data-f="" class="is-on">Todo</button>
+          <button type="button" data-f="terminado">Micas terminadas</button>
+          <button type="button" data-f="base">Bases</button>
+          <button type="button" data-f="bajo">Bajo mínimo</button>
+          <button type="button" data-f="agotado">Agotados</button>
+        </div>
+        <p class="inv-caption" id="liCaption">Cargando…</p>
+        <div class="inv-table-wrap">
+          <table class="inv-table li-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="li-c-grad">Graduación</th>
+                <th class="num li-c-cant">Cantidad</th>
+                <th class="num li-c-min">Mínimo</th>
+                <th class="li-c-est">Estado</th>
+                <th class="act"></th>
+              </tr>
+            </thead>
+            <tbody id="liBody"></tbody>
+          </table>
+          <div class="inv-empty" id="liEmpty" hidden></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===================== CATÁLOGO ===================== -->
+    <section class="li-pane" data-pane="catalogo" hidden>
+      <p class="li-cat-intro">Las opciones que se eligen al dar de alta el stock. Agrega o quita las que hagan falta; lo que ya está en el stock no cambia.</p>
+      <div class="li-cat-grid" id="liCat"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= Modal: agregar / editar ================= -->
+<div class="admin-modal-overlay" id="liModal">
+  <div class="admin-modal-card li-modal-card" role="dialog" aria-modal="true" aria-labelledby="liModalTitle">
+    <div class="admin-modal-head">
+      <h3 id="liModalTitle">Agregar al stock</h3>
+      <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form class="admin-modal-body" id="liForm" novalidate>
+      <div class="inv-seg li-tipo" id="liTipo" role="radiogroup" aria-label="Tipo">
+        <button type="button" class="is-on" data-tipo="terminado">Mica terminada</button>
+        <button type="button" data-tipo="base">Base (semiterminado)</button>
+      </div>
+      <p class="li-tipo-hint" id="liTipoHint"></p>
+      <div class="li-grid2">
+        <div class="staff-field"><span>Material</span><div id="liMaterial"></div></div>
+        <div class="staff-field"><span>Tipo de lente</span><div id="liLente"></div></div>
+        <div class="staff-field"><span>Tratamiento</span><div id="liTrat"></div></div>
+        <div class="staff-field"><span>Marca <em>(opcional)</em></span><div id="liMarca"></div></div>
+      </div>
+      <div class="li-grad" id="liGradTerm">
+        <span class="li-grad-lbl">Graduación <em>(opcional: déjala vacía si lo cuentan en general)</em></span>
+        <div class="li-grid2">
+          <label class="staff-field"><span>Esfera</span><input type="number" id="liEsf" step="0.25" min="-30" max="30" inputmode="decimal" placeholder="Ej. -2.00"></label>
+          <label class="staff-field"><span>Cilindro</span><input type="number" id="liCil" step="0.25" min="-10" max="10" inputmode="decimal" placeholder="Ej. -0.75"></label>
+        </div>
+      </div>
+      <div class="li-grad" id="liGradBase" hidden>
+        <label class="staff-field li-cb"><span>Curva base <em>(opcional)</em></span><input type="number" id="liCb" step="0.25" min="0" max="14" inputmode="decimal" placeholder="Ej. 4"></label>
+      </div>
+      <div class="li-grid2">
+        <label class="staff-field"><span>Cantidad <em>(pares)</em></span><input type="number" id="liCant" min="0" max="99999" step="1" inputmode="numeric" value="0"></label>
+        <label class="staff-field"><span>Mínimo <em>(avisa al bajar de aquí)</em></span><input type="number" id="liMin" min="0" max="99999" step="1" inputmode="numeric" value="0"></label>
+      </div>
+      <label class="staff-field"><span>Notas <em>(opcional)</em></span><input type="text" id="liNotas" maxlength="255" placeholder="Ej. proveedor, ubicación en el cajón…"></label>
+      <p class="staff-error" id="liError"></p>
+      <div class="staff-form-actions">
+        <button type="button" class="btn small" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn solid small" id="liSave">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= Modal: eliminar ================= -->
+<div class="admin-modal-overlay" id="liDelModal">
+  <div class="admin-modal-card inv-confirm-card" role="dialog" aria-modal="true" aria-labelledby="liDelTitle">
+    <div class="admin-modal-head">
+      <h3 id="liDelTitle">Quitar del stock</h3>
+      <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="inv-confirm-text" id="liDelText"></p>
+      <p class="staff-error" id="liDelError"></p>
+      <div class="staff-form-actions">
+        <button type="button" class="btn small" data-close-modal>Cancelar</button>
+        <button type="button" class="btn solid small inv-btn-danger" id="liDelOk">Quitar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+{{if eq .Panel "admin"}}
+<script src="/static/js/admin/sidebar.js"></script>
+<script src="/static/js/admin/userbar.js"></script>
+{{else}}
+<script src="/static/js/receptionist/sidebar-receptionist.js"></script>
+<script src="/static/js/receptionist/userbar-receptionist.js"></script>
+{{end}}
+<script src="/static/js/inventario/inventario-comun.js"></script>
+<script src="/static/js/laboratorio/lab-inventario.js"></script>
+</body>
+</html>

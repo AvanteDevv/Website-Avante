@@ -1865,42 +1865,15 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
 body.dark .inv-exp-track{ background:rgba(255,255,255,.18); }
 body.dark .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#fbbf24; }
 
-/* Toggle "⚡ Mica express" del artículo (solo micas) */
-.inv-mica-exp{ display:flex; align-items:flex-start; gap:12px; margin:4px 0 14px; padding:12px 14px; border-radius:14px; border:1px solid var(--line); cursor:pointer; user-select:none; transition:border-color .25s, background-color .25s; }
-.inv-mica-exp[hidden]{ display:none; }
-.inv-mica-exp input{ position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
-.inv-mica-exp .inv-exp-track{ margin-top:2px; }
-.inv-mica-exp input:checked + .inv-exp-track{ background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
-.inv-mica-exp input:checked + .inv-exp-track::after{ transform:translateX(14px); }
-.inv-mica-exp input:focus-visible + .inv-exp-track{ outline:2px solid #f59e0b; outline-offset:2px; }
-.inv-mica-exp:has(input:checked){ border-color:#f59e0b; background:color-mix(in srgb, #f59e0b 7%, transparent); }
-.inv-mica-exp-txt{ display:flex; flex-direction:column; gap:2px; line-height:1.4; }
-.inv-mica-exp-txt strong{ font-size:13.5px; color:var(--ink); }
-.inv-mica-exp-txt small{ font-size:12px; color:var(--muted); }
-.inv-d-express{ display:inline-flex; margin-top:4px; padding:2px 10px; border-radius:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; font-size:11px; font-weight:800; }
-/* Artículos: precio express a varios seleccionados */
-.inv-exp-sel{ border-color:#f59e0b !important; color:#92400e !important; background:color-mix(in srgb, #f59e0b 10%, var(--white)) !important; animation:invExpIn .3s cubic-bezier(.22,1.4,.36,1); }
-.inv-exp-sel:hover{ background:color-mix(in srgb, #f59e0b 18%, var(--white)) !important; }
-.inv-exp-bolt{ margin-right:2px; }
-@keyframes invExpIn{ from{ opacity:0; transform:scale(.9); } to{ opacity:1; transform:none; } }
-.inv-chips button.inv-chip-exp.is-on{ background:linear-gradient(135deg, #fbbf24, #f59e0b); border-color:transparent; color:#451a03; }
-.inv-exp-ok{ background:linear-gradient(135deg, #fbbf24, #f59e0b) !important; border-color:transparent !important; color:#451a03 !important; }
-.inv-exp-quitar{ color:#b03a2e !important; }
-body.dark .inv-exp-sel{ color:#fbbf24 !important; background:rgba(245,158,11,.12) !important; }
-@media (prefers-reduced-motion:reduce){ .inv-exp-sel{ animation:none; } }/* Tag "⚡ Express" junto a la categoría (micas express) */
-.inv-cat-cell{ display:inline-flex !important; align-items:center; gap:6px; flex-wrap:wrap; }
-.inv-tag-exp{ display:inline-flex; align-items:center; padding:2px 8px; border-radius:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; font-style:normal; font-size:10px; font-weight:800; letter-spacing:.03em; white-space:nowrap; }
-/* Rayo de express (SVG): toma el color del texto; sobre amarillo, café oscuro */
+/* Rayo de express (SVG): toma el color del texto */
 .inv-bolt{ width:11px; height:11px; flex-shrink:0; fill:currentColor; vertical-align:-1px; margin-right:3px; }
-.inv-tag-exp .inv-bolt{ width:10px; height:10px; margin-right:3px; }
-.inv-d-express{ align-items:center; gap:0; }
-.inv-d-express .inv-bolt{ width:11px; height:11px; }
-.inv-chips button.inv-chip-exp{ display:inline-flex; align-items:center; }
-.inv-chips button.inv-chip-exp:not(.is-on) .inv-bolt{ fill:#f59e0b; }
-.inv-exp-sel{ display:inline-flex; align-items:center; }
-.inv-exp-sel .inv-bolt{ width:13px; height:13px; margin-right:5px; fill:#f59e0b; }
-.inv-mica-exp-txt strong{ display:inline-flex; align-items:center; }
-.inv-mica-exp-txt strong .inv-bolt{ width:13px; height:13px; fill:#f59e0b; margin-right:4px; }
-#artExpTitle{ display:inline-flex; align-items:center; }
-#artExpTitle .inv-bolt{ width:16px; height:16px; fill:#f59e0b; margin-right:6px; }
-.inv-exp-li .inv-bolt{ fill:#f59e0b; width:10px; height:10px; }
+/* Botón "⚡ Express" de Artículos: precio del servicio express de micas */
+.inv-tool-exp .inv-bolt{ width:15px; height:15px; margin:0; fill:#f59e0b; }
+.inv-tool-exp.is-on .inv-lim-badge{ background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; }
+#expTitle{ display:inline-flex; align-items:center; }
+#expTitle .inv-bolt{ width:16px; height:16px; fill:#f59e0b; margin-right:6px; }
+.inv-exp-num{ grid-template-columns:minmax(0, 260px); justify-content:center; }
+.inv-exp-num label{ position:relative; }
+.inv-exp-num input{ padding-left:30px !important; }
+.inv-exp-cur{ font-size:22px; position:absolute; left:16px; top:50%; transform:translateY(-50%); margin-top:-9px; font-weight:800; color:var(--muted); pointer-events:none; }
+#expModal .inv-switch input:checked + span{ background:#f59e0b; }

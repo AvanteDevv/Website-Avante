@@ -38,9 +38,9 @@ type InventoryPublicItem struct {
 	Foto           string  `json:"foto"`
 	// PromoPct: % de promoción; el Punto de venta lo pone como descuento.
 	PromoPct float64 `json:"promo_pct"`
-	// Express: mica express (ver EsExpressSQL); al venderla, la venta sale
-	// como express.
-	Express bool `json:"express"`
+	// Mica: artículo de una categoría de micas (ver EsMicaSQL). En el
+	// Punto de venta puede llevar el servicio express.
+	Mica bool `json:"mica"`
 }
 
 // ErrInventoryNotFound — no existe ese producto.
@@ -174,7 +174,7 @@ func SearchInventoryPublic(q string, limit int) ([]InventoryPublicItem, error) {
 			break
 		}
 	}
-	query := "SELECT i.id, COALESCE(i.clave, ''), i.descripcion, i.precio_venta, i.cantidad_actual, i.servicio, COALESCE(" + invFotoPrincipalSQL + ", 0), i.promo_pct, " + EsExpressSQL("i") + " FROM inventory_items i"
+	query := "SELECT i.id, COALESCE(i.clave, ''), i.descripcion, i.precio_venta, i.cantidad_actual, i.servicio, COALESCE(" + invFotoPrincipalSQL + ", 0), i.promo_pct, " + EsMicaSQL("i") + " FROM inventory_items i"
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -190,7 +190,7 @@ func SearchInventoryPublic(q string, limit int) ([]InventoryPublicItem, error) {
 	for rows.Next() {
 		var it InventoryPublicItem
 		var fotoID int64
-		if err := rows.Scan(&it.ID, &it.Clave, &it.Descripcion, &it.PrecioVenta, &it.CantidadActual, &it.Servicio, &fotoID, &it.PromoPct, &it.Express); err != nil {
+		if err := rows.Scan(&it.ID, &it.Clave, &it.Descripcion, &it.PrecioVenta, &it.CantidadActual, &it.Servicio, &fotoID, &it.PromoPct, &it.Mica); err != nil {
 			return nil, err
 		}
 		it.Foto = InvFotoURL(fotoID)

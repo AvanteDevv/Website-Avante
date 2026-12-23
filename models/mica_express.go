@@ -1,49 +1,69 @@
 package models
 
 import (
-	"strings"
+	"strconv"
 
 	"avante-optics/db"
 )
 
 /* =========================================================
-   MICAS EXPRESS
+   MICAS Y SERVICIO EXPRESS
    Las categorías con "Micas · express" (Inventario › Categorías) son de
-   micas: sus artículos no llevan datos de armazón y cada uno se puede
-   marcar como express (la versión urgente, con su propio precio). Al
-   venderla en el Punto de venta, la venta sale como express: urgente
-   para el optometrista y con la etiqueta «Express» en el laboratorio.
+   micas: sus artículos no llevan datos de armazón y, en el Punto de
+   venta, cada mica muestra el toggle ⚡ Servicio express. Al prenderlo se
+   cobra aparte el renglón "SERVICIO EXPRESS" y la venta sale como
+   express: urgente para el optometrista y con la etiqueta «Express» en
+   el laboratorio. El precio del servicio y si está disponible (depende
+   del material que haya) se ponen en Inventario › Artículos → Express.
    ========================================================= */
 
-// EsExpressSQL — expresión SQL (0/1): el artículo es una mica express (de
-// una categoría de micas y no servicio).
-func EsExpressSQL(t string) string {
-	return "(" + t + ".servicio = 0 AND " + t + ".es_express = 1 AND COALESCE((SELECT ce.permite_express FROM inv_categorias ce WHERE ce.id = " + t + ".categoria_id), 0) = 1)"
+const (
+	settingExpressPrecio = "express_precio"
+	settingExpressActivo = "express_activo"
+)
+
+// EsMicaSQL — expresión SQL (0/1): el artículo es una mica (de una
+// categoría de micas y no servicio).
+func EsMicaSQL(t string) string {
+	return "(" + t + ".servicio = 0 AND COALESCE((SELECT ce.permite_express FROM inv_categorias ce WHERE ce.id = " + t + ".categoria_id), 0) = 1)"
 }
 
-// SetArticulosExpress marca (o desmarca) varias micas como express. Solo
-// toca artículos de categorías de micas.
-func SetArticulosExpress(ids []int64, on bool) (int64, error) {
-	if len(ids) == 0 {
-		return 0, nil
+// ExpressServicio: el servicio express del Punto de venta.
+type ExpressServicio struct {
+	Activo bool    `json:"activo"`
+	Precio float64 `json:"precio"`
+}
+
+// GetExpressServicio lee el precio y si está disponible (apagado por
+// defecto hasta que le pongan precio).
+func GetExpressServicio() ExpressServicio {
+	var e ExpressServicio
+	if v, err := GetSetting(settingExpressPrecio, "0"); err == nil {
+		if p, err := strconv.ParseFloat(v, 64); err == nil && p > 0 {
+			e.Precio = round2(p)
+		}
 	}
-	ph := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
-	args := []interface{}{on}
-	for _, id := range ids {
-		args = append(args, id)
+	if v, err := GetSetting(settingExpressActivo, "0"); err == nil {
+		e.Activo = v == "1" && e.Precio > 0
 	}
-	res, err := db.DB.Exec(`UPDATE inventory_items i JOIN inv_categorias c ON c.id = i.categoria_id
-		SET i.es_express = ?
-		WHERE c.permite_express = 1 AND i.servicio = 0 AND i.id IN (`+ph+`)`, args...)
-	if err != nil {
-		return 0, err
+	return e
+}
+
+func SetExpressServicio(e ExpressServicio) (ExpressServicio, error) {
+	if err := SetSetting(settingExpressPrecio, strconv.FormatFloat(round2(e.Precio), 'f', 2, 64)); err != nil {
+		return e, err
 	}
-	n, _ := res.RowsAffected()
-	return n, nil
+	act := "0"
+	if e.Activo && e.Precio > 0 {
+		act = "1"
+	}
+	if err := SetSetting(settingExpressActivo, act); err != nil {
+		return e, err
+	}
+	return GetExpressServicio(), nil
 }
 
 // SetInvCategoriaExpress prende/apaga "Micas · express" en una categoría.
-// Al apagarla, sus artículos dejan de contar como express (EsExpressSQL).
 func SetInvCategoriaExpress(id int64, on bool) error {
 	res, err := db.DB.Exec("UPDATE inv_categorias SET permite_express = ? WHERE id = ?", on, id)
 	if err != nil {

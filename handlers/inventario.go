@@ -182,8 +182,6 @@ type invArticuloBody struct {
 	LCColor    string   `json:"lc_color"`
 	// Líquidos: contenido en ml
 	ContenidoML *float64 `json:"contenido_ml"`
-	// Mica express (solo en categorías de micas).
-	EsExpress bool `json:"es_express"`
 }
 
 func invMoneyOK(vs ...float64) bool {
@@ -306,7 +304,7 @@ func bindInvArticulo(c *gin.Context) (models.InvArticulo, bool) {
 		Existencia: b.Existencia, Minimo: b.Minimo, Maximo: b.Maximo, Localizacion: b.Localizacion, PromoPct: b.PromoPct,
 		TipoArmazon: b.TipoArmazon, ColorPrincipal: b.ColorPrincipal, ColoresExtra: extras, MicaTipo: b.MicaTipo, Materiales: mats,
 		LCTipo: b.LCTipo, LCEsfera: b.LCEsfera, LCCilindro: b.LCCilindro, LCEje: b.LCEje, LCColor: b.LCColor,
-		ContenidoML: b.ContenidoML, EsExpress: b.EsExpress,
+		ContenidoML: b.ContenidoML,
 	}, true
 }
 

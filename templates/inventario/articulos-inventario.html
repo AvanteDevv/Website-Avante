@@ -56,6 +56,7 @@
       <button type="button" class="inv-tool" id="tbEtiquetas" disabled><i data-feather="printer"></i><span>Etiquetas</span><kbd>F7</kbd></button>
       <button type="button" class="inv-tool" id="tbGrupo"><i data-feather="tag"></i><span>Precio / promo</span></button>
       <a class="inv-tool" id="tbKardex" href="{{.InvBase}}/movimientos" aria-disabled="true"><i data-feather="repeat"></i><span>Movimientos</span></a>
+      <button type="button" class="inv-tool inv-tool-exp" id="tbExpress" title="Precio del servicio express de micas"><svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg><span>Express</span><b class="inv-lim-badge" id="tbExpressVal"></b></button>
       {{if .CanCost}}<button type="button" class="inv-tool" id="tbLimite" title="Aviso cuando agreguen demasiadas piezas"><i data-feather="shield"></i><span>Límite de piezas</span><b class="inv-lim-badge" id="tbLimiteVal"></b></button>{{end}}
     </div>
 
@@ -80,13 +81,10 @@
           <button type="button" data-estado="sobre">Sobre máximo</button>
           <button type="button" data-estado="servicio">Servicios</button>
           {{/* Micas: solo si hay categorías de micas (lo prende articulos.js) */}}
-          <button type="button" data-estado="express" class="inv-chip-exp" hidden><svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>Micas express</button>
-          <button type="button" data-estado="sinexpress" class="inv-chip-exp" hidden>Micas normales</button>
         </div>
 
         <div class="inv-sel-bar">
           <p class="inv-caption" id="invCaption">Cargando…</p>
-          <button type="button" class="inv-btn-ghost inv-exp-sel" id="artExpSel" hidden><svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg><span>Mica express</span></button>
           {{if .CanCost}}<button type="button" class="inv-btn-ghost inv-mv-del" id="artDelSel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg><span>Eliminar seleccionados</span></button>{{end}}
         </div>
         <div class="inv-table-wrap">
@@ -184,13 +182,6 @@
             <span>Categoría</span>
             <div id="aCategoria"></div>
           </div>
-          {{/* Micas (categorías con "Micas · express"): no llevan datos de
-               armazón; solo si es la versión express. Su precio es el normal. */}}
-          <label class="inv-mica-exp" id="aMicaExpWrap" hidden>
-            <input type="checkbox" id="aMicaExp">
-            <span class="inv-exp-track"></span>
-            <span class="inv-mica-exp-txt"><strong><svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>Mica express</strong><small>Es la versión urgente de la mica (con su propio precio en la pestaña Precios). Al venderla, al optometrista le sale como <b>urgente</b> y al laboratorio con la etiqueta <b>Express</b>.</small></span>
-          </label>
           <div class="inv-arm" id="aArmazon">
             <div class="inv-arm-col" id="aArmCol">
               <div class="staff-field">
@@ -685,24 +676,31 @@
 </div>
 {{end}}
 
-<!-- ================= Modal: marcar varias micas como express ================= -->
-<div class="admin-modal-overlay" id="artExpModal">
-  <div class="admin-modal-card inv-confirm-card" role="dialog" aria-modal="true" aria-labelledby="artExpTitle">
+<!-- ================= Modal: servicio express de micas ================= -->
+<div class="admin-modal-overlay" id="expModal">
+  <div class="admin-modal-card inv-limcfg-card" role="dialog" aria-modal="true" aria-labelledby="expTitle">
     <div class="admin-modal-head">
-      <h3 id="artExpTitle"><svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>Mica express</h3>
+      <h3 id="expTitle"><svg class="inv-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>Servicio express</h3>
       <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="admin-modal-body">
-      <p class="inv-confirm-text" id="artExpText"></p>
-      <ul class="inv-del-list" id="artExpList"></ul>
-      <p class="inv-hint" id="artExpSkip" hidden></p>
-      <p class="staff-error" id="artExpError"></p>
+      <p class="inv-limcfg-intro" id="expIntro"></p>
+      <div class="inv-limcfg-switch">
+        <span><b>Ofrecer servicio express</b><small>Apágalo cuando no haya material para entregar rápido.</small></span>
+        <label class="inv-switch"><input type="checkbox" id="expOn"><span aria-hidden="true"></span></label>
+      </div>
+      <div class="inv-limcfg-set" id="expSet">
+        <div class="inv-limcfg-num inv-exp-num">
+          <label><span class="inv-exp-cur">$</span><input type="number" id="expPrecio" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="0.00"><small>por mica</small></label>
+        </div>
+        <p class="inv-limcfg-example" id="expExample"></p>
+      </div>
+      <p class="staff-error" id="expError"></p>
       <div class="staff-form-actions">
         <button type="button" class="btn small" data-close-modal>Cancelar</button>
-        <button type="button" class="btn small inv-exp-quitar" id="artExpQuitar">Quitar express</button>
-        <button type="button" class="btn solid small inv-exp-ok" id="artExpOk">Marcar como express</button>
+        <button type="button" class="btn solid small" id="expSave">Guardar</button>
       </div>
     </div>
   </div>
