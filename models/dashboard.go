@@ -777,12 +777,10 @@ func dashPos(d *Dashboard) error {
 		WHERE s.cancelada = 0 AND cr.saldo > 0`, d.Hoy, d.Hoy).Scan(&p.CarteraN, &p.Cartera, &p.VencidoN, &p.Vencido)
 	p.Cartera, p.Vencido = round2(p.Cartera), round2(p.Vencido)
 
-	// Los cobros express de todas las micas van juntos en "Lente express".
-	trow, err := db.DB.Query(`SELECT IF(it.cargo_express = 1, 'EXPRESS', COALESCE(NULLIF(it.clave, ''), '')) k,
-			IF(it.cargo_express = 1, 'Lente express (cobro)', it.descripcion) d, SUM(it.cantidad), SUM(it.importe)
+	trow, err := db.DB.Query(`SELECT COALESCE(NULLIF(it.clave, ''), ''), it.descripcion, SUM(it.cantidad), SUM(it.importe)
 		FROM pos_sale_items it JOIN pos_sales s ON s.id = it.sale_id
 		WHERE s.cancelada = 0 AND s.created_at BETWEEN ? AND ?
-		GROUP BY d, k ORDER BY SUM(it.importe) DESC LIMIT 8`, a1, z1)
+		GROUP BY it.descripcion, it.clave ORDER BY SUM(it.importe) DESC LIMIT 8`, a1, z1)
 	if err == nil {
 		for trow.Next() {
 			var x DashItem
@@ -794,6 +792,6 @@ func dashPos(d *Dashboard) error {
 		trow.Close()
 	}
 	p.Piezas = dashCount(`SELECT COALESCE(SUM(it.cantidad), 0) FROM pos_sale_items it JOIN pos_sales s ON s.id = it.sale_id
-		WHERE s.cancelada = 0 AND it.cargo_express = 0 AND s.created_at BETWEEN ? AND ?`, a1, z1)
+		WHERE s.cancelada = 0 AND s.created_at BETWEEN ? AND ?`, a1, z1)
 	return nil
 }

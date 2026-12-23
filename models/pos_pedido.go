@@ -70,7 +70,7 @@ func CreatePosPedido(saleID int64, by string) (*PosPedido, error) {
 		SELECT COALESCE(it.inventory_id, 0), it.descripcion, it.cantidad, it.importe
 		FROM pos_sale_items it
 		LEFT JOIN inventory_items inv ON inv.id = it.inventory_id
-		WHERE it.sale_id = ? AND it.cargo_express = 0 AND COALESCE(inv.servicio, 0) = 0 AND COALESCE(inv.sin_rastreo, 0) = 0
+		WHERE it.sale_id = ? AND COALESCE(inv.servicio, 0) = 0 AND COALESCE(inv.sin_rastreo, 0) = 0
 		ORDER BY it.id`, saleID)
 	if err != nil {
 		return nil, err

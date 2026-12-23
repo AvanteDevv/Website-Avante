@@ -79,14 +79,14 @@
           <button type="button" data-estado="agotado">Agotados</button>
           <button type="button" data-estado="sobre">Sobre máximo</button>
           <button type="button" data-estado="servicio">Servicios</button>
-          {{/* Lente express: solo si alguna categoría lo permite (lo prende articulos.js) */}}
-          <button type="button" data-estado="express" class="inv-chip-exp" hidden>⚡ Con express</button>
-          <button type="button" data-estado="sinexpress" class="inv-chip-exp" hidden>Micas sin express</button>
+          {{/* Micas: solo si hay categorías de micas (lo prende articulos.js) */}}
+          <button type="button" data-estado="express" class="inv-chip-exp" hidden>⚡ Micas express</button>
+          <button type="button" data-estado="sinexpress" class="inv-chip-exp" hidden>Micas normales</button>
         </div>
 
         <div class="inv-sel-bar">
           <p class="inv-caption" id="invCaption">Cargando…</p>
-          <button type="button" class="inv-btn-ghost inv-exp-sel" id="artExpSel" hidden><span class="inv-exp-bolt">⚡</span><span>Precio express</span></button>
+          <button type="button" class="inv-btn-ghost inv-exp-sel" id="artExpSel" hidden><span class="inv-exp-bolt">⚡</span><span>Mica express</span></button>
           {{if .CanCost}}<button type="button" class="inv-btn-ghost inv-mv-del" id="artDelSel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg><span>Eliminar seleccionados</span></button>{{end}}
         </div>
         <div class="inv-table-wrap">
@@ -184,6 +184,13 @@
             <span>Categoría</span>
             <div id="aCategoria"></div>
           </div>
+          {{/* Micas (categorías con "Micas · express"): no llevan datos de
+               armazón; solo si es la versión express. Su precio es el normal. */}}
+          <label class="inv-mica-exp" id="aMicaExpWrap" hidden>
+            <input type="checkbox" id="aMicaExp">
+            <span class="inv-exp-track"></span>
+            <span class="inv-mica-exp-txt"><strong>⚡ Mica express</strong><small>Es la versión urgente de la mica (con su propio precio en la pestaña Precios). Al venderla, al optometrista le sale como <b>urgente</b> y al laboratorio con la etiqueta <b>Express</b>.</small></span>
+          </label>
           <div class="inv-arm" id="aArmazon">
             <div class="inv-arm-col" id="aArmCol">
               <div class="staff-field">
@@ -320,15 +327,6 @@
           {{if .CanCost}}<p class="inv-hint">Escribe el <strong>% de utilidad</strong> o el <strong>precio de venta</strong>: el otro se calcula solo. El precio 1 es el que usa el Punto de venta.</p>{{else}}<p class="inv-hint">Escribe el <strong>precio de venta</strong> (con IVA). El precio 1 es el que usa el Punto de venta.</p>{{end}}
           <div class="inv-prices" id="aPrices">
             <!-- se llena con JS: precio 1 a 4 -->
-          </div>
-          {{/* Precio express: solo en categorías con "Lente express" activado
-               (Inventario › Categorías). Vacío = esta mica no se hace express. */}}
-          <div class="inv-exp-row" id="aExpRow" hidden>
-            <label class="staff-field">
-              <span>⚡ Precio express <em>(lo que se cobra aparte si la hacen express)</em></span>
-              <span class="inv-money"><span>$</span><input type="number" id="aPrecioExp" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></span>
-            </label>
-            <p class="inv-hint">Déjalo vacío si esta mica <strong>no</strong> se puede hacer express. En el Punto de venta, al prender <strong>⚡ Lente express</strong>, se agrega este cobro debajo de la mica.</p>
           </div>
           <div class="inv-promo-row">
             <label class="staff-field">
@@ -687,11 +685,11 @@
 </div>
 {{end}}
 
-<!-- ================= Modal: precio express a varias micas ================= -->
+<!-- ================= Modal: marcar varias micas como express ================= -->
 <div class="admin-modal-overlay" id="artExpModal">
   <div class="admin-modal-card inv-confirm-card" role="dialog" aria-modal="true" aria-labelledby="artExpTitle">
     <div class="admin-modal-head">
-      <h3 id="artExpTitle">⚡ Precio express</h3>
+      <h3 id="artExpTitle">⚡ Mica express</h3>
       <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
@@ -700,15 +698,11 @@
       <p class="inv-confirm-text" id="artExpText"></p>
       <ul class="inv-del-list" id="artExpList"></ul>
       <p class="inv-hint" id="artExpSkip" hidden></p>
-      <label class="staff-field inv-exp-modal-field">
-        <span>Precio express <em>(se cobra aparte al hacerla express)</em></span>
-        <span class="inv-money"><span>$</span><input type="number" id="artExpPrecio" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></span>
-      </label>
       <p class="staff-error" id="artExpError"></p>
       <div class="staff-form-actions">
         <button type="button" class="btn small" data-close-modal>Cancelar</button>
         <button type="button" class="btn small inv-exp-quitar" id="artExpQuitar">Quitar express</button>
-        <button type="button" class="btn solid small inv-exp-ok" id="artExpOk">Aplicar</button>
+        <button type="button" class="btn solid small inv-exp-ok" id="artExpOk">Marcar como express</button>
       </div>
     </div>
   </div>

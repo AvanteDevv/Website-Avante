@@ -100,10 +100,10 @@ type InvArticulo struct {
 	LCColor    string   `json:"lc_color"`
 	// Líquidos (Líquido limpiador…): contenido en ml.
 	ContenidoML *float64 `json:"contenido_ml"`
-	// Micas: lo que cuesta hacerla express (solo si su categoría permite
-	// express). 0 = no se puede hacer express.
-	PrecioExpress float64 `json:"precio_express"`
-	UpdatedAt     string  `json:"updated_at"`
+	// Micas: es la versión express (urgente) de la mica. Solo cuenta en
+	// categorías de micas (ver EsExpressSQL).
+	EsExpress bool   `json:"es_express"`
+	UpdatedAt string `json:"updated_at"`
 	// Foto principal (URL) y, al traer uno solo, todas sus fotos.
 	Foto  string    `json:"foto"`
 	Fotos []InvFoto `json:"fotos,omitempty"`
@@ -120,7 +120,7 @@ const invArticuloSelect = `
 	       i.mayoreo_2, i.mayoreo_3, i.mayoreo_4,
 	       i.cantidad_actual, i.inv_minimo, i.inv_maximo, i.localizacion, i.promo_pct,
 	       i.tipo_armazon, i.color_principal, i.colores_extra, i.mica_tipo, i.materiales,
-	       i.lc_tipo, i.lc_esfera, i.lc_cilindro, i.lc_eje, i.lc_color, i.contenido_ml, i.precio_express,
+	       i.lc_tipo, i.lc_esfera, i.lc_cilindro, i.lc_eje, i.lc_color, i.contenido_ml, i.es_express,
 	       DATE_FORMAT(i.updated_at, '%Y-%m-%dT%H:%i:%s'),
 	       COALESCE(` + invFotoPrincipalSQL + `, 0)
 	FROM inventory_items i
@@ -140,7 +140,7 @@ func scanInvArticulo(sc interface{ Scan(...interface{}) error }) (InvArticulo, e
 		&a.Mayoreo2, &a.Mayoreo3, &a.Mayoreo4,
 		&a.Existencia, &a.Minimo, &a.Maximo, &a.Localizacion, &a.PromoPct,
 		&a.TipoArmazon, &a.ColorPrincipal, &extra, &a.MicaTipo, &mats,
-		&a.LCTipo, &lcEsf, &lcCil, &lcEje, &a.LCColor, &ml, &a.PrecioExpress, &a.UpdatedAt, &fotoID)
+		&a.LCTipo, &lcEsf, &lcCil, &lcEje, &a.LCColor, &ml, &a.EsExpress, &a.UpdatedAt, &fotoID)
 	if ml.Valid {
 		v := ml.Float64
 		a.ContenidoML = &v

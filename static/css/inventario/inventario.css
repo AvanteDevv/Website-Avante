@@ -1865,10 +1865,18 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
 body.dark .inv-exp-track{ background:rgba(255,255,255,.18); }
 body.dark .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#fbbf24; }
 
-/* Campo "Precio express" del artículo */
-.inv-exp-row{ margin-top:14px; padding:12px 14px; border-radius:14px; border:1px dashed #f59e0b; background:color-mix(in srgb, #f59e0b 6%, transparent); }
-.inv-exp-row .staff-field{ max-width:300px; }
-.inv-exp-row .inv-hint{ margin:6px 0 0; }
+/* Toggle "⚡ Mica express" del artículo (solo micas) */
+.inv-mica-exp{ display:flex; align-items:flex-start; gap:12px; margin:4px 0 14px; padding:12px 14px; border-radius:14px; border:1px solid var(--line); cursor:pointer; user-select:none; transition:border-color .25s, background-color .25s; }
+.inv-mica-exp[hidden]{ display:none; }
+.inv-mica-exp input{ position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+.inv-mica-exp .inv-exp-track{ margin-top:2px; }
+.inv-mica-exp input:checked + .inv-exp-track{ background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
+.inv-mica-exp input:checked + .inv-exp-track::after{ transform:translateX(14px); }
+.inv-mica-exp input:focus-visible + .inv-exp-track{ outline:2px solid #f59e0b; outline-offset:2px; }
+.inv-mica-exp:has(input:checked){ border-color:#f59e0b; background:color-mix(in srgb, #f59e0b 7%, transparent); }
+.inv-mica-exp-txt{ display:flex; flex-direction:column; gap:2px; line-height:1.4; }
+.inv-mica-exp-txt strong{ font-size:13.5px; color:var(--ink); }
+.inv-mica-exp-txt small{ font-size:12px; color:var(--muted); }
 .inv-d-express{ display:inline-flex; margin-top:4px; padding:2px 10px; border-radius:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; font-size:11px; font-weight:800; }
 /* Artículos: precio express a varios seleccionados */
 .inv-exp-sel{ border-color:#f59e0b !important; color:#92400e !important; background:color-mix(in srgb, #f59e0b 10%, var(--white)) !important; animation:invExpIn .3s cubic-bezier(.22,1.4,.36,1); }
@@ -1876,7 +1884,6 @@ body.dark .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#fbbf24; }
 .inv-exp-bolt{ margin-right:2px; }
 @keyframes invExpIn{ from{ opacity:0; transform:scale(.9); } to{ opacity:1; transform:none; } }
 .inv-chips button.inv-chip-exp.is-on{ background:linear-gradient(135deg, #fbbf24, #f59e0b); border-color:transparent; color:#451a03; }
-.inv-exp-modal-field{ margin-top:12px; max-width:260px; }
 .inv-exp-ok{ background:linear-gradient(135deg, #fbbf24, #f59e0b) !important; border-color:transparent !important; color:#451a03 !important; }
 .inv-exp-quitar{ color:#b03a2e !important; }
 body.dark .inv-exp-sel{ color:#fbbf24 !important; background:rgba(245,158,11,.12) !important; }

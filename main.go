@@ -292,7 +292,7 @@ func main() {
 	db.EnsureLabHojaColumn()
 	// Entrega estimada y «lente express» por trabajo; «Recibido» → «A autorizar», sin «Aprobado».
 	db.EnsureLabEntregaExpress()
-	db.EnsurePrecioExpress()
+	db.EnsureMicaExpress()
 	// Inventario: código de cada color (catálogo de la tienda) para la clave
 	// automática de armazones, promoción por artículo y reglas de precio/promo.
 	db.EnsureInvClavesPromo()
@@ -780,8 +780,8 @@ func main() {
 		apiInventario.PUT("/categorias/:id", handlers.InvUpdateCategoria)
 		apiInventario.DELETE("/categorias/:id", handlers.InvDeleteCategoria)
 		apiInventario.PUT("/categorias/:id/express", handlers.InvCategoriaExpress)
-		// Precio express a varias micas a la vez (Artículos → seleccionados).
-		apiInventario.PUT("/articulos/precio-express", handlers.SetPreciosExpress)
+		// Marcar varias micas como express a la vez (Artículos → seleccionados).
+		apiInventario.PUT("/articulos/express", handlers.SetArticulosExpress)
 		apiInventario.GET("/ajustes", handlers.InvListAjustes)
 		apiInventario.GET("/ajustes/:id", handlers.InvGetAjuste)
 		apiInventario.POST("/ajustes", handlers.InvAplicarAjuste)

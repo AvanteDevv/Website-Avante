@@ -56,8 +56,8 @@
         '<td class="num">' + (c.articulos ? '<a href="' + I.base + '/articulos?cat=' + c.id + '">' + I.num(c.articulos) + '</a>' : '<span class="inv-muted">0</span>') + '</td>' +
         // Permite lente express: sus artículos (micas) pueden llevar precio
         // express y en el Punto de venta sale el toggle ⚡.
-        '<td class="inv-exp-td"><label class="inv-exp-switch" title="' + (c.permite_express ? 'Sus micas pueden llevar precio express' : 'Activar lente express en esta categoría') + '">' +
-          '<input type="checkbox" data-act="express"' + (c.permite_express ? ' checked' : '') + ' aria-label="Permite lente express en ' + esc(c.nombre) + '">' +
+        '<td class="inv-exp-td"><label class="inv-exp-switch" title="' + (c.permite_express ? 'Es categoría de micas: sin datos de armazón y con opción ⚡ Mica express' : 'Marcar como categoría de micas') + '">' +
+          '<input type="checkbox" data-act="express"' + (c.permite_express ? ' checked' : '') + ' aria-label="' + esc(c.nombre) + ' es categoría de micas (express)">' +
           '<span class="inv-exp-track"></span><span class="inv-exp-txt">' + (c.permite_express ? 'Sí' : 'No') + '</span></label></td>' +
         '<td class="act">'
           '<button type="button" class="inv-icon-btn" data-act="edit" title="Editar">' + PENCIL + '</button>' +
@@ -71,7 +71,7 @@
 
   $('catBuscar').addEventListener('input', I.debounce(function () { q = $('catBuscar').value; render(); }, 120));
 
-  // Toggle "Lente express" de la categoría.
+  // Toggle "Micas · express" de la categoría.
   $('catBody').addEventListener('change', function (e) {
     if (e.target.getAttribute('data-act') !== 'express') return;
     var inp = e.target, c = catById(Number(inp.closest('tr').getAttribute('data-id')));
@@ -82,7 +82,7 @@
       .then(function () {
         c.permite_express = on;
         var t = inp.parentNode.querySelector('.inv-exp-txt'); if (t) t.textContent = on ? 'Sí' : 'No';
-        I.toast(on ? 'En ' + c.nombre + ' ya se puede poner precio express (Precios express o al editar cada mica).' : c.nombre + ' ya no lleva lente express.');
+        I.toast(on ? c.nombre + ' es de micas: al editar cada una puedes marcarla como ⚡ Mica express.' : c.nombre + ' ya no es categoría de micas.');
       })
       .catch(function (err) { inp.checked = !on; I.toast(err.message, 'error'); })
       .finally(function () { inp.disabled = false; });
