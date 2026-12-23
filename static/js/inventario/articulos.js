@@ -192,7 +192,8 @@
           (a.foto ? '<img class="inv-thumb" src="' + esc(a.foto) + '" alt="" loading="lazy">' : '<span class="inv-thumb is-empty" aria-hidden="true"></span>') +
           '<div><span class="inv-clave">' + esc(a.clave || '—') + '</span>' +
           '<strong>' + esc(a.descripcion) + '</strong></div></div></td>' +
-        '<td class="c-dep"><span>' + esc(a.categoria || 'Sin categoría') + '</span></td>' +
+        '<td class="c-dep"><span class="inv-cat-cell">' + esc(a.categoria || 'Sin categoría') +
+          (a.es_express && expApto(a) ? '<em class="inv-tag-exp">⚡ Express</em>' : '') + '</span></td>' +
         '<td class="num a-exist">' + existCell(a) + '</td>' +
         '<td class="num inv-price a-price">' + mxn.format(a.precio_1) + (a.promo_pct > 0 ? '<small class="inv-promo-tag">−' + I.round2(a.promo_pct) + ' %</small>' : '') + '</td>' +
       '</tr>';

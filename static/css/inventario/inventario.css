@@ -1887,4 +1887,6 @@ body.dark .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#fbbf24; }
 .inv-exp-ok{ background:linear-gradient(135deg, #fbbf24, #f59e0b) !important; border-color:transparent !important; color:#451a03 !important; }
 .inv-exp-quitar{ color:#b03a2e !important; }
 body.dark .inv-exp-sel{ color:#fbbf24 !important; background:rgba(245,158,11,.12) !important; }
-@media (prefers-reduced-motion:reduce){ .inv-exp-sel{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ .inv-exp-sel{ animation:none; } }/* Tag "⚡ Express" junto a la categoría (micas express) */
+.inv-cat-cell{ display:inline-flex !important; align-items:center; gap:6px; flex-wrap:wrap; }
+.inv-tag-exp{ display:inline-flex; align-items:center; padding:2px 8px; border-radius:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; font-style:normal; font-size:10px; font-weight:800; letter-spacing:.03em; white-space:nowrap; }
