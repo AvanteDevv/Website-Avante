@@ -398,7 +398,7 @@ body.dark .cc-subtabs button::after{ background:#9aa6ff; }
    ventanas caben completas (Buscar con sus botones siempre visibles).
    ========================================================= */
 @media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
-  .cc-page .admin-header{ padding-left:54px; align-items:center; gap:12px; margin-bottom:12px; }
+  .cc-page .admin-header{ align-items:center; gap:12px; margin-bottom:12px; }
   .cc-page .admin-header h1{ font-size:24px; }
   .cc-page .admin-header p{ display:none; }
   .cc-perm{ padding:8px 12px; }

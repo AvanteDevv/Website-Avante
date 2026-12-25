@@ -367,3 +367,23 @@ body.dark .vt-export-pick input{ color-scheme:dark; background:rgba(255,255,255,
 /* Venta en $0 (servicio gratis / cortesía) */
 .vt-d-row.is-free strong{ color:#1f7a45; }
 body.dark .vt-d-row.is-free strong{ color:#7fe0a8; }
+/* =========================================================
+   CELULAR EN HORIZONTAL (iPhone 15 Pro 852×393, 16 Pro 874×402…)
+   ========================================================= */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .vt-page .admin-header{ align-items:center; margin-bottom:12px; gap:12px; }
+  .vt-page .admin-header h1{ font-size:24px; }
+  .vt-page .admin-header p{ display:none; }
+  /* Las 6 cifras en una sola fila */
+  .vt-stats{ grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .vt-stat{ padding:9px 10px; }
+  .vt-stat small{ font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .vt-stat strong{ font-size:15px; white-space:nowrap; }
+  .vt-panel{ padding:12px 14px; }
+  .vt-page kbd{ display:none; }
+  /* Ventanas: ocupan el alto disponible y su contenido se desliza */
+  .admin-modal-overlay{ padding:8px 12px; }
+  .admin-modal-overlay .admin-modal-card{ max-height:calc(100dvh - 16px); }
+  .admin-modal-overlay .admin-modal-head{ padding:10px 16px; }
+  .admin-modal-overlay .admin-modal-body{ padding:12px 16px 14px; }
+}

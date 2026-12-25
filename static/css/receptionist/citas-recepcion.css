@@ -2279,3 +2279,23 @@ body.dark .cc-find-opt:hover, body.dark .cc-find-opt:focus-visible{ border-color
 .cev-cli-conf b{ color:#5c4407; }
 body.dark .cev-cli-note.is-warn, body.dark .cev-cli-conf{ background:rgba(255,193,7,.12); color:#ffd77a; }
 body.dark .cev-cli-note.is-warn b, body.dark .cev-cli-conf b{ color:#ffe4a3; }
+/* =========================================================
+   CELULAR EN HORIZONTAL (iPhone 15 Pro 852×393, 16 Pro 874×402…)
+   Solo en Citas (la única con #citasFiltro).
+   ========================================================= */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .admin-main:has(#citasFiltro) .admin-header{ align-items:center; margin-bottom:10px; gap:12px; }
+  .admin-main:has(#citasFiltro) .admin-header h1{ font-size:24px; }
+  .admin-main:has(#citasFiltro) .admin-header p{ display:none; }
+  /* Círculos más chicos, los 5 en una fila */
+  .admin-main:has(#citasFiltro) .admin-stats{ display:flex; flex-wrap:nowrap; gap:12px; margin-bottom:14px; }
+  .admin-main:has(#citasFiltro) .admin-stats > .stat-card-wrap{ width:86px; max-width:none; grid-column:auto !important; }
+  .admin-main:has(#citasFiltro) .admin-stat-card{ inset:2.5px; padding:6px; }
+  .admin-main:has(#citasFiltro) .admin-stat-card .num{ font-size:18px; }
+  .admin-main:has(#citasFiltro) .admin-stat-card .label{ font-size:8.5px; margin-top:2px; }
+  /* Ventanas: ocupan el alto disponible y su contenido se desliza */
+  .admin-modal-overlay{ padding:8px 12px; }
+  .admin-modal-overlay .admin-modal-card{ max-height:calc(100dvh - 16px); }
+  .admin-modal-overlay .admin-modal-head{ padding:10px 16px; }
+  .admin-modal-overlay .admin-modal-body{ padding:12px 16px 14px; }
+}
