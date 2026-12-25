@@ -1858,8 +1858,11 @@ body.dark .inv-limcfg-example{ background:rgba(255,255,255,.05); }
 .inv-exp-track::after{ content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .35s cubic-bezier(.34,1.56,.64,1); }
 .inv-exp-switch input:checked + .inv-exp-track{ background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
 .inv-exp-switch input:checked + .inv-exp-track::after{ transform:translateX(14px); }
+.inv-exp-switch.is-auto{ cursor:default; }
+.inv-exp-switch.is-auto .inv-exp-txt{ color:#b45309; }
 .inv-exp-switch input:focus-visible + .inv-exp-track{ outline:2px solid #f59e0b; outline-offset:2px; }
 .inv-exp-switch input:disabled + .inv-exp-track{ opacity:.6; }
+.inv-exp-switch.is-auto input:disabled + .inv-exp-track{ opacity:1; }
 .inv-exp-txt{ font-size:12px; font-weight:700; color:var(--muted); min-width:18px; text-align:left; }
 .inv-exp-switch input:checked ~ .inv-exp-txt{ color:#b45309; }
 body.dark .inv-exp-track{ background:rgba(255,255,255,.18); }

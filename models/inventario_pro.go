@@ -1025,7 +1025,8 @@ type InvCategoria struct {
 	Nombre         string  `json:"nombre"`
 	Comision       float64 `json:"comision"`
 	Articulos      int     `json:"articulos"`
-	// PermiteExpress: sus artículos (micas) pueden llevar precio express.
+	// PermiteExpress: es categoría de micas (ver MicaCatSQL): en el Punto
+	// de venta sus artículos pueden llevar el servicio express.
 	PermiteExpress bool `json:"permite_express"`
 }
 
@@ -1064,7 +1065,7 @@ func ListInvDepartamentos() ([]InvDepartamento, error) {
 
 	crows, err := db.DB.Query(`
 		SELECT c.id, c.departamento_id, c.nombre, c.comision,
-		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id), c.permite_express
+		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id), ` + MicaCatSQL("c") + `
 		FROM inv_categorias c ORDER BY c.nombre`)
 	if err != nil {
 		return nil, err
@@ -1205,7 +1206,7 @@ func invCatNombreUsado(nombre string, exceptID int64) (bool, error) {
 func ListInvCategorias() ([]InvCategoria, error) {
 	rows, err := db.DB.Query(`
 		SELECT c.id, c.departamento_id, c.nombre, c.comision,
-		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id), c.permite_express
+		       (SELECT COUNT(*) FROM inventory_items i WHERE i.categoria_id = c.id), ` + MicaCatSQL("c") + `
 		FROM inv_categorias c ORDER BY c.nombre, c.id`)
 	if err != nil {
 		return nil, err

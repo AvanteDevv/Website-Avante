@@ -54,11 +54,12 @@
         '<td><strong>' + esc(c.nombre) + '</strong></td>' +
         '<td class="num">' + (c.comision ? I.round2(c.comision) + ' %' : '<span class="inv-muted">—</span>') + '</td>' +
         '<td class="num">' + (c.articulos ? '<a href="' + I.base + '/articulos?cat=' + c.id + '">' + I.num(c.articulos) + '</a>' : '<span class="inv-muted">0</span>') + '</td>' +
-        // Permite lente express: sus artículos (micas) pueden llevar precio
-        // express y en el Punto de venta sale el toggle ⚡.
-        '<td class="inv-exp-td"><label class="inv-exp-switch" title="' + (c.permite_express ? 'Es categoría de micas: sin datos de armazón y con opción ⚡ Mica express' : 'Marcar como categoría de micas') + '">' +
-          '<input type="checkbox" data-act="express"' + (c.permite_express ? ' checked' : '') + ' aria-label="' + esc(c.nombre) + ' es categoría de micas (express)">' +
-          '<span class="inv-exp-track"></span><span class="inv-exp-txt">' + (c.permite_express ? 'Sí' : 'No') + '</span></label></td>' +
+        // Categoría de micas: sin datos de armazón y, en el Punto de venta,
+        // con el toggle ⚡ Servicio express. Si se llama "Mica…" es en
+        // automático (no se puede apagar).
+        '<td class="inv-exp-td"><label class="inv-exp-switch' + (micaAuto(c) ? ' is-auto' : '') + '" title="' + (micaAuto(c) ? 'Automático: se llama Mica…, sus artículos son micas y en el Punto de venta pueden llevar el ⚡ Servicio express' : c.permite_express ? 'Es categoría de micas: en el Punto de venta pueden llevar el ⚡ Servicio express' : 'Marcar como categoría de micas') + '">' +
+          '<input type="checkbox" data-act="express"' + (c.permite_express || micaAuto(c) ? ' checked' : '') + (micaAuto(c) ? ' disabled' : '') + ' aria-label="' + esc(c.nombre) + ' es categoría de micas (express)">' +
+          '<span class="inv-exp-track"></span><span class="inv-exp-txt">' + (micaAuto(c) ? 'Auto' : c.permite_express ? 'Sí' : 'No') + '</span></label></td>' +
         '<td class="act">'
           '<button type="button" class="inv-icon-btn" data-act="edit" title="Editar">' + PENCIL + '</button>' +
           '<button type="button" class="inv-icon-btn is-danger" data-act="del" title="Borrar">' + TRASH + '</button>' +
@@ -67,6 +68,8 @@
     var inp = $('catBody').querySelector('input[data-f="nombre"]');
     if (inp) { inp.focus(); inp.select(); }
   }
+  // Se llama "Mica…": es de micas en automático (igual que en el servidor).
+  function micaAuto(c) { return /^\s*mica/i.test(String(c.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); }
   function catById(id) { return cats.filter(function (c) { return c.id === id; })[0] || null; }
 
   $('catBuscar').addEventListener('input', I.debounce(function () { q = $('catBuscar').value; render(); }, 120));
@@ -82,7 +85,7 @@
       .then(function () {
         c.permite_express = on;
         var t = inp.parentNode.querySelector('.inv-exp-txt'); if (t) t.textContent = on ? 'Sí' : 'No';
-        I.toast(on ? c.nombre + ' es de micas: al editar cada una puedes marcarla como ⚡ Mica express.' : c.nombre + ' ya no es categoría de micas.');
+        I.toast(on ? c.nombre + ' es de micas: en el Punto de venta sus artículos pueden llevar el ⚡ Servicio express.' : c.nombre + ' ya no es categoría de micas.');
       })
       .catch(function (err) { inp.checked = !on; I.toast(err.message, 'error'); })
       .finally(function () { inp.disabled = false; });

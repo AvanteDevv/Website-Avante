@@ -22,10 +22,17 @@ const (
 	settingExpressActivo = "express_activo"
 )
 
+// MicaCatSQL — expresión SQL (0/1): la categoría es de micas. Cuenta en
+// automático si su nombre empieza con "MICA" (MICAS, MICAS CR39…), y
+// también si la marcaron a mano en Inventario › Categorías.
+func MicaCatSQL(c string) string {
+	return "(" + c + ".permite_express = 1 OR UPPER(TRIM(" + c + ".nombre)) LIKE 'MICA%')"
+}
+
 // EsMicaSQL — expresión SQL (0/1): el artículo es una mica (de una
 // categoría de micas y no servicio).
 func EsMicaSQL(t string) string {
-	return "(" + t + ".servicio = 0 AND COALESCE((SELECT ce.permite_express FROM inv_categorias ce WHERE ce.id = " + t + ".categoria_id), 0) = 1)"
+	return "(" + t + ".servicio = 0 AND COALESCE((SELECT " + MicaCatSQL("ce") + " FROM inv_categorias ce WHERE ce.id = " + t + ".categoria_id), 0) = 1)"
 }
 
 // ExpressServicio: el servicio express del Punto de venta.
