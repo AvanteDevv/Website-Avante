@@ -100,10 +100,10 @@
     });
   });
 
-  function confirmBox(text, yes) {
+  function confirmBox(text, yes, html) {
     return new Promise(function (resolve) {
       var m = $('ccConfirmModal');
-      $('ccConfirmText').textContent = text;
+      if (html) $('ccConfirmText').innerHTML = text; else $('ccConfirmText').textContent = text;
       $('ccConfirmYes').textContent = yes || 'Sí';
       var done = function (v) { $('ccConfirmYes').onclick = $('ccConfirmNo').onclick = null; m._onClose = null; closeModal(m); resolve(v); };
       $('ccConfirmYes').onclick = function () { done(true); };
@@ -889,8 +889,29 @@
   /* ---------- botones ---------- */
   var ACTS = {
     buscar: openSearch, previa: previa, excel: excel, pdf: pdfDownload, email: email, imprimir: imprimir,
-    ticket: function () { printTicket(); }
+    ticket: function () { printTicket(); },
+    eliminar: eliminarCorte
   };
+  // Solo admin: borra el último corte de la caja (por ejemplo, uno de
+  // prueba). Lo que se quedó en caja en ese corte ya no entra como fondo y
+  // lo de su periodo no se vuelve a contar.
+  function eliminarCorte() {
+    var c = current;
+    if (!c || !ADMIN) return;
+    var queda = FORMAS.reduce(function (s, f) { return s + Math.max(0, r2((c.contado_fp[f] || 0) - (c.retiro_fp[f] || 0))); }, 0);
+    confirmBox('¿Eliminar el corte del ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.fecha) + ' (' + esc(c.usuario) + ')?<br><br>' +
+      (queda > 0 ? 'Los <b>' + money(queda) + '</b> que quedaron en caja en ese corte ya no se contarán como fondo. ' : '') +
+      'Lo que pasó hasta ese corte no se vuelve a contar: el siguiente corte abarca desde el ' + fechaLarga(c.hasta) + ' a las ' + hora12(c.hasta) + '. Ya no se puede deshacer.',
+      'Sí, eliminar', true).then(function (ok) {
+      if (!ok) return;
+      api(API + '/cortes/' + c.id, { method: 'DELETE' }).then(function () {
+        current = null;
+        renderExt(); renderDetalle(); syncTools();
+        loadEstado();
+        toast('Corte eliminado.');
+      }).catch(function (err) { toast(err.message, 'error'); });
+    });
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]');
     if (b && ACTS[b.getAttribute('data-act')] && !b.disabled) ACTS[b.getAttribute('data-act')]();

@@ -63,6 +63,7 @@ var (
 	ErrCajaMovNotFound  = errors.New("no existe ese movimiento")
 	ErrCajaMovCancelado = errors.New("ese movimiento ya estaba cancelado")
 	ErrCajaSinPropinas  = errors.New("no hay propinas pendientes de corte")
+	ErrCajaNoUltimo     = errors.New("solo se puede eliminar el último corte de la caja")
 )
 
 // CajaMontos — un importe por forma de pago.
@@ -289,13 +290,25 @@ func scanCajaCorte(sc interface{ Scan(...interface{}) error }, withReport bool) 
 
 /* ---------------- cálculo del reporte ---------------- */
 
-// cajaVentana — desde (exclusivo) del corte que sigue.
-func cajaVentana(last *CajaCorte) string {
+// cajaVentana — desde (exclusivo) del corte que sigue: el último corte o,
+// si el admin eliminó un corte (de prueba), la hora hasta la que llegaba
+// ese corte (lo de ese periodo no se vuelve a contar). Sin cortes: hoy a
+// las 00:00.
+func cajaVentana(caja string, last *CajaCorte) string {
+	ini := CajaConfigGet(cajaInicioKey(caja))
 	if last != nil {
+		if ini > last.Hasta {
+			return ini
+		}
 		return last.Hasta
+	}
+	if ini != "" {
+		return ini
 	}
 	return time.Now().In(posLoc).Format("2006-01-02") + " 00:00:00"
 }
+
+func cajaInicioKey(caja string) string { return "inicio:" + caja }
 
 // CajaEstado — lo que lleva la caja desde el último corte hasta ahora.
 func CajaEstado(caja string) (*CajaReporte, *CajaCorte, error) {
@@ -313,7 +326,7 @@ type cajaQuerier interface {
 }
 
 func buildCajaReporte(q cajaQuerier, caja string, last *CajaCorte, hasta string) (*CajaReporte, error) {
-	desde := cajaVentana(last)
+	desde := cajaVentana(caja, last)
 	r := &CajaReporte{Caja: caja, Desde: desde, Hasta: hasta, Movimientos: []CajaMov{}}
 	ord := 0
 	add := func(m CajaMov) {
@@ -536,6 +549,524 @@ func buildCajaReporte(q cajaQuerier, caja string, last *CajaCorte, hasta string)
 				r.MovSalidas.NotasCredito += m.Monto
 			case "dev_proveedor":
 				r.DevProveedor.Cantidad++
+				r.DevProveedor.Contado += m.Monto
+				r.MovEntradas.DevPro += m.Monto
+			case "pago_credito":
+				r.MovSalidas.PagoCred += m.Monto
+			case "retiro", "otro_salida":
+				r.MovSalidas.Movimientos += m.Monto
+			case "deposito", "otro_entrada":
+				r.MovEntradas.Movimientos += m.Monto
+			}
+			mv := CajaMov{Fecha: m.Fecha, Comentario: com, Mov: cc.Code, Doc: "MOV", Folio: fmt.Sprint(m.ID), Forma: m.Forma, FP: cajaFP[m.Forma], Usuario: m.Usuario}
+			if !credito {
+				if cc.Tipo == "entrada" {
+					entra(m.Forma, m.Monto)
+					mv.Entrada = m.Monto
+				} else {
+					sale(m.Forma, m.Monto)
+					mv.Salida = m.Monto
+				}
+			} else {
+				mv.Comentario += " · a crédito (no sale de caja)"
+			}
+			add(mv)
+		}
+		if m.canceladoEnVentana { // cancelación del movimiento: se revierte
+			switch m.Concepto {
+			case "compra":
+				r.Compras.CantidadCancel++
+				if credito {
+					r.Compras.CreditoCanc += m.Monto
+				} else {
+					r.Compras.Canceladas += m.Monto
+					r.MovEntradas.ComprasCanc += m.Monto
+				}
+			case "gasto":
+				r.Gastos.CantidadCancel++
+				if credito {
+					r.Gastos.CreditoCanc += m.Monto
+				} else {
+					r.Gastos.Canceladas += m.Monto
+					r.MovEntradas.GastosCanc += m.Monto
+				}
+			case "nota_credito":
+				r.NotasCredito.CantidadCancel++
+				r.NotasCredito.Canceladas += m.Monto
+				r.MovEntradas.NotasCreCanc += m.Monto
+			case "dev_proveedor":
+				r.DevProveedor.CantidadCancel++
+				r.DevProveedor.Canceladas += m.Monto
+				r.MovSalidas.DevProCanc += m.Monto
+			case "pago_credito", "retiro", "otro_salida":
+				r.MovEntradas.Movimientos += m.Monto
+			case "deposito", "otro_entrada":
+				r.MovSalidas.Movimientos += m.Monto
+			}
+			mv := CajaMov{Fecha: m.CanceladoAt, Comentario: "Cancelado · " + com, Mov: cc.Code + "-C", Doc: "MOV", Folio: fmt.Sprint(m.ID), Forma: m.Forma, FP: cajaFP[m.Forma], Usuario: m.CanceladoPor}
+			if !credito {
+				if cc.Tipo == "entrada" {
+					sale(m.Forma, m.Monto)
+					mv.Salida = m.Monto
+				} else {
+					entra(m.Forma, m.Monto)
+					mv.Entrada = m.Monto
+				}
+			}
+			add(mv)
+		}
+	}
+
+	// Totales.
+	for _, s := range []*CajaSeccion{&r.Ventas, &r.Compras, &r.Gastos, &r.NotasCredito, &r.DevProveedor} {
+		s.close()
+	}
+	e, s := &r.MovEntradas, &r.MovSalidas
+	for _, p := range []*float64{&e.Ventas, &e.CredRecup, &e.ComprasCanc, &e.NotasCreCanc, &e.Movimientos, &e.DevPro, &e.GastosCanc, &e.Propinas, &e.Corte} {
+		*p = round2(*p)
+	}
+	e.Total = round2(e.Ventas + e.CredRecup + e.ComprasCanc + e.NotasCreCanc + e.Movimientos + e.DevPro + e.GastosCanc + e.Propinas + e.Corte)
+	for _, p := range []*float64{&s.Compras, &s.PagoCred, &s.VentasCanc, &s.NotasCredito, &s.Movimientos, &s.DevProCanc, &s.Gastos, &s.AbonosCanc} {
+		*p = round2(*p)
+	}
+	s.Total = round2(s.Compras + s.PagoCred + s.VentasCanc + s.NotasCredito + s.Movimientos + s.DevProCanc + s.Gastos + s.AbonosCanc)
+	r.MovDif = round2(e.Total - s.Total)
+	r.Fondo.round()
+	r.Entradas.round()
+	r.Salidas.round()
+	r.Propinas.round()
+	for _, f := range CajaFormas {
+		r.Calculado.Add(f, r.Fondo.Get(f)+r.Entradas.Get(f)-r.Salidas.Get(f))
+	}
+	r.Transferencias = r.Calculado.Transferencia
+	r.Anticipos = round2(r.Anticipos)
+	r.PropinaEfect = round2(r.PropinaEfect)
+
+	// Detalle en orden de fecha, con saldo acumulado.
+	sort.SliceStable(r.Movimientos, func(i, j int) bool {
+		if r.Movimientos[i].Fecha != r.Movimientos[j].Fecha {
+			return r.Movimientos[i].Fecha < r.Movimientos[j].Fecha
+		}
+		return r.Movimientos[i].orden < r.Movimientos[j].orden
+	})
+	saldo := 0.0
+	for i := range r.Movimientos {
+		saldo = round2(saldo + r.Movimientos[i].Entrada - r.Movimientos[i].Salida)
+		r.Movimientos[i].Saldo = saldo
+	}
+	return r, nil
+}
+
+/* ---------------- candado de la caja ----------------
+
+Los cortes cuentan por hora: todo lo que tenga created_at > corte anterior
+y <= este corte. La hora se guarda en segundos y se toma ANTES de que la
+venta se confirme (commit). Sin candado se perdían movimientos de dos formas:
+  1. Una venta que se estaba guardando justo al presionar "Guardar corte":
+     el corte no la veía (aún no estaba confirmada) y el siguiente tampoco
+     (su hora ya era <= a la del corte).
+  2. Una venta hecha en el MISMO segundo que el corte, pero después de él.
+Con el candado:
+  - Todo lo que mueve dinero de la caja (venta, venta sin conexión,
+    cancelación, abono, abono cancelado, depósito/gasto/retiro y su
+    cancelación) lo toma en modo compartido: muchas a la vez, sin esperarse
+    entre ellas.
+  - El corte lo toma en exclusiva: espera a que terminen las que ya iban
+    (quedan confirmadas antes de contar) y detiene las nuevas un momento,
+    hasta que el reloj pasa al siguiente segundo. Así todo lo que se guarde
+    después tiene una hora mayor a la del corte y entra al que sigue.
+La pausa es de menos de un segundo y solo cuando alguien guarda un corte.
+Nota: funciona dentro de un mismo servidor (una sola instancia de la app). */
+
+var cajaGate sync.RWMutex
+
+// cajaEscribe: lo llama todo lo que mueve dinero de la caja, ANTES de tomar
+// la hora (posNow). Regresa la función para soltar el candado (se puede
+// llamar varias veces; solo suelta una).
+func cajaEscribe() func() {
+	cajaGate.RLock()
+	var once sync.Once
+	return func() { once.Do(cajaGate.RUnlock) }
+}
+
+// cajaCerrar: candado exclusivo para un corte. Regresa la hora del corte y
+// la función para soltarlo, que antes espera a que cambie el segundo.
+func cajaCerrar() (string, func()) {
+	cajaGate.Lock()
+	now := time.Now()
+	return cajaTS(now), func() {
+		if d := time.Until(now.Truncate(time.Second).Add(time.Second)); d > 0 {
+			time.Sleep(d)
+		}
+		cajaGate.Unlock()
+	}
+}
+
+/* ---------------- guardar corte ---------------- */
+
+// SaveCajaCorte guarda el corte: calcula todo al momento y guarda la foto.
+func SaveCajaCorte(caja, usuario string, contado, retiro CajaMontos) (*CajaCorte, error) {
+	hasta, soltar := cajaCerrar()
+	defer soltar()
+	contado.round()
+	retiro.round()
+	// Transferencias no se cuentan a mano (como en SICAR): se toma lo
+	// calculado.
+	for _, f := range CajaFormas {
+		if contado.Get(f) < 0 || retiro.Get(f) < 0 {
+			return nil, ErrCajaMonto
+		}
+	}
+	last, err := LastCajaCorte(caja)
+	if err != nil {
+		return nil, err
+	}
+	rep, err := buildCajaReporte(db.DB, caja, last, hasta)
+	if err != nil {
+		return nil, err
+	}
+	contado.Transferencia = rep.Calculado.Transferencia
+	if retiro.Transferencia == 0 {
+		retiro.Transferencia = contado.Transferencia
+	}
+	for _, f := range CajaFormas {
+		if retiro.Get(f) > contado.Get(f)+0.001 {
+			return nil, fmt.Errorf("%w (%s)", ErrCajaRetiro, f)
+		}
+	}
+	c := &CajaCorte{Caja: caja, Usuario: usuario, Desde: rep.Desde, Hasta: hasta, Contado: contado, Calculado: rep.Calculado, Retiro: retiro, Reporte: rep}
+	c.TContado, c.TCalculado, c.TRetirado = contado.Total(), rep.Calculado.Total(), retiro.Total()
+	c.TDif = round2(c.TContado - c.TCalculado)
+	raw, _ := json.Marshal(rep)
+	desdeArg := rep.Desde
+	res, err := db.DB.Exec(`INSERT INTO caja_cortes (caja, usuario, desde, hasta,
+			contado_efectivo, contado_cheque, contado_vales, contado_tarjeta, contado_transferencia,
+			calculado_efectivo, calculado_cheque, calculado_vales, calculado_tarjeta, calculado_transferencia,
+			retiro_efectivo, retiro_cheque, retiro_vales, retiro_tarjeta, retiro_transferencia,
+			contado, calculado, diferencia, retirado, reporte, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		caja, usuario, desdeArg, hasta,
+		contado.Efectivo, contado.Cheque, contado.Vales, contado.Tarjeta, contado.Transferencia,
+		rep.Calculado.Efectivo, rep.Calculado.Cheque, rep.Calculado.Vales, rep.Calculado.Tarjeta, rep.Calculado.Transferencia,
+		retiro.Efectivo, retiro.Cheque, retiro.Vales, retiro.Tarjeta, retiro.Transferencia,
+		c.TContado, c.TCalculado, c.TDif, c.TRetirado, string(raw), hasta)
+	if err != nil {
+		return nil, err
+	}
+	c.ID, _ = res.LastInsertId()
+	c.Fecha = strings.Replace(hasta, " ", "T", 1)
+	return c, nil
+}
+
+// DeleteCajaCorte — el admin borra un corte (p. ej. uno de prueba). Solo el
+// último de su caja, para no romper la cadena de fondos. Lo que se quedó
+// en caja en ese corte ya no entra como fondo, y el periodo que abarcaba
+// no se vuelve a contar: el siguiente corte empieza donde terminaba éste.
+func DeleteCajaCorte(id int64) (*CajaCorte, error) {
+	_, soltar := cajaCerrar()
+	defer soltar()
+	c, err := GetCajaCorte(id)
+	if err != nil {
+		return nil, err
+	}
+	last, err := LastCajaCorte(c.Caja)
+	if err != nil {
+		return nil, err
+	}
+	if last == nil || last.ID != c.ID {
+		return nil, ErrCajaNoUltimo
+	}
+	ini := CajaConfigGet(cajaInicioKey(c.Caja))
+	if c.Hasta > ini {
+		if err := CajaConfigSet(cajaInicioKey(c.Caja), c.Hasta); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := db.DB.Exec("DELETE FROM caja_cortes WHERE id = ?", id); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// GetCajaCorte — un corte con su reporte.
+func GetCajaCorte(id int64) (*CajaCorte, error) {
+	c, err := scanCajaCorte(db.DB.QueryRow(cajaCorteSelect+" WHERE id = ?", id), true)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrCajaNotFound
+	}
+	return c, err
+}
+
+// ListCajaCortes — cortes entre dos fechas (YYYY-MM-DD), el más nuevo primero.
+func ListCajaCortes(desde, hasta string, limit, offset int) ([]CajaCorte, int, error) {
+	where := " WHERE 1 = 1"
+	args := []interface{}{}
+	if desde != "" {
+		where += " AND created_at >= ?"
+		args = append(args, desde+" 00:00:00")
+	}
+	if hasta != "" {
+		where += " AND created_at <= ?"
+		args = append(args, hasta+" 23:59:59")
+	}
+	var total int
+	if err := db.DB.QueryRow("SELECT COUNT(*) FROM caja_cortes"+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := db.DB.Query(cajaCorteSelect+where+" ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?", append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []CajaCorte{}
+	for rows.Next() {
+		c, err := scanCajaCorte(rows, false)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, *c)
+	}
+	return out, total, rows.Err()
+}
+
+/* ---------------- movimientos de caja ---------------- */
+
+// CajaMovimiento — una entrada o salida de dinero que no es venta.
+type CajaMovimiento struct {
+	ID           int64   `json:"id"`
+	Caja         string  `json:"caja"`
+	Tipo         string  `json:"tipo"`
+	Concepto     string  `json:"concepto"`
+	ConceptoTxt  string  `json:"concepto_txt"`
+	Forma        string  `json:"forma_pago"`
+	Monto        float64 `json:"monto"`
+	Comentario   string  `json:"comentario"`
+	Referencia   string  `json:"referencia"`
+	Usuario      string  `json:"usuario"`
+	Fecha        string  `json:"fecha"`
+	Cancelado    bool    `json:"cancelado"`
+	CanceladoPor string  `json:"cancelado_por,omitempty"`
+	CanceladoAt  string  `json:"cancelado_at,omitempty"`
+	// ¿Ya entró en un corte? (no se puede cancelar sin que lo refleje el siguiente)
+	EnCorte bool `json:"en_corte"`
+
+	enVentana, canceladoEnVentana bool
+}
+
+const cajaMovSelect = `SELECT id, caja, tipo, concepto, forma_pago, monto, comentario, referencia, usuario,
+	DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'), cancelado, cancelado_por, COALESCE(DATE_FORMAT(cancelado_at, '%Y-%m-%d %H:%i:%s'), '')
+	FROM caja_movimientos`
+
+func scanCajaMov(sc interface{ Scan(...interface{}) error }) (CajaMovimiento, error) {
+	var m CajaMovimiento
+	err := sc.Scan(&m.ID, &m.Caja, &m.Tipo, &m.Concepto, &m.Forma, &m.Monto, &m.Comentario, &m.Referencia, &m.Usuario,
+		&m.Fecha, &m.Cancelado, &m.CanceladoPor, &m.CanceladoAt)
+	m.ConceptoTxt = CajaConceptos[m.Concepto].Label
+	return m, err
+}
+
+func listCajaMovsWindow(q cajaQuerier, caja, desde, hasta string) ([]CajaMovimiento, error) {
+	rows, err := q.Query(cajaMovSelect+` WHERE caja = ? AND ((created_at > ? AND created_at <= ?) OR (cancelado = 1 AND cancelado_at > ? AND cancelado_at <= ?))
+		ORDER BY created_at, id`, caja, desde, hasta, desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []CajaMovimiento{}
+	for rows.Next() {
+		m, err := scanCajaMov(rows)
+		if err != nil {
+			return nil, err
+		}
+		m.enVentana = m.Fecha > desde && m.Fecha <= hasta
+		m.canceladoEnVentana = m.Cancelado && m.CanceladoAt > desde && m.CanceladoAt <= hasta
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// ListCajaMovimientos — los movimientos entre dos fechas (YYYY-MM-DD).
+func ListCajaMovimientos(caja, desde, hasta string) ([]CajaMovimiento, error) {
+	rows, err := db.DB.Query(cajaMovSelect+" WHERE caja = ? AND created_at >= ? AND created_at <= ? ORDER BY created_at DESC, id DESC LIMIT 1000",
+		caja, desde+" 00:00:00", hasta+" 23:59:59")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	last, _ := LastCajaCorte(caja)
+	cerrado := ""
+	if last != nil || CajaConfigGet(cajaInicioKey(caja)) != "" {
+		cerrado = cajaVentana(caja, last)
+	}
+	out := []CajaMovimiento{}
+	for rows.Next() {
+		m, err := scanCajaMov(rows)
+		if err != nil {
+			return nil, err
+		}
+		m.EnCorte = cerrado != "" && m.Fecha <= cerrado
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// CreateCajaMovimiento registra una entrada o salida de caja.
+func CreateCajaMovimiento(m CajaMovimiento) (*CajaMovimiento, error) {
+	cc, ok := CajaConceptos[m.Concepto]
+	if !ok {
+		return nil, ErrCajaConcepto
+	}
+	if cajaFP[m.Forma] == "" || (m.Forma == "credito" && !cc.Credito) {
+		return nil, ErrCajaForma
+	}
+	m.Monto = round2(m.Monto)
+	if m.Monto <= 0 || m.Monto > 10000000 {
+		return nil, ErrCajaMonto
+	}
+	if m.Caja == "" {
+		m.Caja = CajaDefault
+	}
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
+	m.Tipo = cc.Tipo
+	m.Comentario = cut(strings.TrimSpace(m.Comentario), 200)
+	m.Referencia = cut(strings.TrimSpace(m.Referencia), 80)
+	now := posNow()
+	res, err := db.DB.Exec(`INSERT INTO caja_movimientos (caja, tipo, concepto, forma_pago, monto, comentario, referencia, usuario, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.Caja, m.Tipo, m.Concepto, m.Forma, m.Monto, m.Comentario, m.Referencia, m.Usuario, now)
+	if err != nil {
+		return nil, err
+	}
+	m.ID, _ = res.LastInsertId()
+	m.Fecha = now
+	m.ConceptoTxt = cc.Label
+	return &m, nil
+}
+
+// CancelCajaMovimiento cancela un movimiento (se revierte en el corte en
+// que se cancela).
+func CancelCajaMovimiento(id int64, por string) (*CajaMovimiento, error) {
+	m, err := scanCajaMov(db.DB.QueryRow(cajaMovSelect+" WHERE id = ?", id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrCajaMovNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if m.Cancelado {
+		return nil, ErrCajaMovCancelado
+	}
+	fin := cajaEscribe() // candado de la caja (ver cajaGate)
+	defer fin()
+	now := posNow()
+	if _, err := db.DB.Exec("UPDATE caja_movimientos SET cancelado = 1, cancelado_por = ?, cancelado_at = ? WHERE id = ? AND cancelado = 0", por, now, id); err != nil {
+		return nil, err
+	}
+	m.Cancelado, m.CanceladoPor, m.CanceladoAt = true, por, now
+	return &m, nil
+}
+
+func cut(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+/* ---------------- propinas ---------------- */
+
+// CajaPropinas — propinas pendientes de corte (o un corte de propinas).
+type CajaPropinas struct {
+	ID       int64      `json:"id,omitempty"`
+	Usuario  string     `json:"usuario,omitempty"`
+	Desde    string     `json:"desde"`
+	Hasta    string     `json:"hasta"`
+	Montos   CajaMontos `json:"montos"`
+	Efectivo float64    `json:"efectivo"` // informativo: no entra al corte
+	Total    float64    `json:"total"`    // total a repartir (sin efectivo)
+	Ventas   int        `json:"ventas"`
+}
+
+func lastPropinaCorte(caja string) (*CajaPropinas, error) {
+	var p CajaPropinas
+	err := db.DB.QueryRow(`SELECT id, usuario, COALESCE(DATE_FORMAT(desde, '%Y-%m-%d %H:%i:%s'), ''), DATE_FORMAT(hasta, '%Y-%m-%d %H:%i:%s'),
+			efectivo, tarjeta, transferencia, vales, cheque, total
+		FROM caja_propina_cortes WHERE caja = ? ORDER BY hasta DESC, id DESC LIMIT 1`, caja).
+		Scan(&p.ID, &p.Usuario, &p.Desde, &p.Hasta, &p.Efectivo, &p.Montos.Tarjeta, &p.Montos.Transferencia, &p.Montos.Vales, &p.Montos.Cheque, &p.Total)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return &p, err
+}
+
+// PendingPropinas — propinas desde el último corte de propinas.
+func PendingPropinas(caja string) (*CajaPropinas, *CajaPropinas, error) {
+	return pendingPropinas(caja, posNow())
+}
+
+func pendingPropinas(caja, hasta string) (*CajaPropinas, *CajaPropinas, error) {
+	last, err := lastPropinaCorte(caja)
+	if err != nil {
+		return nil, nil, err
+	}
+	desde := "2000-01-01 00:00:00"
+	if last != nil {
+		desde = last.Hasta
+	}
+	p := &CajaPropinas{Desde: desde, Hasta: hasta}
+	rows, err := db.DB.Query(`SELECT propina, propina_forma FROM pos_sales
+		WHERE propina > 0 AND cancelada = 0 AND created_at > ? AND created_at <= ?`, desde, hasta)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v float64
+		var f string
+		if err := rows.Scan(&v, &f); err != nil {
+			return nil, nil, err
+		}
+		p.Ventas++
+		if f == "efectivo" || f == "" {
+			p.Efectivo += v
+		} else {
+			p.Montos.Add(f, v)
+		}
+	}
+	p.Efectivo = round2(p.Efectivo)
+	p.Montos.round()
+	p.Total = p.Montos.Total()
+	return p, last, rows.Err()
+}
+
+// SavePropinaCorte guarda el corte de propinas.
+func SavePropinaCorte(caja, usuario string) (*CajaPropinas, error) {
+	hasta, soltar := cajaCerrar()
+	defer soltar()
+	p, last, err := pendingPropinas(caja, hasta)
+	if err != nil {
+		return nil, err
+	}
+	if p.Ventas == 0 {
+		return nil, ErrCajaSinPropinas
+	}
+	var desdeArg interface{}
+	if last != nil {
+		desdeArg = last.Hasta
+	}
+	res, err := db.DB.Exec(`INSERT INTO caja_propina_cortes (caja, usuario, desde, hasta, efectivo, tarjeta, transferencia, vales, cheque, total, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, caja, usuario, desdeArg, p.Hasta, p.Efectivo, p.Montos.Tarjeta, p.Montos.Transferencia,
+		p.Montos.Vales, p.Montos.Cheque, p.Total, p.Hasta)
+	if err != nil {
+		return nil, err
+	}
+	p.ID, _ = res.LastInsertId()
+	p.Usuario = usuario
+	return p, nil
+}
+
+// LastPropinaCorte — el último corte de propinas (nil si no hay).
+func LastPropinaCorte(caja string) (*CajaPropinas, error) { return lastPropinaCorte(caja) }or.Cantidad++
 				r.DevProveedor.Contado += m.Monto
 				r.MovEntradas.DevPro += m.Monto
 			case "pago_credito":

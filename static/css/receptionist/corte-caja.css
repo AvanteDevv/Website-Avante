@@ -45,6 +45,10 @@ body.cc-ciego .cc-ve{ display:none !important; }
 .cc-tool.is-main:hover:not(:disabled){ background:var(--accent); filter:brightness(1.08); }
 .cc-tool.is-xls svg{ color:#1f7a3d; }
 .cc-tool.is-pdf svg{ color:#c0392b; }
+.cc-tool.is-danger{ color:#c0392b; }
+.cc-tool.is-danger svg{ color:#c0392b; }
+.cc-tool.is-danger:hover:not(:disabled){ border-color:#c0392b; background:#fdecea; }
+body.dark .cc-tool.is-danger:hover:not(:disabled){ background:rgba(231,76,60,.12); }
 .cc-tool.is-mini{ padding:6px 11px; font-size:12px; }
 
 .cc-sub{ font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:4px 0 10px; }

@@ -865,6 +865,7 @@ func main() {
 		apiReceptionist.GET("/caja/cortes", handlers.CajaListCortes)
 		apiReceptionist.POST("/caja/cortes", handlers.CajaSaveCorte)
 		apiReceptionist.GET("/caja/cortes/:id", handlers.CajaGetCorte)
+		apiReceptionist.DELETE("/caja/cortes/:id", onlyAdmin, handlers.CajaDeleteCorte)
 		apiReceptionist.POST("/caja/cortes/:id/email", handlers.CajaEmailCorte)
 		apiReceptionist.GET("/caja/propinas", handlers.CajaPropinasAPI)
 		apiReceptionist.POST("/caja/propinas", handlers.CajaSavePropinas)

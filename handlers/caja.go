@@ -174,6 +174,26 @@ func CajaGetCorte(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"corte": corte, "ve_calculado": ve})
 }
 
+// CajaDeleteCorte — DELETE /api/receptionist/caja/cortes/:id (solo admin).
+func CajaDeleteCorte(c *gin.Context) {
+	id, ok := cajaIDParam(c)
+	if !ok {
+		return
+	}
+	corte, err := models.DeleteCajaCorte(id)
+	switch {
+	case errors.Is(err, models.ErrCajaNotFound):
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ese corte ya no existe."})
+	case errors.Is(err, models.ErrCajaNoUltimo):
+		c.JSON(http.StatusConflict, gin.H{"error": "Solo se puede eliminar el último corte de la caja (para no descuadrar los fondos de los cortes que siguen)."})
+	case err != nil:
+		cajaFail(c, "DeleteCorte", err, "No se pudo eliminar el corte.")
+	default:
+		log.Printf("caja: %v eliminó el corte %d (%s, %s a %s, contado %.2f)", c.GetString("staff_email"), id, corte.Caja, corte.Desde, corte.Hasta, corte.TContado)
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	}
+}
+
 type cajaEmailInput struct {
 	Para     []string `json:"para"`
 	CCO      []string `json:"cco"`
