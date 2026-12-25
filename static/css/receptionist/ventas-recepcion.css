@@ -48,6 +48,10 @@ body.dark .vt-stat.is-owes strong{ color:#ffd36e; }
   transition:border-color .2s ease, box-shadow .2s ease;
 }
 .vt-mes select:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.vt-mes .av-select{ min-width:0; }
+.vt-mes .av-select:nth-of-type(1){ width:150px; }
+.vt-mes .av-select:nth-of-type(2){ width:104px; }
+.vt-mes .av-select-btn{ height:38px; font-size:13.5px; font-weight:700; }
 .vt-mes-step{ width:38px; height:38px; display:grid; place-items:center; border-radius:50%; border:1.5px solid var(--line); background:var(--white); color:var(--ink); cursor:pointer; transition:border-color .2s ease, color .2s ease, transform .15s ease; }
 .vt-mes-step svg{ width:17px; height:17px; }
 .vt-mes-step:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
@@ -150,6 +154,7 @@ body.dark .vt-owes b{ color:#ffd36e; }
   .vt-range input{ font-size:16px; }
   .vt-mes{ flex-wrap:nowrap; }
   .vt-mes select{ flex:1 1 0; min-width:0; font-size:16px; }
+  .vt-mes .av-select:nth-of-type(1), .vt-mes .av-select:nth-of-type(2){ flex:1 1 0; width:auto; }
 }
 .vt-rastreo{ display:block; margin-top:2px; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:10.5px; color:var(--muted); word-break:break-word; }
 

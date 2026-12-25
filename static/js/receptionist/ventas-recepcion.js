@@ -95,6 +95,8 @@
     var ys = '';
     for (var y = t.getFullYear(); y >= y0; y--) ys += '<option value="' + y + '">' + y + '</option>';
     $('vtMesY').innerHTML = ys;
+    // Dropdown animado de Avante (av-select.js), como el estatus del pedido.
+    if (window.AvSelect) { window.AvSelect.enhance($('vtMesM')); window.AvSelect.enhance($('vtMesY')); }
   })();
   function syncMes() {
     var p = state.mes.split('-');
