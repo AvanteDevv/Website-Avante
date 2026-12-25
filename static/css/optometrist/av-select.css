@@ -23,11 +23,21 @@
 
 .av-select-menu{
   position:absolute; top:calc(100% + 8px); left:0; min-width:100%; z-index:60;
-  max-height:280px; overflow-y:auto; scrollbar-width:thin;
+  max-height:280px; overflow-y:auto;
   background:var(--white, #fff); border:1px solid var(--line, #DDE3FA); border-radius:14px; padding:6px;
   box-shadow:0 20px 40px -18px rgba(20,40,120,.32);
   opacity:0; transform:translateY(-8px) scale(.98); transform-origin:top center; pointer-events:none;
   transition:opacity .22s var(--ease, ease), transform .22s var(--ease, ease);
+}
+/* Scrollbar de Avante (delgada, redondeada). scrollbar-width/color solo
+   en Firefox: en Chrome/Brave ganan sobre ::-webkit-scrollbar y se ve la
+   del navegador. */
+.av-select-menu::-webkit-scrollbar{ width:6px; }
+.av-select-menu::-webkit-scrollbar-track{ background:transparent; margin:6px 0; }
+.av-select-menu::-webkit-scrollbar-thumb{ background:var(--line, #DDE3FA); border-radius:100px; }
+.av-select-menu::-webkit-scrollbar-thumb:hover{ background:var(--blue-300, #8992FF); }
+@supports not selector(::-webkit-scrollbar){
+  .av-select-menu{ scrollbar-width:thin; scrollbar-color:var(--line, #DDE3FA) transparent; }
 }
 .av-select.is-open .av-select-menu{ opacity:1; transform:none; pointer-events:auto; }
 .av-select.is-up .av-select-menu{ top:auto; bottom:calc(100% + 8px); transform:translateY(8px) scale(.98); transform-origin:bottom center; }
