@@ -58,12 +58,17 @@
   }
 
   /* ---------- filtros ---------- */
-  var state = { period: 'hoy', desde: '', hasta: '', q: '', estado: '' };
+  // mes: 'YYYY-MM' del filtro "Por mes". primera: fecha de la venta más
+  // vieja (con "Todo"), para el reporte en PDF.
+  var state = { period: 'hoy', desde: '', hasta: '', q: '', estado: '', mes: '', primera: '' };
   try {
     var saved = JSON.parse(localStorage.getItem('avanteVentasFiltro') || '{}');
     if (saved.period) state.period = saved.period;
     if (saved.period === 'rango') { state.desde = saved.desde || ''; state.hasta = saved.hasta || ''; }
+    if (/^\d{4}-\d{2}$/.test(saved.mes || '')) state.mes = saved.mes;
   } catch (e) { /* sin almacenamiento */ }
+  function mesActual() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1); }
+  if (!state.mes) state.mes = mesActual();
 
   function rangeFor(period) {
     var t = new Date(); t.setHours(0, 0, 0, 0);
@@ -73,16 +78,57 @@
     if (period === 'mes') d1 = new Date(t.getFullYear(), t.getMonth(), 1);
     if (period === 'mespasado') { d1 = new Date(t.getFullYear(), t.getMonth() - 1, 1); d2 = new Date(t.getFullYear(), t.getMonth(), 0); }
     if (period === 'rango') return { desde: state.desde || iso(t), hasta: state.hasta || iso(t) };
+    if (period === 'pormes') {
+      var mm = /^(\d{4})-(\d{2})$/.exec(state.mes) || [0, t.getFullYear(), t.getMonth() + 1];
+      d1 = new Date(+mm[1], +mm[2] - 1, 1); d2 = new Date(+mm[1], +mm[2], 0);
+      return { desde: iso(d1), hasta: iso(d2), mes: true };
+    }
+    // Todo: sin fecha de inicio (todas las ventas hasta hoy).
+    if (period === 'todo') return { desde: '', hasta: iso(t), todo: true };
     return { desde: iso(d1), hasta: iso(d2) };
   }
+
+  /* ---------- Por mes: mes y año con flechas ---------- */
+  (function () {
+    var t = new Date(), y0 = Math.min(2024, t.getFullYear());
+    $('vtMesM').innerHTML = MESES_L.map(function (m, i) { return '<option value="' + pad(i + 1) + '">' + m.charAt(0).toUpperCase() + m.slice(1) + '</option>'; }).join('');
+    var ys = '';
+    for (var y = t.getFullYear(); y >= y0; y--) ys += '<option value="' + y + '">' + y + '</option>';
+    $('vtMesY').innerHTML = ys;
+  })();
+  function syncMes() {
+    var p = state.mes.split('-');
+    if (!$('vtMesY').querySelector('option[value="' + p[0] + '"]')) $('vtMesY').insertAdjacentHTML('beforeend', '<option value="' + p[0] + '">' + p[0] + '</option>');
+    $('vtMesY').value = p[0]; $('vtMesM').value = p[1];
+    var cur = mesActual();
+    $('vtMesNext').disabled = state.mes >= cur;
+    // Meses que todavía no llegan (del año actual): no se pueden elegir.
+    Array.prototype.forEach.call($('vtMesM').options, function (o) { o.disabled = (p[0] + '-' + o.value) > cur; });
+  }
+  function setMes(v) {
+    var cur = mesActual();
+    state.mes = v > cur ? cur : v;
+    syncFilters(); load();
+  }
+  ['vtMesM', 'vtMesY'].forEach(function (id) {
+    $(id).addEventListener('change', function () { setMes($('vtMesY').value + '-' + $('vtMesM').value); });
+  });
+  function stepMes(n) {
+    var p = state.mes.split('-'), d = new Date(+p[0], +p[1] - 1 + n, 1);
+    setMes(d.getFullYear() + '-' + pad(d.getMonth() + 1));
+  }
+  $('vtMesPrev').addEventListener('click', function () { stepMes(-1); });
+  $('vtMesNext').addEventListener('click', function () { stepMes(1); });
 
   function syncFilters() {
     $('vtPeriod').querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-period') === state.period); });
     $('vtEstado').querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-estado') === state.estado); });
     $('vtRange').hidden = state.period !== 'rango';
+    $('vtMes').hidden = state.period !== 'pormes';
+    syncMes();
     var r = rangeFor(state.period);
     $('vtDesde').value = r.desde; $('vtHasta').value = r.hasta;
-    try { localStorage.setItem('avanteVentasFiltro', JSON.stringify({ period: state.period, desde: state.desde, hasta: state.hasta })); } catch (e) {}
+    try { localStorage.setItem('avanteVentasFiltro', JSON.stringify({ period: state.period, desde: state.desde, hasta: state.hasta, mes: state.mes })); } catch (e) {}
   }
 
   $('vtPeriod').addEventListener('click', function (e) {
@@ -118,12 +164,14 @@
     var my = ++reqId;
     var r = rangeFor(state.period);
     var url = '/api/receptionist/pos/ventas?desde=' + r.desde + '&hasta=' + r.hasta +
-      '&q=' + encodeURIComponent(state.q) + '&estado=' + encodeURIComponent(state.estado);
+      '&q=' + encodeURIComponent(state.q) + '&estado=' + encodeURIComponent(state.estado) +
+      (r.todo || r.mes ? '&todo=1' : ''); // un mes o todo pueden pasar de 1,000
     $('vtBody').classList.add('is-loading');
     return Promise.all([api(url), estatusReady]).then(function (res) {
       var d = res[0];
       if (my !== reqId) return;
       items = d.items || [];
+      if (r.todo && !state.q && !state.estado) state.primera = items.length ? String(items[items.length - 1].fecha).slice(0, 10) : '';
       render(d.totales || {}, r);
     }).catch(function (err) {
       if (my !== reqId) return;
@@ -136,6 +184,8 @@
   }
 
   function periodLabel(r) {
+    if (r.todo) return 'todas las ventas';
+    if (r.mes) { var a = parseISO(r.desde); return MESES_L[a.getMonth()] + ' de ' + a.getFullYear(); }
     if (r.desde === r.hasta) return fechaLarga(r.desde);
     return fechaCorta(r.desde) + ' – ' + fechaCorta(r.hasta);
   }
@@ -592,7 +642,9 @@
       return { desde: an + '-01-01', hasta: an + '-12-31', titulo: 'Reporte del año', sub: 'año ' + an + ' (enero a diciembre)', anio: an };
     }
     var r = rangeFor(state.period);
-    return { desde: r.desde, hasta: r.hasta, titulo: 'Reporte de ventas', sub: periodLabel(r) };
+    // Todo: desde la primera venta (para las gráficas por mes).
+    if (r.todo) return { desde: state.primera || r.hasta, hasta: r.hasta, titulo: 'Reporte de ventas', sub: 'todas las ventas (desde el ' + fechaLarga(state.primera || r.hasta) + ')' };
+    return { desde: r.desde, hasta: r.hasta, titulo: r.mes ? 'Reporte del mes' : 'Reporte de ventas', sub: periodLabel(r) };
   }
   function cap(x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
   function syncExp() {
