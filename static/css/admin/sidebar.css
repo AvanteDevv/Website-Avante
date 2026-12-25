@@ -419,3 +419,16 @@ body .cuenta-shell{
 }
 @keyframes admNavBadgeIn{ from{ transform:scale(.4); opacity:0; } to{ transform:none; opacity:1; } }
 @media (prefers-reduced-motion:reduce){ .cuenta-nav-link .cuenta-nav-badge{ animation:none; } }
+/* =========================================================
+   Fondo azulado de la esquina: una sola vez, sin repetirse como
+   mosaico (antes, al bajar o en la franja de la muesca del iPhone
+   en horizontal, empezaba otra "copia" en blanco y el azul se cortaba).
+   En celular horizontal se estira hasta la orilla real de la pantalla.
+   ========================================================= */
+html body.cuenta-body, html body.admin-body{ background-repeat:no-repeat; }
+@media (pointer:coarse) and (orientation:landscape){
+  html body.cuenta-body, html body.admin-body{
+    background-size:calc(100% + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) 100%;
+    background-position:calc(0px - env(safe-area-inset-left, 0px)) 0;
+  }
+}
