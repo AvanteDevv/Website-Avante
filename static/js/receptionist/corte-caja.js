@@ -378,10 +378,20 @@
   $('ccSPrev').addEventListener('click', function () { if (sState.page > 1) { sState.page--; loadSearch(); } });
   $('ccSNext').addEventListener('click', function () { if (sState.page < sState.pages) { sState.page++; loadSearch(); } });
   function markSel(tr) {
+    if (tr && !tr.classList.contains('is-selected')) sweepRow(tr);
     $('ccSBody').querySelectorAll('tr').forEach(function (x) { x.classList.toggle('is-selected', x === tr); });
     sState.sel = tr ? Number(tr.getAttribute('data-id')) : null;
     $('ccSSelect').disabled = !sState.sel;
     if ($('ccSDelete')) $('ccSDelete').disabled = !sState.sel;
+  }
+  // Barrido azul continuo: cada celda arranca cuando el barrido llega a
+  // ella y dura lo que mide (velocidad pareja en toda la fila).
+  function sweepRow(tr) {
+    var total = tr.offsetWidth || 1, dur = 0.42;
+    Array.prototype.forEach.call(tr.children, function (td) {
+      td.style.animationDelay = (td.offsetLeft / total * dur).toFixed(3) + 's';
+      td.style.animationDuration = Math.max(0.04, td.offsetWidth / total * dur).toFixed(3) + 's';
+    });
   }
   $('ccSBody').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) markSel(tr); });
   $('ccSBody').addEventListener('dblclick', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) { markSel(tr); pickSearch(); } });
