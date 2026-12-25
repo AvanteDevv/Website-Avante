@@ -93,7 +93,6 @@
           <button type="button" class="cc-tool" data-act="email" data-need="reporte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg><span>Email</span><kbd>F11</kbd></button>
           <button type="button" class="cc-tool" data-act="imprimir" data-need="reporte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imp</span><kbd>Ctrl+P</kbd></button>
           <button type="button" class="cc-tool" data-act="ticket" data-need="corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Ticket</span><kbd>Alt+T</kbd></button>
-          {{if .EsAdmin}}<button type="button" class="cc-tool is-danger" data-act="eliminar" data-need="corte" title="Solo el último corte de la caja (por ejemplo, uno de prueba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>Eliminar</span></button>{{end}}
         </div>
 
         <div class="cc-subtabs" id="ccSubtabs">
@@ -297,8 +296,9 @@
         <span>Página <b id="ccSPage">1</b> de <b id="ccSPages">1</b></span>
         <button type="button" id="ccSNext" aria-label="Página siguiente">›</button>
       </div>
-      <p class="cc-hint">Doble clic (o selecciónalo y presiona Enter) para abrir el corte.</p>
-      <div class="staff-form-actions">
+      <p class="cc-hint">Doble clic (o selecciónalo y presiona Enter) para abrir el corte.{{if .EsAdmin}} Para borrar uno de prueba, selecciónalo y presiona <b>Eliminar</b> (solo el último de la caja).{{end}}</p>
+      <div class="staff-form-actions cc-search-actions">
+        {{if .EsAdmin}}<button type="button" class="cc-tool is-danger" id="ccSDelete" disabled title="Solo el último corte de la caja (por ejemplo, uno de prueba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>Eliminar</span><kbd>Supr</kbd></button>{{end}}
         <button type="button" class="btn small" data-close>Cerrar</button>
         <button type="button" class="btn solid small" id="ccSSelect" disabled>Seleccionar</button>
       </div>

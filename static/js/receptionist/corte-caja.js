@@ -355,6 +355,7 @@
     return api(url).then(function (d) {
       sState.list = d.cortes || []; sState.pages = d.paginas || 1; sState.sel = null;
       $('ccSSelect').disabled = true;
+      if ($('ccSDelete')) $('ccSDelete').disabled = true;
       $('ccSPage').textContent = sState.page; $('ccSPages').textContent = sState.pages;
       $('ccSPrev').disabled = sState.page <= 1; $('ccSNext').disabled = sState.page >= sState.pages;
       $('ccSEmpty').hidden = sState.list.length > 0;
@@ -380,6 +381,7 @@
     $('ccSBody').querySelectorAll('tr').forEach(function (x) { x.classList.toggle('is-selected', x === tr); });
     sState.sel = tr ? Number(tr.getAttribute('data-id')) : null;
     $('ccSSelect').disabled = !sState.sel;
+    if ($('ccSDelete')) $('ccSDelete').disabled = !sState.sel;
   }
   $('ccSBody').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) markSel(tr); });
   $('ccSBody').addEventListener('dblclick', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) { markSel(tr); pickSearch(); } });
@@ -387,10 +389,12 @@
     var tr = e.target.closest('tr[data-id]');
     if (!tr) return;
     if (e.key === 'Enter') { markSel(tr); pickSearch(); }
+    if (e.key === 'Delete' && ADMIN) { markSel(tr); eliminarCorte(sState.sel); e.preventDefault(); }
     if (e.key === 'ArrowDown' && tr.nextElementSibling) { tr.nextElementSibling.focus(); markSel(tr.nextElementSibling); e.preventDefault(); }
     if (e.key === 'ArrowUp' && tr.previousElementSibling) { tr.previousElementSibling.focus(); markSel(tr.previousElementSibling); e.preventDefault(); }
   });
   $('ccSSelect').addEventListener('click', pickSearch);
+  if ($('ccSDelete')) $('ccSDelete').addEventListener('click', function () { eliminarCorte(sState.sel); });
   function pickSearch() {
     if (!sState.sel) return;
     closeModal(searchModal);
@@ -889,15 +893,17 @@
   /* ---------- botones ---------- */
   var ACTS = {
     buscar: openSearch, previa: previa, excel: excel, pdf: pdfDownload, email: email, imprimir: imprimir,
-    ticket: function () { printTicket(); },
-    eliminar: eliminarCorte
+    ticket: function () { printTicket(); }
   };
-  // Solo admin: borra el último corte de la caja (por ejemplo, uno de
-  // prueba). Lo que se quedó en caja en ese corte ya no entra como fondo y
-  // lo de su periodo no se vuelve a contar.
-  function eliminarCorte() {
-    var c = current;
-    if (!c || !ADMIN) return;
+  // Solo admin, desde Buscar: borra el último corte de la caja (por
+  // ejemplo, uno de prueba). Lo que se quedó en caja en ese corte ya no
+  // entra como fondo y lo de su periodo no se vuelve a contar.
+  function eliminarCorte(id) {
+    if (!id || !ADMIN) return;
+    api(API + '/cortes/' + id).then(function (d) { confirmarEliminar(d.corte); })
+      .catch(function (err) { toast(err.message, 'error'); });
+  }
+  function confirmarEliminar(c) {
     var queda = FORMAS.reduce(function (s, f) { return s + Math.max(0, r2((c.contado_fp[f] || 0) - (c.retiro_fp[f] || 0))); }, 0);
     confirmBox('¿Eliminar el corte del ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.fecha) + ' (' + esc(c.usuario) + ')?<br><br>' +
       (queda > 0 ? 'Los <b>' + money(queda) + '</b> que quedaron en caja en ese corte ya no se contarán como fondo. ' : '') +
@@ -905,8 +911,8 @@
       'Sí, eliminar', true).then(function (ok) {
       if (!ok) return;
       api(API + '/cortes/' + c.id, { method: 'DELETE' }).then(function () {
-        current = null;
-        renderExt(); renderDetalle(); syncTools();
+        if (current && current.id === c.id) { current = null; renderExt(); renderDetalle(); syncTools(); }
+        loadSearch();
         loadEstado();
         toast('Corte eliminado.');
       }).catch(function (err) { toast(err.message, 'error'); });
