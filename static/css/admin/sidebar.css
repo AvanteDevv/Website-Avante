@@ -421,14 +421,25 @@ body .cuenta-shell{
 @media (prefers-reduced-motion:reduce){ .cuenta-nav-link .cuenta-nav-badge{ animation:none; } }
 /* =========================================================
    Fondo azulado de la esquina: una sola vez, sin repetirse como
-   mosaico (antes, al bajar o en la franja de la muesca del iPhone
-   en horizontal, empezaba otra "copia" en blanco y el azul se cortaba).
-   En celular horizontal se estira hasta la orilla real de la pantalla.
+   mosaico (antes, al bajar, empezaba otra "copia" y el azul se cortaba).
    ========================================================= */
 html body.cuenta-body, html body.admin-body{ background-repeat:no-repeat; }
-@media (pointer:coarse) and (orientation:landscape){
-  html body.cuenta-body, html body.admin-body{
-    background-size:calc(100% + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) 100%;
-    background-position:calc(0px - env(safe-area-inset-left, 0px)) 0;
+
+/* =========================================================
+   iPhone con isla dinámica / muesca (viewport-fit=cover en las
+   páginas del panel): el fondo, el menú y el oscurecido llegan a toda
+   la pantalla, y el contenido se aparta de la isla y de las orillas.
+   ========================================================= */
+body.cuenta-body, body.admin-body{
+  padding-left:env(safe-area-inset-left, 0px);
+  padding-right:env(safe-area-inset-right, 0px);
+}
+.staff-toast-stack{ right:calc(20px + env(safe-area-inset-right, 0px)); }
+@media (max-width:900px), (pointer:coarse) and (max-height:520px){
+  .mnav-toggle{ left:calc(14px + env(safe-area-inset-left, 0px)); }
+  .cuenta-sidebar,
+  .cuenta-sidebar.shrink{
+    width:calc(min(300px, 86vw) + env(safe-area-inset-left, 0px)) !important;
+    padding-left:calc(16px + env(safe-area-inset-left, 0px));
   }
 }
