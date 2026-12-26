@@ -30,9 +30,10 @@ func MicaCatSQL(c string) string {
 }
 
 // EsMicaSQL — expresión SQL (0/1): el artículo es una mica (de una
-// categoría de micas y no servicio).
+// categoría de micas), ya sea producto o servicio: hay micas que se
+// dan de alta como servicio porque las hace el laboratorio.
 func EsMicaSQL(t string) string {
-	return "(" + t + ".servicio = 0 AND COALESCE((SELECT " + MicaCatSQL("ce") + " FROM inv_categorias ce WHERE ce.id = " + t + ".categoria_id), 0) = 1)"
+	return "(COALESCE((SELECT " + MicaCatSQL("ce") + " FROM inv_categorias ce WHERE ce.id = " + t + ".categoria_id), 0) = 1)"
 }
 
 // ExpressServicio: el servicio express del Punto de venta.

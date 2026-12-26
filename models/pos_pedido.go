@@ -11,7 +11,8 @@ import (
 )
 
 // Cada venta (compra) del Punto de venta que lleva productos abre un
-// pedido con UNA clave de rastreo. No cuentan los servicios ni los
+// pedido con UNA clave de rastreo. No cuentan los servicios (salvo las
+// micas dadas de alta como servicio: las hace el laboratorio) ni los
 // artículos marcados "sin clave de rastreo" (microfibra, estuche…): si la
 // venta solo trae esos, no se crea clave. Abre un pedido en "orders" con su clave de rastreo (la misma que usa
 // la página pública de Rastreo y el panel de Laboratorio). Así:
@@ -70,7 +71,8 @@ func CreatePosPedido(saleID int64, by string) (*PosPedido, error) {
 		SELECT COALESCE(it.inventory_id, 0), it.descripcion, it.cantidad, it.importe
 		FROM pos_sale_items it
 		LEFT JOIN inventory_items inv ON inv.id = it.inventory_id
-		WHERE it.sale_id = ? AND it.cargo_express = 0 AND COALESCE(inv.servicio, 0) = 0 AND COALESCE(inv.sin_rastreo, 0) = 0
+		WHERE it.sale_id = ? AND it.cargo_express = 0 AND COALESCE(inv.sin_rastreo, 0) = 0
+		  AND (COALESCE(inv.servicio, 0) = 0 OR COALESCE(`+EsMicaSQL("inv")+`, 0) = 1)
 		ORDER BY it.id`, saleID)
 	if err != nil {
 		return nil, err
