@@ -957,3 +957,33 @@ body.dark .pos-line-del:hover{ background:rgba(231,76,60,.16); color:#ff8a7a; }
   .pos-perfil-ind{ transition:none; }
   #posPerfilModal [data-ppane]:not([hidden]), .pos-client-edit:hover svg, .pos-client-reprint:hover svg{ animation:none; }
 }
+
+/* =========================================================
+   Lista de clientes (Cambiar): entra con rebote, opciones en cascada
+   y se recoge al cerrar
+   ========================================================= */
+.pos-client-drop{ transform-origin:50% 0; animation:posDropIn .32s cubic-bezier(.34,1.4,.64,1); }
+.pos-client-drop.is-closing{ animation:posDropOut .17s cubic-bezier(.4,0,1,1) forwards; pointer-events:none; }
+@keyframes posDropIn{ from{ opacity:0; transform:translateY(-10px) scaleY(.92) scaleX(.98); } to{ opacity:1; transform:none; } }
+@keyframes posDropOut{ to{ opacity:0; transform:translateY(-8px) scaleY(.94) scaleX(.98); } }
+.pos-client-drop.is-entering .pos-client-list > *{ animation:posOptIn .34s cubic-bezier(.22,1,.36,1) both; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(1){ animation-delay:.04s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(2){ animation-delay:.07s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(3){ animation-delay:.10s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(4){ animation-delay:.13s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(5){ animation-delay:.16s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(6){ animation-delay:.19s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(7){ animation-delay:.22s; }
+.pos-client-drop.is-entering .pos-client-list > :nth-child(n+8){ animation-delay:.25s; }
+.pos-client-drop.is-entering .pos-client-new{ animation:posOptIn .34s .2s cubic-bezier(.22,1,.36,1) both; }
+@keyframes posOptIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+/* Pasar el cursor por una opción: se recorre un poco */
+.pos-client-opt{ transition:background .15s var(--ease), transform .2s var(--ease); }
+.pos-client-opt:hover{ transform:translateX(3px); }
+.pos-client-opt:active{ transform:translateX(3px) scale(.98); }
+.pos-client-new{ transition:background .15s var(--ease), transform .15s var(--ease), border-color .2s var(--ease); }
+.pos-client-new:hover{ border-style:solid; }
+.pos-client-new:active{ transform:scale(.97); }
+@media (prefers-reduced-motion:reduce){
+  .pos-client-drop, .pos-client-drop.is-closing, .pos-client-drop.is-entering .pos-client-list > *, .pos-client-drop.is-entering .pos-client-new{ animation:none; }
+}

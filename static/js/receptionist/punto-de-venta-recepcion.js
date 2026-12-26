@@ -513,7 +513,15 @@
     }).catch(function () {});
   }
 
+  // Al abrir: la caja baja con un rebote y las opciones entran una tras
+  // otra (solo en el primer momento, no a cada letra que se escribe).
+  // Al cerrar: se recoge antes de ocultarse.
+  var dropTimer = 0, dropEnterTimer = 0;
   function openDrop() {
+    clearTimeout(dropTimer); clearTimeout(dropEnterTimer);
+    drop.classList.remove('is-closing');
+    drop.classList.add('is-entering');
+    dropEnterTimer = setTimeout(function () { drop.classList.remove('is-entering'); }, 900);
     drop.hidden = false;
     $('posClient').classList.add('is-open');
     clientSearch.value = '';
@@ -522,7 +530,13 @@
     fetchCitasHoy();
     setTimeout(function () { clientSearch.focus(); }, 30);
   }
-  function closeDrop() { drop.hidden = true; $('posClient').classList.remove('is-open'); }
+  function closeDrop() {
+    $('posClient').classList.remove('is-open');
+    if (drop.hidden || drop.classList.contains('is-closing')) return;
+    drop.classList.add('is-closing');
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(function () { drop.hidden = true; drop.classList.remove('is-closing', 'is-entering'); }, 170);
+  }
   $('posClientBtn').addEventListener('click', function (e) { e.stopPropagation(); drop.hidden ? openDrop() : closeDrop(); });
   $('posClientPick').addEventListener('click', function (e) { if (!e.target.closest('#posClientBtn, #posClientEdit, #posClientName') && drop.hidden) openDrop(); });
   // El nombre: abre su perfil (o el buscador si todavía no hay cliente).
