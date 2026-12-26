@@ -175,7 +175,7 @@ body.dark .pos-stock.is-serv{ background:rgba(90,110,255,.18); color:#a9b4ff; }
 .pos-client-search{ display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:11px; background:var(--accent-soft); }
 .pos-client-search svg{ width:15px; height:15px; color:var(--accent); flex-shrink:0; }
 .pos-client-search input{ border:none; outline:none; background:none; flex:1; min-width:0; font-family:var(--sans); font-size:13.5px; color:var(--ink); }
-.pos-client-list{ max-height:260px; overflow-y:auto; margin:6px 0; display:flex; flex-direction:column; gap:2px; scrollbar-width:thin; }
+.pos-client-list{ max-height:260px; overflow-y:auto; margin:6px 0; display:flex; flex-direction:column; gap:2px; }
 .pos-client-opt{
   display:flex; align-items:center; gap:10px; width:100%; text-align:left; cursor:pointer;
   padding:8px; border:none; border-radius:11px; background:none; font-family:var(--sans);
@@ -223,7 +223,7 @@ body.dark .pos-cita-tag.is-done{ background:rgba(27,175,122,.16); color:#5fd6a4;
 .pos-lines-head span{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
 .pos-clear{ border:none; background:none; cursor:pointer; font-family:var(--sans); font-size:12px; font-weight:700; color:#c0392b; }
 .pos-clear:disabled{ opacity:.35; cursor:default; }
-.pos-lines{ flex:1; min-height:0; overflow-y:auto; padding:0 12px; display:flex; flex-direction:column; gap:8px; scrollbar-width:thin; }
+.pos-lines{ flex:1; min-height:0; overflow-y:auto; padding:0 12px; display:flex; flex-direction:column; gap:8px; }
 .pos-line{
   padding:10px 12px; border-radius:14px; border:1.5px solid var(--line); background:var(--white);
 }
@@ -819,4 +819,56 @@ body.dark .pos-line-xrow-in > span, body.dark .pos-line-xrow-in > strong, body.d
   .admin-modal-overlay .admin-modal-card{ max-height:calc(100dvh - 16px); }
   .admin-modal-overlay .admin-modal-head{ padding:10px 16px; }
   .admin-modal-overlay .admin-modal-body{ padding:12px 16px 14px; }
+}
+
+/* =========================================================
+   Scrollbar de Avante (delgada, redondeada, azul al pasar el cursor) en
+   todo lo que se desliza del Punto de venta: lista de clientes, la venta,
+   folios, tablas y ventanas. scrollbar-width/color solo en Firefox: en
+   Chrome/Brave ganan sobre ::-webkit-scrollbar y se veía la del navegador.
+   ========================================================= */
+.pos-client-list::-webkit-scrollbar,
+.pos-lines::-webkit-scrollbar,
+.pc-folio-list::-webkit-scrollbar,
+.pos-perfil-table::-webkit-scrollbar,
+.pos-cr-table-wrap::-webkit-scrollbar,
+.pos-layout .pos-cart::-webkit-scrollbar,
+.admin-modal-body::-webkit-scrollbar{ width:6px; height:6px; }
+.pos-client-list::-webkit-scrollbar-track,
+.pos-lines::-webkit-scrollbar-track,
+.pc-folio-list::-webkit-scrollbar-track,
+.pos-perfil-table::-webkit-scrollbar-track,
+.pos-cr-table-wrap::-webkit-scrollbar-track,
+.pos-layout .pos-cart::-webkit-scrollbar-track,
+.admin-modal-body::-webkit-scrollbar-track{ background:transparent; margin:6px 0; }
+.pos-client-list::-webkit-scrollbar-thumb,
+.pos-lines::-webkit-scrollbar-thumb,
+.pc-folio-list::-webkit-scrollbar-thumb,
+.pos-perfil-table::-webkit-scrollbar-thumb,
+.pos-cr-table-wrap::-webkit-scrollbar-thumb,
+.pos-layout .pos-cart::-webkit-scrollbar-thumb,
+.admin-modal-body::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
+.pos-client-list::-webkit-scrollbar-thumb:hover,
+.pos-lines::-webkit-scrollbar-thumb:hover,
+.pc-folio-list::-webkit-scrollbar-thumb:hover,
+.pos-perfil-table::-webkit-scrollbar-thumb:hover,
+.pos-cr-table-wrap::-webkit-scrollbar-thumb:hover,
+.pos-layout .pos-cart::-webkit-scrollbar-thumb:hover,
+.admin-modal-body::-webkit-scrollbar-thumb:hover{ background:var(--blue-300, #8992FF); }
+.pos-client-list::-webkit-scrollbar-button,
+.pos-lines::-webkit-scrollbar-button,
+.pc-folio-list::-webkit-scrollbar-button,
+.pos-perfil-table::-webkit-scrollbar-button,
+.pos-cr-table-wrap::-webkit-scrollbar-button,
+.pos-layout .pos-cart::-webkit-scrollbar-button,
+.admin-modal-body::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+.pos-client-list::-webkit-scrollbar-corner,
+.pos-lines::-webkit-scrollbar-corner,
+.pc-folio-list::-webkit-scrollbar-corner,
+.pos-perfil-table::-webkit-scrollbar-corner,
+.pos-cr-table-wrap::-webkit-scrollbar-corner,
+.pos-layout .pos-cart::-webkit-scrollbar-corner,
+.admin-modal-body::-webkit-scrollbar-corner{ background:transparent; }
+@supports not selector(::-webkit-scrollbar){
+  .pos-client-list, .pos-lines, .pc-folio-list, .pos-perfil-table, .pos-cr-table-wrap, .pos-layout .pos-cart, .admin-modal-body{ scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
 }
