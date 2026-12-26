@@ -647,6 +647,31 @@ html.hc-embed .admin-modal-card.pf-card{
 }
 html.hc-embed .pf-card .pf-head{ flex-shrink:0; }
 html.hc-embed .pf-card .pf-body{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+/* Scrollbar de Avante (delgada, redondeada, azul al pasar el cursor) en la
+   ventana embebida, en la ficha y en su fondo. scrollbar-width/color solo
+   en Firefox: en Chrome/Brave ganan sobre ::-webkit-scrollbar. */
+html.hc-embed::-webkit-scrollbar,
+.admin-modal-overlay::-webkit-scrollbar,
+.pf-body::-webkit-scrollbar{ width:6px; height:6px; }
+html.hc-embed::-webkit-scrollbar-track,
+.admin-modal-overlay::-webkit-scrollbar-track,
+.pf-body::-webkit-scrollbar-track{ background:transparent; margin:8px 0; }
+html.hc-embed::-webkit-scrollbar-thumb,
+.admin-modal-overlay::-webkit-scrollbar-thumb,
+.pf-body::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
+html.hc-embed::-webkit-scrollbar-thumb:hover,
+.admin-modal-overlay::-webkit-scrollbar-thumb:hover,
+.pf-body::-webkit-scrollbar-thumb:hover{ background:var(--blue-300, #8992FF); }
+html.hc-embed::-webkit-scrollbar-button,
+.admin-modal-overlay::-webkit-scrollbar-button,
+.pf-body::-webkit-scrollbar-button{ display:none; height:0; }
+/* La barra de la página es del <html>: en modo oscuro (que vive en el
+   <body>) toma el gris oscuro de Avante. */
+html.hc-embed:has(body.dark)::-webkit-scrollbar-thumb{ background:#2B2B2B; }
+html.hc-embed:has(body.dark)::-webkit-scrollbar-thumb:hover{ background:#8992FF; }
+@supports not selector(::-webkit-scrollbar){
+  html.hc-embed, .admin-modal-overlay, .pf-body{ scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+}
 /* Paginación de la lista de pacientes (20 por página) */
 .hc-pager{
   display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px;
