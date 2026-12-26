@@ -234,11 +234,32 @@
     var l = lineOf(Number(b.closest('.pos-line').getAttribute('data-id')));
     if (!l) return;
     var act = b.getAttribute('data-act');
+    // Quitar (✕, o "−" con 1): el renglón sale deslizándose antes de irse.
+    if (act === 'del' || (act === 'minus' && l.cantidad <= 1)) { leaveLine(l, b.closest('.pos-line')); return; }
     if (act === 'plus') { if (l.cantidad < l.stock) l.cantidad += 1; }
-    if (act === 'minus') { if (l.cantidad > 1) l.cantidad -= 1; else lines = lines.filter(function (x) { return x !== l; }); }
-    if (act === 'del') lines = lines.filter(function (x) { return x !== l; });
+    if (act === 'minus') l.cantidad -= 1;
     renderCart(); renderProducts();
+    bumpLine(l.id, act === 'plus' ? 'up' : 'down');
   });
+  // + / −: la cantidad y el importe dan un pequeño salto.
+  function bumpLine(id, dir) {
+    var row = linesEl.querySelector('.pos-line[data-id="' + id + '"]');
+    if (!row) return;
+    [row.querySelector('.pos-qty input'), row.querySelector('.pos-line-total')].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove('is-bump-up', 'is-bump-down');
+      void el.offsetWidth;
+      el.classList.add(dir === 'up' ? 'is-bump-up' : 'is-bump-down');
+    });
+  }
+  function leaveLine(l, row) {
+    if (!row || row.classList.contains('is-leaving')) return;
+    row.classList.add('is-leaving');
+    setTimeout(function () {
+      lines = lines.filter(function (x) { return x !== l; });
+      renderCart(); renderProducts();
+    }, 260);
+  }
   linesEl.addEventListener('change', function (e) {
     var inp = e.target;
     var l = lineOf(Number(inp.closest('.pos-line').getAttribute('data-id')));
@@ -309,7 +330,16 @@
       if (dy > 90) closeSheet(); else cartEl.style.transform = '';
     });
   })();
-  $('posClearBtn').addEventListener('click', function () { lines = []; renderCart(); renderProducts(); });
+  // Vaciar: los renglones salen uno tras otro y luego se limpia la venta.
+  var clearing = false;
+  $('posClearBtn').addEventListener('click', function () {
+    if (clearing || !lines.length) return;
+    var rows = linesEl.querySelectorAll('.pos-line');
+    if (!rows.length) { lines = []; renderCart(); renderProducts(); return; }
+    clearing = true;
+    Array.prototype.forEach.call(rows, function (r, i) { r.style.animationDelay = Math.min(i, 6) * 45 + 'ms'; r.classList.add('is-leaving'); });
+    setTimeout(function () { clearing = false; lines = []; renderCart(); renderProducts(); }, 260 + Math.min(rows.length - 1, 6) * 45);
+  });
 
   /* ---------- aviso corto ---------- */
   var toastEl;

@@ -872,3 +872,36 @@ body.dark .pos-line-xrow-in > span, body.dark .pos-line-xrow-in > strong, body.d
 @supports not selector(::-webkit-scrollbar){
   .pos-client-list, .pos-lines, .pc-folio-list, .pos-perfil-table, .pos-cr-table-wrap, .pos-layout .pos-cart, .admin-modal-body{ scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
 }
+
+/* =========================================================
+   Animaciones de Vaciar, ✕, + y −
+   ========================================================= */
+.pos-clear{ padding:4px 10px; margin-right:-10px; border-radius:100px; transition:background .2s var(--ease), color .2s var(--ease), transform .15s var(--ease); }
+.pos-clear:hover:not(:disabled){ background:#fdecea; }
+.pos-clear:active:not(:disabled){ transform:scale(.9); }
+body.dark .pos-clear:hover:not(:disabled){ background:rgba(231,76,60,.16); color:#ff8a7a; }
+
+.pos-line-del{ transition:background .2s var(--ease), color .2s var(--ease), transform .3s cubic-bezier(.34,1.56,.64,1); }
+.pos-line-del:hover{ transform:rotate(90deg) scale(1.1); }
+.pos-line-del:active{ transform:rotate(90deg) scale(.85); }
+body.dark .pos-line-del:hover{ background:rgba(231,76,60,.16); color:#ff8a7a; }
+
+.pos-qty button{ transition:background .18s var(--ease), color .18s var(--ease), transform .12s var(--ease); }
+.pos-qty button:hover:not(:disabled){ background:var(--accent); color:#fff; }
+.pos-qty button:active:not(:disabled){ transform:scale(.82); }
+
+/* La cantidad y el importe saltan al usar + / − */
+.pos-qty input.is-bump-up, .pos-line-total.is-bump-up{ animation:posBumpUp .32s cubic-bezier(.34,1.56,.64,1); }
+.pos-qty input.is-bump-down, .pos-line-total.is-bump-down{ animation:posBumpDown .32s cubic-bezier(.34,1.56,.64,1); }
+.pos-line-total{ display:inline-block; }
+@keyframes posBumpUp{ 0%{ transform:translateY(5px) scale(.9); opacity:.5; } 100%{ transform:none; opacity:1; } }
+@keyframes posBumpDown{ 0%{ transform:translateY(-5px) scale(.9); opacity:.5; } 100%{ transform:none; opacity:1; } }
+
+/* Quitar / vaciar: el renglón sale deslizándose a la derecha */
+.pos-line.is-leaving{ animation:posLineOut .26s cubic-bezier(.4,0,1,1) both; pointer-events:none; }
+@keyframes posLineOut{ to{ opacity:0; transform:translateX(28px) scale(.96); } }
+
+@media (prefers-reduced-motion:reduce){
+  .pos-line.is-leaving, .pos-qty input.is-bump-up, .pos-qty input.is-bump-down,
+  .pos-line-total.is-bump-up, .pos-line-total.is-bump-down{ animation:none; }
+}
