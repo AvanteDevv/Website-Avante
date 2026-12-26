@@ -638,7 +638,15 @@ html.hc-embed .cuenta-header,
 html.hc-embed .hc-stats{ display:none !important; }
 html.hc-embed body .cuenta-shell{ display:block; padding:14px 14px 30px; }
 html.hc-embed .admin-modal-overlay{ padding:10px; }
-html.hc-embed .admin-modal-card.pf-card{ max-height:calc(100vh - 20px); }
+/* La ficha cabe en la ventana: el encabezado (nombre y botones) queda
+   fijo y el contenido se desliza por dentro (antes se salía de la tarjeta
+   y quedaba encima de la lista de pacientes). */
+html.hc-embed .admin-modal-card.pf-card{
+  max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+html.hc-embed .pf-card .pf-head{ flex-shrink:0; }
+html.hc-embed .pf-card .pf-body{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 /* Paginación de la lista de pacientes (20 por página) */
 .hc-pager{
   display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px;
