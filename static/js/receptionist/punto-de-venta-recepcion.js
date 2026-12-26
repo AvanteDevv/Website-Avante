@@ -827,9 +827,29 @@
     if (hoy.getMonth() + 1 < +m[2] || (hoy.getMonth() + 1 === +m[2] && hoy.getDate() < +m[3])) a--;
     return a >= 0 && a < 130 ? a + ' años' : '';
   }
-  function setPerfilTab(t) {
+  // Píldora que se desliza hasta la pestaña elegida (Perfil · Compras ·
+  // Exámenes); el contenido entra con un fade suave.
+  var perfilTabs = perfilModal.querySelector('.pos-perfil-tabs');
+  var perfilInd = document.createElement('span');
+  perfilInd.className = 'pos-perfil-ind';
+  perfilInd.setAttribute('aria-hidden', 'true');
+  perfilTabs.insertBefore(perfilInd, perfilTabs.firstChild);
+  perfilTabs.classList.add('has-ind');
+  function movePerfilInd(instant) {
+    var on = perfilTabs.querySelector('[data-ptab].is-on');
+    if (!on || !on.offsetWidth) return;
+    if (instant) perfilInd.style.transition = 'none';
+    perfilInd.style.width = on.offsetWidth + 'px';
+    perfilInd.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    if (instant) { void perfilInd.offsetWidth; perfilInd.style.transition = ''; }
+  }
+  window.addEventListener('resize', function () { movePerfilInd(true); });
+  function setPerfilTab(t, instant) {
     perfilModal.querySelectorAll('[data-ptab]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-ptab') === t); });
     perfilModal.querySelectorAll('[data-ppane]').forEach(function (p) { p.hidden = p.getAttribute('data-ppane') !== t; });
+    movePerfilInd(instant);
+    // Al abrir la ventana, se acomoda cuando ya se ve (tras su animación).
+    if (instant) setTimeout(function () { movePerfilInd(true); }, 60);
   }
   perfilModal.querySelector('.pos-perfil-tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ptab]');
@@ -849,12 +869,13 @@
     $('posPerfilDatos').innerHTML = '<p class="pos-perfil-loading">Cargando perfil…</p>';
     $('posPerfilCompras').innerHTML = '';
     $('posPerfilExamenes').innerHTML = '';
-    setPerfilTab('datos');
     openModal(perfilModal);
+    setPerfilTab('datos', true);
     api('/api/receptionist/pos/clientes/' + c.id + '/perfil').then(function (p) {
       if (!client || client.id !== c.id) return;
       if (p.cliente) { client = p.cliente; renderClient(); }
       renderPerfil(p);
+      movePerfilInd(true); // los contadores (Compras 3…) cambian el ancho
     }).catch(function (err) {
       $('posPerfilDatos').innerHTML = '<p class="pos-perfil-loading">' + esc(err.message) + '</p>';
     });

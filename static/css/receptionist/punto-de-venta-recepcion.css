@@ -905,3 +905,55 @@ body.dark .pos-line-del:hover{ background:rgba(231,76,60,.16); color:#ff8a7a; }
   .pos-line.is-leaving, .pos-qty input.is-bump-up, .pos-qty input.is-bump-down,
   .pos-line-total.is-bump-up, .pos-line-total.is-bump-down{ animation:none; }
 }
+
+/* =========================================================
+   Animaciones: pestañas del perfil, editar cliente, Cambiar e
+   Imprimir ticket de su última venta
+   ========================================================= */
+/* Pestañas: una píldora blanca se desliza a la elegida */
+.pos-perfil-tabs.has-ind{ position:relative; }
+.pos-perfil-ind{
+  position:absolute; top:4px; bottom:4px; left:0; width:0; border-radius:10px; z-index:0;
+  background:var(--white); box-shadow:0 1px 4px rgba(20,10,60,.12); pointer-events:none;
+  transition:transform .38s cubic-bezier(.22,1,.36,1), width .38s cubic-bezier(.22,1,.36,1);
+}
+.pos-perfil-tabs.has-ind button{ position:relative; z-index:1; }
+.pos-perfil-tabs.has-ind button.is-on{ background:none; box-shadow:none; }
+.pos-perfil-tabs button:hover:not(.is-on){ color:var(--accent); }
+.pos-perfil-tabs button:active{ transform:scale(.96); }
+.pos-perfil-tabs button{ transition:background .18s var(--ease), color .25s var(--ease), transform .12s var(--ease); }
+#posPerfilModal [data-ppane]:not([hidden]){ animation:posPaneIn .3s cubic-bezier(.22,1,.36,1); }
+@keyframes posPaneIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+
+/* Editar cliente: el lápiz "escribe" */
+.pos-client-edit:hover{ transform:none; }
+.pos-client-edit:hover svg{ animation:posPencil .6s ease-in-out; }
+.pos-client-edit:active{ transform:scale(.88); }
+.pos-client-edit svg{ transform-origin:20% 80%; }
+@keyframes posPencil{
+  0%,100%{ transform:none; }
+  20%{ transform:rotate(-14deg) translate(-1px,1px); }
+  40%{ transform:rotate(6deg) translate(1px,0); }
+  60%{ transform:rotate(-10deg) translate(-1px,1px); }
+  80%{ transform:rotate(4deg); }
+}
+
+/* Cambiar: se levanta un poco */
+.pos-client-change{ transition:border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease), box-shadow .25s var(--ease); }
+.pos-client-change:hover{ transform:translateY(-2px); box-shadow:0 8px 16px -10px rgba(91,33,255,.55); }
+.pos-client-change:active{ transform:translateY(0) scale(.94); box-shadow:none; }
+
+/* Imprimir ticket: la impresora saca la hoja */
+.pos-client-reprint:hover:not(.is-loading) svg{ animation:posPrint .55s cubic-bezier(.34,1.56,.64,1); }
+.pos-client-reprint:active{ transform:scale(.97); }
+@keyframes posPrint{
+  0%{ transform:none; }
+  35%{ transform:translateY(-3px) scale(1.08); }
+  65%{ transform:translateY(1px); }
+  100%{ transform:none; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .pos-perfil-ind{ transition:none; }
+  #posPerfilModal [data-ppane]:not([hidden]), .pos-client-edit:hover svg, .pos-client-reprint:hover svg{ animation:none; }
+}
