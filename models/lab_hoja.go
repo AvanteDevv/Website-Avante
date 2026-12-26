@@ -352,6 +352,20 @@ func ventaLlevaLab(saleID int64) bool {
 	return n > 0
 }
 
+// PedidoVentaFolio — folio de la venta (Punto de venta) de un pedido; 0
+// si el pedido no viene de una venta.
+func PedidoVentaFolio(orderID int64) (int64, error) {
+	var folio sql.NullInt64
+	err := db.DB.QueryRow("SELECT pos_sale_id FROM orders WHERE id = ?", orderID).Scan(&folio)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrOrderNotFound
+	}
+	if err != nil {
+		return 0, err
+	}
+	return folio.Int64, nil
+}
+
 // MarkPedidoSinHoja — la venta no lleva orden de laboratorio.
 func MarkPedidoSinHoja(orderID int64) error {
 	_, err := db.DB.Exec("UPDATE orders SET lab_sin_hoja = 1 WHERE id = ? AND pos_sale_id IS NOT NULL", orderID)

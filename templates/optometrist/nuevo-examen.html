@@ -46,6 +46,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>
           Historial clínico
         </button>
+        <button type="button" class="btn thin hc-split-btn" id="tkSplitBtn" hidden title="Ver el ticket de la venta al lado mientras haces la orden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+          Ver ticket
+        </button>
         {{end}}{{end}}
         <a href="{{if .Doc}}{{if eq .Doc "garantia"}}/optometrist/garantias{{else}}/optometrist/ordenes-lab{{end}}{{else}}/optometrist/examen-vista{{end}}" class="btn thin">Cancelar</a>
         <button type="button" class="btn thin" id="wizardBackBtn">Atrás</button>
@@ -111,13 +115,18 @@
   <!-- Dos pantallas: la historia clínica del paciente al lado de la orden -->
   <aside class="hc-split" id="hcSplit" hidden>
     <div class="hc-split-head">
-      <strong>Historial clínico</strong>
+      <strong id="hcSplitTitle">Historial clínico</strong>
+      <div class="hc-split-tabs" id="hcSplitTabs" hidden>
+        <button type="button" data-mode="hc" class="is-on">Historial clínico</button>
+        <button type="button" data-mode="ticket">Ticket</button>
+      </div>
       <a href="#" id="hcSplitPop" target="_blank" rel="noopener" title="Para verlo en el otro monitor">Abrir en otra ventana</a>
       <button type="button" class="hc-split-x" id="hcSplitClose" aria-label="Cerrar historial clínico">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <iframe id="hcSplitFrame" title="Historial clínico"></iframe>
+    <iframe id="tkSplitFrame" title="Ticket de la venta" hidden></iframe>
   </aside>
   {{end}}{{end}}
 </div>

@@ -977,6 +977,7 @@ func main() {
 		apiOptometrist.GET("/plantillas/laboratorio", handlers.GetLabExamTemplateHandler)
 		apiOptometrist.GET("/ventas-pendientes", handlers.VentasPendientesOrden)
 		apiOptometrist.POST("/ventas-pendientes/:id/sin-orden", handlers.VentaSinOrden)
+		apiOptometrist.GET("/ventas-pendientes/:id/ticket", handlers.PedidoTicket)
 		apiOptometrist.GET("/plantillas/garantia", handlers.GetGarantiaTemplateHandler)
 		apiOptometrist.GET("/plantillas/:id", handlers.GetExamTemplate)
 		apiOptometrist.POST("/plantillas", handlers.CreateExamTemplate)

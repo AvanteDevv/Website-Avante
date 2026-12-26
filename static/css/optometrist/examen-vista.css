@@ -628,6 +628,19 @@ body.has-hc-split .cuenta-shell{ align-items:flex-start; }
 .hc-split-x svg{ width:14px; height:14px; }
 .hc-split-x:hover{ color:var(--blue-500); border-color:var(--blue-500); }
 .hc-split iframe{ flex:1; width:100%; border:0; background:var(--blue-50); }
+.hc-split iframe[hidden]{ display:none; }
+/* Pestañas Historial clínico · Ticket (cuando la orden viene de una venta) */
+.hc-split-tabs{ flex:1; display:flex; gap:4px; padding:3px; border-radius:100px; background:var(--blue-50); width:max-content; max-width:max-content; }
+.hc-split-tabs[hidden]{ display:none; }
+.hc-split-tabs button{
+  border:0; background:transparent; color:var(--grey); font:inherit; font-size:12.5px; font-weight:700;
+  padding:6px 14px; border-radius:100px; cursor:pointer; transition:background .25s ease, color .25s ease, box-shadow .25s ease;
+}
+.hc-split-tabs button:hover:not(.is-on){ color:var(--blue-500); }
+.hc-split-tabs button.is-on{ background:var(--blue-500); color:#fff; box-shadow:0 6px 14px -8px rgba(4,28,255,.6); }
+.hc-split-head .hc-split-tabs + a{ margin-left:auto; }
+#tkSplitFrame{ background:#e9ecf5; }
+body.dark #tkSplitFrame{ background:#0d1022; }
 @media (max-width:1099px){
   .hc-split{ position:fixed; inset:12px; z-index:300; height:auto; flex:none; }
 }

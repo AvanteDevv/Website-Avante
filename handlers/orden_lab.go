@@ -300,6 +300,23 @@ func VentasPendientesOrden(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ventas": list})
 }
 
+// PedidoTicket — GET /api/optometrist/ventas-pendientes/:id/ticket
+// El ticket digital de la venta de ese pedido (para verlo al lado mientras
+// se hace la orden de laboratorio). → { folio, path }
+func PedidoTicket(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Pedido inválido."})
+		return
+	}
+	folio, err := models.PedidoVentaFolio(id)
+	if err != nil || folio <= 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Este pedido no tiene ticket de venta."})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"folio": folio, "path": TicketPublicPath(folio)})
+}
+
 // VentaSinOrden — POST /api/optometrist/ventas-pendientes/:id/sin-orden
 // Esa venta no lleva orden de laboratorio: el trabajo pasa al tablero sin hoja.
 func VentaSinOrden(c *gin.Context) {
