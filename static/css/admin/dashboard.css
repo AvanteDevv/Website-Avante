@@ -493,3 +493,32 @@ body.dark .db-pe-ctl label b{ color:#9aa3ff; }
 .db-pe-st{ display:inline-block; padding:3px 9px; border-radius:100px; font-size:11px; font-weight:700; white-space:nowrap; }
 .db-pe-st.is-ok{ color:var(--green); background:color-mix(in srgb, var(--green) 13%, transparent); }
 .db-pe-st.is-pend{ color:var(--amber); background:color-mix(in srgb, var(--amber) 15%, transparent); }
+
+/* Gráfica del punto de equilibrio */
+.db-pe-chart{ height:280px; }
+.db-pe-lines line{ vector-effect:non-scaling-stroke; stroke-linecap:round; fill:none; }
+.db-pe-inc{ stroke:#041cff; stroke-width:2.5; }
+body.dark .db-pe-inc{ stroke:#8992ff; }
+.db-pe-cost{ stroke:#e2554a; stroke-width:2.5; }
+.db-pe-fixed{ stroke:#a5abc4; stroke-width:1.6; stroke-dasharray:6 5; }
+.db-pe-vline{ stroke:var(--ink); stroke-width:1.2; stroke-dasharray:3 4; opacity:.55; }
+.db-pe-now{ stroke:#f0a500; stroke-width:1.6; stroke-dasharray:2 4; }
+.db-pe-loss{ fill:rgba(226,85,74,.13); }
+.db-pe-gain{ fill:rgba(31,157,85,.13); }
+.db-pe-lines, .db-pe-loss, .db-pe-gain{ clip-path:inset(0 100% 0 0); }
+.db-pane.is-in .db-pe-lines, .db-pane.is-in .db-pe-loss, .db-pane.is-in .db-pe-gain{ animation:dbPeReveal 1.1s var(--ease) .3s forwards; }
+@keyframes dbPeReveal{ to{ clip-path:inset(0 0 0 0); } }
+.db-pe-tag{
+  position:absolute; transform:translate(-50%, calc(-100% - 10px)); display:flex; flex-direction:column; align-items:center;
+  padding:5px 10px; border-radius:10px; background:var(--db-card); border:1.5px solid var(--line); box-shadow:var(--shadow-md);
+  font-size:11px; font-weight:600; color:var(--db-muted); white-space:nowrap; pointer-events:none; font-variant-numeric:tabular-nums;
+  opacity:0; transition:opacity .4s var(--ease) 1.2s;
+}
+.db-pe-tag b{ font-size:11.5px; color:var(--ink); }
+.db-pe-tag.is-pe{ border-color:var(--ink); }
+.db-pe-tag.is-now{ top:0; transform:translate(-50%, -4px); border-color:#f0a500; }
+.db-pe-tag.is-now b{ color:#c98a00; }
+body.dark .db-pe-tag.is-now b{ color:#f0a500; }
+.db-pane.is-in .db-pe-tag{ opacity:1; }
+.db-pe-chart .db-chart-empty{ top:18%; }
+@media (max-width:720px){ .db-pe-chart{ height:230px; } }

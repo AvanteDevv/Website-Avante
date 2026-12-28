@@ -754,6 +754,10 @@
       '<div class="db-pe"><div class="db-pe-bar"><i style="--w:' + pct.toFixed(1) + '%"></i><span class="db-pe-mark" style="left:100%"></span></div>' +
       '<div class="db-pe-legend"><span><b>' + esc(money(ventas)) + '</b> vendido</span><span><b>' + esc(money(pe)) + '</b> equilibrio</span></div></div>', 'is-wide');
 
+    // Gráfica clásica del punto de equilibrio.
+    html += card('Gráfica del punto de equilibrio', 'Ingresos contra costos según el número de ventas. Donde se cruzan las líneas no se gana ni se pierde.',
+      peChart({ ticket: ticket, margen: margen, fijos: fijos, pe: pe, peVentas: pe > 0 && ticket > 0 ? pe / ticket : 0, nVentas: nVentas }), 'is-wide');
+
     // Margen estimado (mientras no estén los costos).
     var margenCtl = '<div class="db-pe-ctl"><label for="dbMargen">Margen estimado <b id="dbMargenVal">' + state.margenEst + '%</b></label>' +
       '<input type="range" id="dbMargen" min="10" max="90" step="1" value="' + state.margenEst + '"' + (usaReal ? ' disabled' : '') + '>' +
@@ -790,6 +794,74 @@
     '</div>';
     return html;
   }
+  // Gráfica: eje X = número de ventas; eje Y = pesos.
+  //   Ingresos       = ventas × ticket promedio
+  //   Costos totales = costos fijos + ventas × costo variable por venta
+  //   Costos fijos   = línea horizontal
+  // A la izquierda del cruce es pérdida (rojo) y a la derecha utilidad (verde).
+  function peChart(o) {
+    if (!(o.ticket > 0)) return empty('Hacen falta ventas en el periodo para dibujar la gráfica.');
+    var cvU = o.ticket * (1 - o.margen);
+    var ing = function (q) { return q * o.ticket; }, cos = function (q) { return o.fijos + q * cvU; };
+    var maxQ = Math.max(10, o.peVentas * 2, o.nVentas * 1.25);
+    var stepQ = niceStep(maxQ / 5); maxQ = stepQ * Math.ceil(maxQ / stepQ);
+    var maxY = Math.max(ing(maxQ), cos(maxQ), 1);
+    var stepY = niceStep(maxY / 4), divsY = Math.ceil(maxY / stepY); maxY = stepY * divsY;
+    var W = 760, H = 260, P = { l: 52, r: 14, t: 16, b: 30 };
+    var X = function (q) { return P.l + q / maxQ * (W - P.l - P.r); };
+    var Y = function (v) { return H - P.b - v / maxY * (H - P.t - P.b); };
+    var f = function (n) { return n.toFixed(1); };
+    var ax = function (v) { return v >= 1000 ? '$' + (Math.round(v / 100) / 10).toLocaleString('es-MX') + 'k' : '$' + num(v); };
+    var out = '', g, v, q;
+    for (g = 0; g <= divsY; g++) {
+      v = stepY * g;
+      out += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + f(Y(v)) + '" y2="' + f(Y(v)) + '" class="db-grid"/>' +
+        '<text x="' + (P.l - 8) + '" y="' + f(Y(v) + 3.5) + '" text-anchor="end" class="db-axis">' + ax(v) + '</text>';
+    }
+    for (q = 0; q <= maxQ + 1e-9; q += stepQ) out += '<text x="' + f(X(q)) + '" y="' + (H - 10) + '" text-anchor="middle" class="db-axis">' + num(q) + '</text>';
+    // Zonas de pérdida y utilidad.
+    var qe = Math.min(o.peVentas, maxQ);
+    if (qe > 0) out += '<polygon class="db-pe-loss" points="' + [[0, ing(0)], [qe, ing(qe)], [0, cos(0)]].map(function (p) { return f(X(p[0])) + ',' + f(Y(p[1])); }).join(' ') + '"/>';
+    out += '<polygon class="db-pe-gain" points="' + [[qe, ing(qe)], [maxQ, ing(maxQ)], [maxQ, cos(maxQ)]].map(function (p) { return f(X(p[0])) + ',' + f(Y(p[1])); }).join(' ') + '"/>';
+    var ln = function (cls, q1, v1, q2, v2) { return '<line class="' + cls + '" x1="' + f(X(q1)) + '" y1="' + f(Y(v1)) + '" x2="' + f(X(q2)) + '" y2="' + f(Y(v2)) + '"/>'; };
+    out += '<g class="db-pe-lines">' +
+      ln('db-pe-fixed', 0, o.fijos, maxQ, o.fijos) +
+      ln('db-pe-cost', 0, cos(0), maxQ, cos(maxQ)) +
+      ln('db-pe-inc', 0, 0, maxQ, ing(maxQ)) +
+      (qe > 0 ? ln('db-pe-vline', qe, 0, qe, ing(qe)) : '') +
+      (o.nVentas > 0 ? ln('db-pe-now', Math.min(o.nVentas, maxQ), 0, Math.min(o.nVentas, maxQ), maxY) : '') +
+    '</g>';
+    // Zonas para el tooltip.
+    var n = 24, sw = (W - P.l - P.r) / n, rows = [];
+    for (g = 0; g <= n; g++) {
+      q = Math.round(maxQ * g / n);
+      var u = ing(q) - cos(q);
+      rows.push([q, r2x(ing(q)), r2x(cos(q)), r2x(u)]);
+      if (g < n) {
+        var qm = Math.round(maxQ * (g + 0.5) / n), um = ing(qm) - cos(qm);
+        out += '<rect class="db-hit" x="' + f(P.l + sw * g) + '" y="' + P.t + '" width="' + f(sw) + '" height="' + (H - P.t - P.b) + '" data-tip="' + esc(
+          '<b>' + plural(qm, 'venta', 'ventas') + '</b>' +
+          '<span class="db-tip-row"><i style="background:' + C.blue + '"></i>Ingresos: <b>' + money(ing(qm)) + '</b></span>' +
+          '<span class="db-tip-row"><i style="background:' + C.red + '"></i>Costos totales: <b>' + money(cos(qm)) + '</b></span>' +
+          '<span class="db-tip-row"><i style="background:' + (um >= 0 ? C.green : C.red) + '"></i>' + (um >= 0 ? 'Utilidad' : 'Pérdida') + ': <b>' + money(Math.abs(um)) + '</b></span>') + '"/>';
+      }
+    }
+    xpAdd({ head: ['Ventas', 'Ingresos ($)', 'Costos totales ($)', 'Utilidad ($)'], rows: rows });
+    // Etiquetas en HTML (no se deforman con el ancho de la gráfica).
+    var pct = function (q) { return (X(q) / W * 100).toFixed(2) + '%'; };
+    var tags = '';
+    if (qe > 0 && o.peVentas <= maxQ) tags += '<span class="db-pe-tag is-pe" style="left:' + pct(qe) + ';top:' + (Y(ing(qe)) / H * 100).toFixed(2) + '%"><b>Equilibrio</b>' + num(Math.ceil(o.peVentas)) + ' ventas · ' + esc(moneyS(o.pe)) + '</span>';
+    if (o.nVentas > 0) tags += '<span class="db-pe-tag is-now" style="left:' + pct(Math.min(o.nVentas, maxQ)) + '"><b>Hoy</b>' + num(o.nVentas) + ' ventas</span>';
+    var legend = '<div class="db-chart-legend">' +
+      '<span><i style="background:' + C.blue + '"></i>Ingresos</span>' +
+      '<span><i style="background:' + C.red + '"></i>Costos totales</span>' +
+      '<span><i style="background:' + C.grey + '"></i>Costos fijos</span>' +
+      '<span><i style="background:' + C.amber + '"></i>Ventas del periodo</span>' +
+    '</div>';
+    return legend + '<div class="db-chart db-pe-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg>' + tags +
+      (o.fijos > 0 ? '' : '<span class="db-chart-empty">Sin costos fijos capturados: el equilibrio queda en $0</span>') + '</div>';
+  }
+
   // Margen estimado: mientras se mueve solo cambia la etiqueta; al soltar
   // se vuelve a calcular la pestaña.
   document.addEventListener('input', function (e) {
