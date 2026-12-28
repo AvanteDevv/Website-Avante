@@ -389,7 +389,9 @@
     openModal(ticketModal);
     api('/api/receptionist/pos/ventas/' + folio).then(function (d) {
       if (!d.ticket_url) throw new Error('Esta venta no tiene ticket digital.');
-      $('clTicketFrame').src = d.ticket_url;
+      // El ticket combina con el tema del panel (si no, sigue el del sistema).
+      var tema = document.body.classList.contains('dark') ? 'oscuro' : 'claro';
+      $('clTicketFrame').src = d.ticket_url + (d.ticket_url.indexOf('?') < 0 ? '?' : '&') + 'tema=' + tema;
       $('clTicketPop').href = d.ticket_url;
       $('clTicketPop').hidden = false;
     }).catch(function (err) { closeModal(ticketModal); toast(err.message); });

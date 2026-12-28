@@ -40,7 +40,10 @@
     mode = m;
     var tk = m === 'ticket';
     if (tk) {
-      if (!tkFrame.getAttribute('src')) tkFrame.src = ticketPath;
+      // El ticket combina con el tema del panel (si no, sigue el del sistema).
+      var tema = document.body.classList.contains('dark') ? 'oscuro' : 'claro';
+      var tkSrc = ticketPath + (ticketPath.indexOf('?') < 0 ? '?' : '&') + 'tema=' + tema;
+      if (tkFrame.getAttribute('src') !== tkSrc) tkFrame.src = tkSrc;
       pop.href = ticketPath;
     } else {
       if (!frame.getAttribute('src') || frame.getAttribute('src') === 'about:blank') frame.src = url(true);
