@@ -454,6 +454,7 @@
         state.adm = d;
         $('dbError').hidden = true;
         if (state.tab === 'administracion') renderPane('administracion');
+        if (state.tab === 'analisis') renderPane('analisis');
       })
       .catch(function (err) {
         if (seq !== state.admSeq) return;
@@ -695,7 +696,114 @@
     return html;
   }
 
-  var RENDER = { recepcion: paneRecepcion, optometria: paneOptometria, inventario: paneInventario, pos: panePos, administracion: paneAdministracion };
+  /* =======================================================
+     ANÁLISIS FINANCIERO: punto de equilibrio
+     Usa lo que ya está en el sistema y se completa solo conforme se
+     capture lo demás:
+       - Ventas y ticket promedio: Punto de venta (periodo elegido).
+       - Costos fijos: nómina bruta mensual (Nómina) prorrateada al
+         periodo + gastos registrados en Corte de caja › Entradas y salidas.
+       - Costo variable: costo de lo vendido con el costo de cada artículo
+         del inventario. Mientras falten costos, se usa un margen estimado
+         que se puede mover.
+     Punto de equilibrio ($) = Costos fijos ÷ margen de contribución (%)
+     Margen de contribución (%) = (Ventas − Costos variables) ÷ Ventas
+     ======================================================= */
+  var MARGEN_KEY = 'avanteMargenEst';
+  state.margenEst = (function () { var v = 0; try { v = +localStorage.getItem(MARGEN_KEY); } catch (x) {} return v >= 10 && v <= 90 ? v : 60; })();
+  function diasPeriodo(d) {
+    var a = new Date(d.desde + 'T00:00:00'), b = new Date(d.hasta + 'T00:00:00');
+    return Math.max(1, Math.round((b - a) / 864e5) + 1);
+  }
+  function paneAnalisis(d) {
+    var p = d.pos || {}, rcp = d.recepcion || {}, a = state.adm || {};
+    var dias = diasPeriodo(d), factor = dias / 30.4;
+    var ventas = +p.total || 0, nVentas = +p.ventas || 0;
+    var ticket = nVentas ? ventas / nVentas : 0;
+    // Costos fijos del periodo.
+    var nominaMes = +a.bruto || 0, nomina = nominaMes * factor;
+    var gastos = (rcp.caja_conceptos || []).filter(function (x) { return x.k === 'gasto'; }).reduce(function (s, x) { return s + (+x.n || 0); }, 0);
+    var fijos = nomina + gastos;
+    // Margen de contribución: real si hay costos capturados; si no, estimado.
+    var conCosto = +p.venta_con_costo || 0, sinCosto = +p.venta_sin_costo || 0, costo = +p.costo_vendido || 0;
+    var cobertura = conCosto + sinCosto > 0 ? conCosto / (conCosto + sinCosto) : 0;
+    var margenReal = conCosto > 0 ? (conCosto - costo) / conCosto : null;
+    var usaReal = margenReal !== null && cobertura >= 0.8;
+    var margen = usaReal ? margenReal : state.margenEst / 100;
+    var pe = margen > 0 ? fijos / margen : 0;
+    var peVentas = ticket > 0 ? Math.ceil(pe / ticket) : 0;
+    var avance = pe > 0 ? Math.min(999, ventas * 100 / pe) : 0;
+    var seguridad = ventas > 0 ? (ventas - pe) / ventas * 100 : 0;
+    var utilidad = ventas * margen - fijos;
+    var peMes = margen > 0 ? (nominaMes + gastos / factor) / margen : 0;
+
+    var html = '<div class="db-kpis">' +
+      kpi({ label: 'Punto de equilibrio', value: pe, fmt: 'money', big: true, tone: 'blue', sub: 'lo que hay que vender en ' + plural(dias, 'día', 'días') + ' para no perder' }) +
+      kpi({ label: 'Ventas necesarias', value: peVentas, big: true, sub: ticket ? 'con el ticket promedio de ' + money(ticket) : 'falta tener ventas para el ticket promedio' }) +
+      kpi({ label: 'Vendido en el periodo', value: ventas, fmt: 'money', big: true, tone: ventas >= pe && pe > 0 ? 'green' : 'amber', sub: plural(nVentas, 'venta', 'ventas') }) +
+      kpi({ label: 'Avance al equilibrio', value: avance, fmt: 'pct', tone: avance >= 100 ? 'green' : 'amber', sub: avance >= 100 ? 'ya se cubrieron los costos' : 'faltan ' + money(Math.max(0, pe - ventas)) }) +
+      kpi({ label: 'Costos fijos del periodo', value: fijos, fmt: 'money', tone: 'grey', sub: 'nómina prorrateada + gastos de caja' }) +
+      kpi({ label: 'Margen de contribución', value: margen * 100, fmt: 'pct', tone: usaReal ? 'green' : 'amber', sub: usaReal ? 'real, con el costo de lo vendido' : 'estimado (falta el costo de los artículos)' }) +
+      kpi({ label: 'Margen de seguridad', value: Math.max(-999, seguridad), fmt: 'pct', tone: seguridad >= 0 ? 'green' : 'red', sub: seguridad >= 0 ? 'cuánto pueden bajar las ventas sin perder' : 'las ventas están debajo del equilibrio' }) +
+      kpi({ label: utilidad >= 0 ? 'Utilidad estimada' : 'Pérdida estimada', value: Math.abs(utilidad), fmt: 'money', tone: utilidad >= 0 ? 'green' : 'red', sub: 'ventas × margen − costos fijos' }) +
+    '</div>';
+
+    // Barra: vendido contra punto de equilibrio.
+    var pct = pe > 0 ? Math.min(100, ventas * 100 / pe) : 0;
+    html += card('Ventas contra punto de equilibrio', 'Del ' + esc(d.desde) + ' al ' + esc(d.hasta) + ' · un mes completo necesitaría unos <b>' + esc(money(peMes)) + '</b>.',
+      '<div class="db-pe"><div class="db-pe-bar"><i style="--w:' + pct.toFixed(1) + '%"></i><span class="db-pe-mark" style="left:100%"></span></div>' +
+      '<div class="db-pe-legend"><span><b>' + esc(money(ventas)) + '</b> vendido</span><span><b>' + esc(money(pe)) + '</b> equilibrio</span></div></div>', 'is-wide');
+
+    // Margen estimado (mientras no estén los costos).
+    var margenCtl = '<div class="db-pe-ctl"><label for="dbMargen">Margen estimado <b id="dbMargenVal">' + state.margenEst + '%</b></label>' +
+      '<input type="range" id="dbMargen" min="10" max="90" step="1" value="' + state.margenEst + '"' + (usaReal ? ' disabled' : '') + '>' +
+      '<small>' + (usaReal ? 'Ya se usa el margen real: el ' + Math.round(cobertura * 100) + '% de lo vendido tiene costo capturado.'
+        : 'Lo que queda de cada venta después de pagar el armazón, las micas, etc. ' + (conCosto > 0 ? 'Con los costos capturados hasta hoy da ' + Math.round(margenReal * 100) + '%, pero solo cubren el ' + Math.round(cobertura * 100) + '% de lo vendido.' : 'Cuando se capture el costo de los artículos se calcula solo.')) + '</small></div>';
+
+    var esta = function (ok, txt) { return '<span class="db-pe-st ' + (ok ? 'is-ok' : 'is-pend') + '">' + (ok ? 'Capturado' : (txt || 'Pendiente')) + '</span>'; };
+    var filas = [
+      ['<b>Ventas del periodo</b><small>Punto de venta</small>', money(ventas), esta(nVentas > 0, 'Sin ventas')],
+      ['<b>Ticket promedio</b><small>ventas ÷ número de ventas</small>', money(ticket), esta(nVentas > 0, 'Sin ventas')],
+      ['<b>Nómina bruta</b><small>' + (a.sin_sueldo ? plural(a.sin_sueldo, 'trabajador sin sueldo capturado', 'trabajadores sin sueldo capturado') : 'Nómina') + ' · ' + money(nominaMes) + ' al mes</small>', money(nomina), esta(nominaMes > 0 && !a.sin_sueldo, nominaMes > 0 ? 'Incompleta' : 'Pendiente')],
+      ['<b>Gastos de caja</b><small>Corte de caja › Entradas y salidas (concepto Gasto)</small>', money(gastos), esta(gastos > 0, 'Sin gastos')],
+      ['<b>Costo de lo vendido</b><small>costo de cada artículo del inventario' + (p.piezas_sin_costo ? ' · ' + plural(p.piezas_sin_costo, 'pieza vendida sin costo', 'piezas vendidas sin costo') : '') + '</small>', money(costo), esta(cobertura >= 0.999, cobertura > 0 ? Math.round(cobertura * 100) + '% capturado' : 'Pendiente')],
+      ['<b>Renta del local</b>', '—', esta(false)],
+      ['<b>Luz, agua, internet y teléfono</b>', '—', esta(false)],
+      ['<b>Contador y honorarios</b>', '—', esta(false)],
+      ['<b>Cargas patronales</b><small>IMSS, INFONAVIT, impuesto sobre nómina</small>', '—', esta(false)],
+      ['<b>Software, hosting y terminal bancaria</b><small>cuotas fijas</small>', '—', esta(false)],
+      ['<b>Publicidad fija, seguros y mantenimiento</b>', '—', esta(false)],
+      ['<b>Comisión bancaria por venta con tarjeta</b><small>% de lo cobrado con tarjeta (' + money(p.tarjeta || 0) + ')</small>', '—', esta(false)],
+      ['<b>Comisiones a vendedores</b>', '—', esta(false)]
+    ];
+    html += '<div class="db-grid-2">' +
+      card('Cómo se calcula', 'Punto de equilibrio = costos fijos ÷ margen de contribución.',
+        '<div class="db-pe-calc">' +
+          '<div><span>Costos fijos</span><b>' + esc(money(fijos)) + '</b></div>' +
+          '<div><span>÷ Margen de contribución</span><b>' + Math.round(margen * 100) + '%</b></div>' +
+          '<div class="is-total"><span>= Punto de equilibrio</span><b>' + esc(money(pe)) + '</b></div>' +
+          '<div><span>÷ Ticket promedio</span><b>' + esc(money(ticket)) + '</b></div>' +
+          '<div class="is-total"><span>= Ventas necesarias</span><b>' + num(peVentas) + '</b></div>' +
+        '</div>' + margenCtl) +
+      card('Datos que usa', 'Lo pendiente se suma solo conforme se vaya capturando en el sistema.',
+        table([{ t: 'Concepto' }, { t: 'En el periodo', num: true }, { t: 'Estado' }], filas)) +
+    '</div>';
+    return html;
+  }
+  // Margen estimado: mientras se mueve solo cambia la etiqueta; al soltar
+  // se vuelve a calcular la pestaña.
+  document.addEventListener('input', function (e) {
+    if (e.target.id !== 'dbMargen') return;
+    var lbl = document.getElementById('dbMargenVal'); if (lbl) lbl.textContent = e.target.value + '%';
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id !== 'dbMargen') return;
+    state.margenEst = +e.target.value;
+    try { localStorage.setItem(MARGEN_KEY, state.margenEst); } catch (x) {}
+    if (state.tab === 'analisis') renderPane('analisis');
+  });
+
+  var RENDER = { recepcion: paneRecepcion, optometria: paneOptometria, inventario: paneInventario, pos: panePos, administracion: paneAdministracion, analisis: paneAnalisis };
 
   /* ---------------- animación de entrada ---------------- */
   function countUp(el) {
@@ -723,8 +831,7 @@
   // Pestañas que todavía no tienen contenido (se irán llenando).
   var PRONTO = {
     estadisticas: 'Aquí van a ir las estadísticas.',
-    contabilidad: 'Aquí va a ir la contabilidad.',
-    analisis: 'Aquí van a ir los análisis financieros, empezando por el punto de equilibrio: cuánto hay que vender para cubrir los costos fijos y variables (sin ganar ni perder).'
+    contabilidad: 'Aquí va a ir la contabilidad.'
   };
   function sinPeriodo(tab) { return tab === 'administracion' || tab === 'marketing' || !!PRONTO[tab]; }
   function xpEnd(tab) { state.xp[tab] = XP; XP = null; syncXp(); ponerLogos(); }
@@ -752,6 +859,8 @@
       return;
     }
     if (!state.data) return;
+    // Análisis financiero necesita la nómina (Administración).
+    if (tab === 'analisis' && (!state.adm || state.adm.anio !== state.admAnio)) { loadAdm(); return; }
     pane.innerHTML = RENDER[tab](state.data); xpEnd(tab);
     pane.setAttribute('data-for', state.data.desde + state.data.hasta);
     if (animate !== false) animateIn(pane);

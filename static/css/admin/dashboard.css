@@ -467,3 +467,29 @@ body.dark .db-xp-menu button:hover{ background:rgba(137,146,255,.14); }
 /* Logos (Excel, CSV, PDF) del bucket en lugar del cuadrito de color */
 .db-xp-menu b.has-logo{ background:none !important; width:30px; height:30px; border-radius:0; }
 .db-xp-menu b.has-logo img{ width:100%; height:100%; object-fit:contain; display:block; }
+
+/* ---------- Análisis financiero: punto de equilibrio ---------- */
+.db-pe{ display:flex; flex-direction:column; gap:10px; padding-top:4px; }
+.db-pe-bar{ position:relative; height:16px; border-radius:100px; background:var(--line); overflow:visible; }
+.db-pe-bar i{ position:absolute; inset:0 auto 0 0; width:0; border-radius:100px; background:linear-gradient(90deg, var(--blue-600), var(--blue-300,#8992FF)); transition:width 1s var(--ease); }
+.db-pane.is-in .db-pe-bar i{ width:var(--w); }
+.db-pe-mark{ position:absolute; top:-5px; bottom:-5px; width:2px; margin-left:-2px; border-radius:2px; background:var(--ink); }
+.db-pe-legend{ display:flex; justify-content:space-between; gap:12px; font-size:12.5px; color:var(--db-muted); }
+.db-pe-legend b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+.db-pe-calc{ display:flex; flex-direction:column; border:1.5px solid var(--line); border-radius:var(--radius-md); overflow:hidden; }
+.db-pe-calc > div{ display:flex; justify-content:space-between; gap:12px; padding:10px 14px; font-size:13px; color:var(--db-muted); }
+.db-pe-calc > div + div{ border-top:1px solid var(--line); }
+.db-pe-calc b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+.db-pe-calc .is-total{ background:color-mix(in srgb, var(--blue-600) 7%, transparent); color:var(--ink); font-weight:700; }
+.db-pe-calc .is-total b{ color:var(--blue-600); font-family:var(--serif); font-size:16px; }
+body.dark .db-pe-calc .is-total b{ color:#9aa3ff; }
+.db-pe-ctl{ display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+.db-pe-ctl label{ display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:var(--ink); }
+.db-pe-ctl label b{ color:var(--blue-600); }
+body.dark .db-pe-ctl label b{ color:#9aa3ff; }
+.db-pe-ctl input[type=range]{ width:100%; accent-color:var(--blue-600); cursor:pointer; }
+.db-pe-ctl input[type=range]:disabled{ opacity:.45; cursor:not-allowed; }
+.db-pe-ctl small{ font-size:11.5px; color:var(--db-muted); line-height:1.45; }
+.db-pe-st{ display:inline-block; padding:3px 9px; border-radius:100px; font-size:11px; font-weight:700; white-space:nowrap; }
+.db-pe-st.is-ok{ color:var(--green); background:color-mix(in srgb, var(--green) 13%, transparent); }
+.db-pe-st.is-pend{ color:var(--amber); background:color-mix(in srgb, var(--amber) 15%, transparent); }

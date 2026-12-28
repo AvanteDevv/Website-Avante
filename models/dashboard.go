@@ -135,6 +135,13 @@ type DashPos struct {
 	Cajeros       []DashItem  `json:"cajeros"`
 	TopProductos  []DashItem  `json:"top_productos"`
 	Horas         []DashItem  `json:"horas"`
+	// Análisis financiero: costo de lo vendido con el costo que tenga
+	// cada artículo en el inventario (precio_costo). Lo que no tiene costo
+	// capturado se cuenta aparte para saber qué tan completo está.
+	CostoVendido   float64 `json:"costo_vendido"`
+	VentaConCosto  float64 `json:"venta_con_costo"`
+	VentaSinCosto  float64 `json:"venta_sin_costo"`
+	PiezasSinCosto int     `json:"piezas_sin_costo"`
 }
 
 type Dashboard struct {
@@ -793,5 +800,19 @@ func dashPos(d *Dashboard) error {
 	}
 	p.Piezas = dashCount(`SELECT COALESCE(SUM(it.cantidad), 0) FROM pos_sale_items it JOIN pos_sales s ON s.id = it.sale_id
 		WHERE s.cancelada = 0 AND it.cargo_express = 0 AND s.created_at BETWEEN ? AND ?`, a1, z1)
+	// Costo de lo vendido (para el punto de equilibrio). Usa el costo
+	// actual de cada artículo; los renglones sin costo (o el cobro del
+	// servicio express) van en "sin costo".
+	_ = db.DB.QueryRow(`SELECT
+			COALESCE(SUM(CASE WHEN COALESCE(inv.precio_costo, 0) > 0 THEN it.cantidad * inv.precio_costo ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN COALESCE(inv.precio_costo, 0) > 0 THEN it.importe ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN COALESCE(inv.precio_costo, 0) > 0 THEN 0 ELSE it.importe END), 0),
+			COALESCE(SUM(CASE WHEN COALESCE(inv.precio_costo, 0) > 0 OR it.cargo_express = 1 THEN 0 ELSE it.cantidad END), 0)
+		FROM pos_sale_items it
+		JOIN pos_sales s ON s.id = it.sale_id
+		LEFT JOIN inventory_items inv ON inv.id = it.inventory_id
+		WHERE s.cancelada = 0 AND s.created_at BETWEEN ? AND ?`, a1, z1).
+		Scan(&p.CostoVendido, &p.VentaConCosto, &p.VentaSinCosto, &p.PiezasSinCosto)
+	p.CostoVendido, p.VentaConCosto, p.VentaSinCosto = round2(p.CostoVendido), round2(p.VentaConCosto), round2(p.VentaSinCosto)
 	return nil
 }
