@@ -360,7 +360,20 @@ window.CitasFiltro = (function(){
     whatsapp: { label: 'Por WhatsApp', title: 'Agendó por WhatsApp',
       icon: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3Z"/></svg>' }
   };
-  var ORDER = ['sitio_web', 'sin_cita', 'chequeo', 'telefono', 'whatsapp', 'web'];
+  // Indicadores extra (segunda fila): quién la hizo y si compró. No son
+  // "tipo de cita" (una cita puede ser de WhatsApp y además compró), pero
+  // filtran igual al tocarlos. ¿Compró? se lee de la columna de la tabla
+  // (CitaCols.compro), que ya toma en cuenta chequeos, cancelaciones, etc.
+  TIPOS.recepcion = { label: 'Por recepción', title: 'Citas que hizo recepción (no el sitio web)', extra: true,
+    test: function(row){ return row.dataset.origen === 'recepcion'; },
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg>' };
+  TIPOS.compro = { label: 'Compraron', title: 'Asistieron y compraron', extra: true,
+    test: function(row){ return !!row.querySelector('.cita-compro.is-si'); },
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="m9 13 2 2 4-4"/></svg>' };
+  TIPOS.nocompro = { label: 'No compraron', title: 'No compraron (incluye no asistió y canceladas)', extra: true,
+    test: function(row){ return !!row.querySelector('.cita-compro.is-no'); },
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="m10 11 4 4M14 11l-4 4"/></svg>' };
+  var ORDER = ['sitio_web', 'sin_cita', 'chequeo', 'telefono', 'whatsapp', 'web', 'recepcion', 'compro', 'nocompro'];
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
   var state = { period: 'todas', desde: '', hasta: '', tipo: '', status: '' };
@@ -418,7 +431,11 @@ window.CitasFiltro = (function(){
     return true;
   }
   function tipoOf(row){ return TIPOS[row.dataset.tag] ? row.dataset.tag : 'web'; }
-  function tipoOk(row){ return !state.tipo || tipoOf(row) === state.tipo; }
+  function tipoOk(row){
+    if (!state.tipo) return true;
+    var t = TIPOS[state.tipo];
+    return t && t.extra ? t.test(row) : tipoOf(row) === state.tipo;
+  }
   function statusOk(row){ return !state.status || row.dataset.status === state.status; }
   // Tabla: periodo + tipo + estado.
   function matches(row){ return inRange(row) && tipoOk(row) && statusOk(row); }
@@ -450,9 +467,25 @@ window.CitasFiltro = (function(){
   }
   function renderTipos(rows){
     if (!tiposEl) return;
-    var counts = { sitio_web: 0, web: 0, sin_cita: 0, chequeo: 0, telefono: 0, whatsapp: 0 };
+    var counts = { sitio_web: 0, web: 0, sin_cita: 0, chequeo: 0, telefono: 0, whatsapp: 0, recepcion: 0, compro: 0, nocompro: 0 };
     rows.forEach(function(r){ counts[tipoOf(r)]++; });
     var total = rows.length;
+    // Los extra se cuentan aparte (y otra vez en cuanto se pinta la
+    // columna ¿Compró?, que puede llegar después).
+    function countExtras(){
+      ['recepcion', 'compro', 'nocompro'].forEach(function(k){
+        counts[k] = rows.filter(TIPOS[k].test).length;
+      });
+    }
+    countExtras();
+    paintTipos(counts, total);
+    clearTimeout(renderTipos._t);
+    renderTipos._t = setTimeout(function(){ countExtras(); paintTipos(counts, total); }, 0);
+    tiposEl.classList.toggle('has-active', !!state.tipo);
+    renderStatusCards();
+    renderCaption(total);
+  }
+  function paintTipos(counts, total){
     ORDER.forEach(function(k){
       var b = tiposEl.querySelector('[data-tipo="' + k + '"]');
       if (!b) return;
@@ -464,9 +497,6 @@ window.CitasFiltro = (function(){
       b.classList.toggle('is-zero', counts[k] === 0);
       b.setAttribute('aria-pressed', state.tipo === k ? 'true' : 'false');
     });
-    tiposEl.classList.toggle('has-active', !!state.tipo);
-    renderStatusCards();
-    renderCaption(total);
   }
 
   /* ---------- indicadores redondos (clic = filtrar por estado) ---------- */
