@@ -1,0 +1,112 @@
+/* =========================================================
+   RECEPCIÓN / ADMIN — Clientes
+   Se apoya en citas-recepcion.css (tokens, panel, modales, formularios),
+   ventas-recepcion.css (resumen, buscador, filtros, tabla) y
+   punto-de-venta-recepcion.css (avatar, perfil, pestañas, chips).
+   ========================================================= */
+.cl-page [hidden], .cl-ficha-card [hidden], #clEditModal [hidden], .cl-ticket-card [hidden]{ display:none !important; }
+
+.cl-new-btn{ display:inline-flex; align-items:center; gap:7px; transition:transform .2s var(--ease), box-shadow .25s var(--ease); }
+.cl-new-btn svg{ width:15px; height:15px; transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
+.cl-new-btn:hover{ transform:translateY(-2px); box-shadow:0 10px 20px -10px rgba(4,28,255,.6); }
+.cl-new-btn:hover svg{ transform:rotate(90deg); }
+.cl-new-btn:active{ transform:scale(.96); }
+
+.cl-stats{ grid-template-columns:repeat(5, minmax(0,1fr)); }
+
+/* ---------- Tabla ---------- */
+.cl-table td{ white-space:nowrap; }
+.cl-num{ font-family:var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12px; font-weight:700; color:var(--muted) !important; }
+.cl-who{ display:flex; align-items:center; gap:10px; min-width:220px; white-space:normal; }
+.cl-who .pos-client-avatar{ width:34px; height:34px; font-size:12px; flex-shrink:0; }
+.cl-who > span:nth-child(2){ display:flex; flex-direction:column; min-width:0; flex:1; }
+.cl-who strong{ font-size:13px; font-weight:700; color:var(--ink); }
+.cl-who small{ font-size:11px; color:var(--muted); }
+.cl-who .pos-client-tag{ flex-shrink:0; }
+.cl-tag-clarito{ background:linear-gradient(135deg, #fff3d6, #ffe7b3) !important; }
+.cl-dash{ color:var(--muted); }
+.cl-debe{ display:inline-flex; flex-direction:column; align-items:flex-end; font-weight:700; color:#8a6a12; }
+.cl-debe small{ font-size:10px !important; font-weight:700; color:#b42318 !important; text-transform:uppercase; letter-spacing:.04em; }
+.cl-debe.is-overdue{ color:#b42318; }
+body.dark .cl-debe{ color:#ffd36e; }
+body.dark .cl-debe.is-overdue, body.dark .cl-debe small{ color:#ff8b7d !important; }
+.cl-reg{ font-size:12.5px; }
+.cl-by{ font-size:11px; color:var(--muted); }
+.cl-more{ display:block; margin:14px auto 0; }
+
+/* ---------- Ficha ---------- */
+.cl-ficha-card{ max-width:860px; }
+.cl-ficha-title{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.cl-ficha-title h3{ margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cl-ficha-title small{ font-size:12px; color:var(--muted); margin-top:2px; }
+.cl-tabs{ overflow-x:auto; scrollbar-width:none; }
+.cl-tabs::-webkit-scrollbar{ display:none; }
+.cl-tabs button{ white-space:nowrap; flex:1 0 auto; }
+.cl-pane:not([hidden]){ animation:clPaneIn .3s cubic-bezier(.22,1,.36,1); min-height:120px; }
+@keyframes clPaneIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+.cl-hint{ font-size:12px; color:var(--muted); margin:0 0 8px; }
+.cl-row-link{ cursor:pointer; }
+.pos-perfil-table tr.cl-row-link td{ transition:background .15s var(--ease); }
+.pos-perfil-table tr.cl-row-link:hover td{ background:var(--accent-soft); }
+.pos-cr-chip.is-paid{ background:rgba(27,175,122,.14); color:#1b7a4f; }
+.pos-cr-chip.is-overdue{ background:rgba(231,76,60,.14); color:#b42318; }
+body.dark .pos-cr-chip.is-paid{ color:#5fd6a4; }
+body.dark .pos-cr-chip.is-overdue{ color:#ff8b7d; }
+.cl-debe-n{ color:#8a6a12; }
+.cl-debe-n.is-overdue{ color:#b42318; }
+body.dark .cl-debe-n{ color:#ffd36e; }
+body.dark .cl-debe-n.is-overdue{ color:#ff8b7d; }
+
+/* Citas y pedidos */
+.cl-list{ display:flex; flex-direction:column; gap:6px; max-height:340px; overflow-y:auto; padding-right:2px; }
+.cl-item{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+  animation:clItemIn .3s cubic-bezier(.22,1,.36,1) backwards; transition:background .15s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+}
+.cl-item:nth-child(2){ animation-delay:.03s; } .cl-item:nth-child(3){ animation-delay:.06s; } .cl-item:nth-child(4){ animation-delay:.09s; }
+.cl-item:nth-child(5){ animation-delay:.12s; } .cl-item:nth-child(n+6){ animation-delay:.15s; }
+@keyframes clItemIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+.cl-item.cl-row-link:hover{ background:var(--accent-soft); border-color:var(--accent-border, var(--line)); transform:translateX(3px); }
+.cl-item.is-next{ border-color:var(--accent); background:var(--accent-soft); }
+.cl-item-date{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.cl-item-date b{ font-size:13px; color:var(--ink); }
+.cl-item-date small{ font-size:11.5px; color:var(--muted); }
+.cl-st{
+  --c:var(--accent); flex-shrink:0; font-size:11px; font-weight:700; padding:4px 10px; border-radius:100px;
+  color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent);
+}
+.cl-st.is-asistio{ --c:#1b9a63; }
+.cl-st.is-no_asistio{ --c:#8a8a8a; }
+.cl-st.is-cancelada{ --c:#c0392b; }
+.cl-st.is-pendiente{ --c:#c88a00; }
+.cl-next, .cl-express{ font-style:normal; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:100px; flex-shrink:0; }
+.cl-next{ background:var(--accent); color:#fff; }
+.cl-express{ background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#451a03; }
+
+.cl-ficha-actions{ margin-top:18px; }
+.cl-ficha-actions .cl-hc-link{ margin-right:auto; text-decoration:none; display:inline-flex; align-items:center; }
+
+/* Crédito bloqueado para recepción */
+#ceCreditoWrap.is-locked input{ opacity:.6; cursor:not-allowed; }
+
+/* ---------- Ticket ---------- */
+.cl-ticket-card{ max-width:460px; height:min(86vh, 900px); display:flex; flex-direction:column; overflow:hidden; padding:0; }
+.cl-ticket-card .admin-modal-head{ gap:12px; }
+.cl-ticket-card .admin-modal-head h3{ flex:1; }
+.cl-ticket-pop{ font-size:12px; font-weight:700; color:var(--accent); text-decoration:none; white-space:nowrap; }
+.cl-ticket-pop:hover{ text-decoration:underline; }
+.cl-ticket-card iframe{ flex:1; width:100%; border:0; background:#e9ecf5; }
+body.dark .cl-ticket-card iframe{ background:#0d1022; }
+
+@media (max-width:1100px){
+  .cl-stats{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+}
+@media (max-width:720px){
+  .cl-stats{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .cl-ficha-sub{ display:none; }
+  .cl-tabs button{ font-size:11.5px; padding:8px 10px; }
+  .pos-perfil-dl{ grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce){
+  .cl-pane:not([hidden]), .cl-item{ animation:none; }
+}
