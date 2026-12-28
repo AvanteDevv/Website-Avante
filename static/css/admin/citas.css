@@ -1430,14 +1430,17 @@ body.dark .ce-export-menu button:hover{ background:rgba(137,146,255,.14); }
 .ce-export-menu b.has-logo img{ width:100%; height:100%; object-fit:contain; display:block; }
 
 /* Indicadores extra (segunda fila): Por recepción · Compraron · No compraron */
-.tag-recepcion{ --tag:#0891b2; --tag-bg:#e0f6fb; }
+.tag-recepcion{ --tag:#895129; --tag-bg:#f4e9dc; }
 .tag-compro{ --tag:#15965e; --tag-bg:#def7ea; }
 .tag-nocompro{ --tag:#c0392b; --tag-bg:#fdeceb; }
-body.dark .tag-recepcion{ --tag:#5fd4ec; --tag-bg:rgba(8,145,178,.2); }
+body.dark .tag-recepcion{ --tag:#d9a679; --tag-bg:rgba(137,81,41,.32); }
 body.dark .tag-compro{ --tag:#5fe0a0; --tag-bg:rgba(21,150,94,.2); }
 body.dark .tag-nocompro{ --tag:#ff8b7d; --tag-bg:rgba(192,57,43,.2); }
 
-/* Modo oscuro: el número de los indicadores circulares de Citas va en blanco */
+/* Número de los indicadores circulares de Citas: negro en claro, blanco en oscuro */
+.admin-main:has(#citasFiltro) .admin-stat-card .num,
+.admin-main:has(#citasFiltro) .admin-stat-card .num.stat-num-asistio,
+.admin-main:has(#citasFiltro) .admin-stat-card .num.stat-num-noasistio{ color:var(--ink, #111); }
 body.dark .admin-main:has(#citasFiltro) .admin-stat-card .num,
 body.dark .admin-main:has(#citasFiltro) .admin-stat-card .num.stat-num-asistio,
 body.dark .admin-main:has(#citasFiltro) .admin-stat-card .num.stat-num-noasistio{ color:#fff; }
