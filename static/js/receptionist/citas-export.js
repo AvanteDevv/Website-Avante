@@ -213,6 +213,7 @@
   var FMT = {
     pdf: { titulo: 'Exportar reporte de citas', btn: 'Descargar PDF', hint: null },
     xlsx: { titulo: 'Exportar citas a Excel', btn: 'Descargar Excel', hint: 'Un Excel con la lista de citas del periodo (fecha, hora, paciente, celular, quién la agendó, tipo, estado, si compró y cómo nos conoció) y una hoja con el resumen.' },
+    html: { titulo: 'Exportar reporte en HTML', btn: 'Descargar HTML', hint: 'El mismo reporte del PDF (indicadores, gráficas de barras y de líneas, desgloses y listas) en una página .html con animaciones. Se abre en cualquier navegador, sin internet.' },
     csv: { titulo: 'Exportar citas a CSV', btn: 'Descargar CSV', hint: 'Un CSV con la lista de citas del periodo (fecha, hora, paciente, celular, quién la agendó, tipo, estado, si compró y cómo nos conoció). Se abre en Excel o Google Sheets.' }
   };
   var hintEl = modal.querySelector('.ce-export-hint'), hintPdf = hintEl ? hintEl.textContent : '';
@@ -367,7 +368,7 @@
     rows.forEach(function (b, i) {
       if (!(b.total > 0)) return;
       var x = P.l + slot * i + (slot - bw) / 2, h = b.total * k, y = y0 - h, rr = Math.min(4, bw / 2, h);
-      out += '<path d="M' + x + ',' + y0 + 'V' + (y + rr) + 'Q' + x + ',' + y + ' ' + (x + rr) + ',' + y + 'H' + (x + bw - rr) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + rr) + 'V' + y0 + 'Z" fill="' + C.s1 + '"/>';
+      out += '<path d="M' + x + ',' + y0 + 'V' + (y + rr) + 'Q' + x + ',' + y + ' ' + (x + rr) + ',' + y + 'H' + (x + bw - rr) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + rr) + 'V' + y0 + 'Z" fill="' + C.s1 + '" class="cr-bar" style="--i:' + i + '"/>';
       if (i === best || n <= 14) out += '<text x="' + (x + bw / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="10.5" font-weight="' + (i === best ? 700 : 500) + '" fill="' + (i === best ? C.ink : C.ink2) + '">' + b.total + '</text>';
     });
     out += xLabels(rows, H, P, function (i) { return P.l + slot * i + slot / 2; });
@@ -384,8 +385,8 @@
     var out = frame(W, H, P, max), ends = [];
     series.forEach(function (s) {
       var pts = rows.slice(0, upto).map(function (b, i) { return [xOf(i), y0 - b[s[0]] * k]; });
-      out += '<polyline points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="' + s[2] + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-      if (upto <= 16) pts.forEach(function (p) { out += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="' + s[2] + '" stroke="#ffffff" stroke-width="2"/>'; });
+      out += '<polyline class="cr-line" pathLength="1" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="' + s[2] + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      if (upto <= 16) pts.forEach(function (p, i) { out += '<circle class="cr-dot" style="--i:' + i + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="' + s[2] + '" stroke="#ffffff" stroke-width="2"/>'; });
       var last = pts[pts.length - 1];
       ends.push({ x: last[0], y: last[1], label: s[1], color: s[2], tot: rows.reduce(function (a, b) { return a + b[s[0]]; }, 0) });
     });
@@ -793,8 +794,91 @@
     });
   }
 
+  /* ---------- HTML: el reporte del PDF como página, con animaciones ---------- */
+  var HTML_ANIM = [
+    'html,body{margin:0;background:#eef0f6;}',
+    'body{padding:28px 12px 48px;overflow-x:auto;}',
+    '.xh-bar{width:816px;margin:0 auto 12px;display:flex;justify-content:flex-end;gap:8px;font-family:"Public Sans",Arial,sans-serif;}',
+    '.xh-bar button{height:34px;padding:0 14px;border-radius:100px;border:1.5px solid #d6d9e6;background:#fff;color:#0b0b0b;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .2s,transform .2s;}',
+    '.xh-bar button:hover{border-color:#0b2aa8;transform:translateY(-1px);}',
+    '.cr{margin:0 auto;border-radius:14px;box-shadow:0 18px 50px -24px rgba(11,42,168,.35);}',
+    '@keyframes xhUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}',
+    '@keyframes xhGrow{from{transform:scaleY(0);}to{transform:scaleY(1);}}',
+    '@keyframes xhW{from{width:0;}}',
+    '@keyframes xhDraw{from{stroke-dashoffset:1;}to{stroke-dashoffset:0;}}',
+    '@keyframes xhPop{from{opacity:0;transform:scale(0);}to{opacity:1;transform:scale(1);}}',
+    '.xh-on .cr-head{animation:xhUp .5s cubic-bezier(.22,1,.36,1) both;}',
+    '.xh-on .cr-kpi{animation:xhUp .5s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.1s + var(--k,0) * 45ms);}',
+    '.xh-on .cr-sec{animation:xhUp .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.25s + var(--s,0) * 90ms);}',
+    '.cr-bar{transform-box:fill-box;transform-origin:50% 100%;}',
+    '.xh-on .cr-bar{animation:xhGrow .7s cubic-bezier(.22,1.15,.36,1) both;animation-delay:calc(.45s + var(--i,0) * 22ms);}',
+    '.cr-line{stroke-dasharray:1;stroke-dashoffset:1;}',
+    '.xh-on .cr-line{animation:xhDraw 1.3s cubic-bezier(.4,0,.2,1) .55s forwards;}',
+    '.cr-dot{transform-box:fill-box;transform-origin:center;}',
+    '.xh-on .cr-dot{animation:xhPop .35s cubic-bezier(.22,1.3,.36,1) both;animation-delay:calc(.7s + var(--i,0) * 60ms);}',
+    '.xh-on .cr-hb-track i{animation:xhW .9s cubic-bezier(.22,1,.36,1) both;animation-delay:.5s;}',
+    '.xh-on .cr tbody tr{animation:xhUp .35s ease both;animation-delay:.5s;}',
+    '.cr-kpi,.cr-dia{transition:transform .2s,box-shadow .2s;}',
+    '.cr-kpi:hover,.cr-dia:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(11,42,168,.45);}',
+    '@media print{body{background:#fff;padding:0;}.xh-bar{display:none;}.cr{box-shadow:none;border-radius:0;}}',
+    '@media (prefers-reduced-motion:reduce){.xh-on *{animation:none !important;}.cr-line{stroke-dashoffset:0;}}'
+  ].join('');
+  // Corre dentro del archivo exportado (no usa nada de afuera).
+  function xhRuntime() {
+    var root = document.documentElement;
+    function num(el) {
+      var m = /^(\d+)(%?)$/.exec(el.getAttribute('data-to') || '');
+      if (!m) return;
+      var to = +m[1], suf = m[2], t0 = null;
+      (function step(now) {
+        if (!t0) t0 = now;
+        var k = Math.min(1, (now - t0) / 800);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suf;
+        if (k < 1) requestAnimationFrame(step);
+      })(performance.now());
+    }
+    var nums = document.querySelectorAll('.cr-kpi b');
+    Array.prototype.forEach.call(nums, function (b) { b.setAttribute('data-to', b.textContent.trim()); });
+    Array.prototype.forEach.call(document.querySelectorAll('.cr-kpi'), function (el, i) { el.style.setProperty('--k', i); });
+    Array.prototype.forEach.call(document.querySelectorAll('.cr-sec'), function (el, i) { el.style.setProperty('--s', Math.min(i, 8)); });
+    function play() {
+      root.classList.remove('xh-on'); void root.offsetWidth;
+      requestAnimationFrame(function () {
+        root.classList.add('xh-on');
+        Array.prototype.forEach.call(nums, function (b) {
+          if (/^\d+%?$/.test(b.getAttribute('data-to'))) { b.textContent = '0'; setTimeout(function () { num(b); }, 200); }
+        });
+      });
+    }
+    document.getElementById('xhReplay').addEventListener('click', play);
+    document.getElementById('xhPrint').addEventListener('click', function () { window.print(); });
+    play();
+  }
+  function exportarHTML(rg) {
+    var host = document.createElement('div');
+    host.innerHTML = reportHTML(rg, rows());
+    host.querySelectorAll('img[src]').forEach(function (im) { im.setAttribute('src', new URL(im.getAttribute('src'), location.href).href); });
+    var doc = '<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>' + esc(cap(rg.titulo) + ' · ' + cap(rg.sub)) + '</title>' +
+      '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">' +
+      '<style>' + REPORT_CSS + HTML_ANIM + '</style></head><body>' +
+      '<div class="xh-bar"><button type="button" id="xhPrint">Imprimir</button><button type="button" id="xhReplay">Repetir animaciones</button></div>' +
+      host.innerHTML +
+      '<script>(' + xhRuntime.toString() + ')();<\/script></body></html>';
+    bajar(new Blob([doc], { type: 'text/html;charset=utf-8' }), archivoBase(rg) + '.html');
+    return Promise.resolve();
+  }
+
   $('ceExpGo').addEventListener('click', function () {
     var btn = this, rg = expRange();
+    if (formato === 'html') {
+      btn.disabled = true; btn.textContent = 'Generando…'; $('ceExpError').textContent = '';
+      loadSeg().then(function () { return exportarHTML(rg); })
+        .then(closeExp)
+        .catch(function (err) { $('ceExpError').textContent = (err && err.message) || 'No se pudo exportar.'; })
+        .finally(function () { btn.disabled = false; btn.textContent = FMT.html.btn; });
+      return;
+    }
     if (formato !== 'pdf') {
       btn.disabled = true; btn.textContent = 'Generando…'; $('ceExpError').textContent = '';
       loadSeg().then(function () { return exportarTabla(rg); })

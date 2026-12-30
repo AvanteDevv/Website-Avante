@@ -1418,6 +1418,7 @@ body.dark .cita-compro.is-chequeo{ background:rgba(224,36,94,.18); color:#ff7aa2
 .ce-export-menu b.is-pdf{ background:#d33b2c; }
 .ce-export-menu b.is-xlsx{ background:#1f7a45; }
 .ce-export-menu b.is-csv{ background:#5b6477; }
+.ce-export-menu b.is-html{ background:#e8590c; font-size:10px; letter-spacing:0; }
 body.dark .ce-export-menu{ background:#17171c; border-color:rgba(255,255,255,.12); }
 body.dark .ce-export-menu button{ color:#f2f2f5; }
 body.dark .ce-export-menu button:hover{ background:rgba(137,146,255,.14); }
