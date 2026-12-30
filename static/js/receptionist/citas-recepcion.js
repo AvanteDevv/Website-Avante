@@ -706,6 +706,13 @@ window.CitasFiltro = (function(){
     matches: matches,
     matchesTipo: matchesTipo,
     viewMatches: viewMatches,
+    // Texto del filtro de tipo/estado que está puesto ('' si no hay).
+    activeLabel: function(){
+      var f = [];
+      if (state.tipo && TIPOS[state.tipo]) f.push(TIPOS[state.tipo].label);
+      if (state.status) f.push(STATUS_TXT[state.status] || state.status);
+      return f.join(' · ');
+    },
     renderTipos: renderTipos,
     bounds: bounds,
     label: function(){ var b = bounds(); return !b[0] && !b[1] ? 'Todas las fechas' : b[0] === b[1] ? fmt(b[0]) : (fmt(b[0]) || '…') + ' – ' + (fmt(b[1]) || '…'); },
@@ -2018,6 +2025,41 @@ window.CitasFiltro = (function(){
       });
     }
 
+    // Con un indicador puesto (p. ej. "Sin registrar") y sin citas ese
+    // día: se muestran los días que sí tienen (los más cercanos primero)
+    // para brincar directo a ellos.
+    function dayFiltroOtros(){
+      var lbl = CF.activeLabel ? CF.activeLabel() : '';
+      if (!lbl) return;
+      var por = {};
+      allRows.forEach(function(r){
+        var dte = r.dataset.date || '';
+        if (!dte || dte === dvDate || !(CF.matches ? CF.matches(r) : CF.viewMatches(r))) return;
+        por[dte] = (por[dte] || 0) + 1;
+      });
+      var base = new Date(dvDate + 'T00:00:00');
+      var dias = Object.keys(por).sort(function(a, b){
+        var da = Math.abs(new Date(a + 'T00:00:00') - base), db = Math.abs(new Date(b + 'T00:00:00') - base);
+        return da !== db ? da - db : (a < b ? 1 : -1);
+      });
+      var empty = dvList.querySelector('.day-view-empty');
+      if (empty) empty.textContent = 'No hay citas "' + lbl + '" este día.';
+      if (!dias.length) return;
+      var total = dias.reduce(function(s, k){ return s + por[k]; }, 0);
+      var box = document.createElement('div');
+      box.className = 'day-fl';
+      var MAX = 14, todayStr = todayISO();
+      box.innerHTML = '<p class="day-fl-head">' + total + (total === 1 ? ' cita' : ' citas') + ' "' + lbl.replace(/[<>&"]/g, '') + '" en ' + dias.length + (dias.length === 1 ? ' día más' : ' días más') + ':</p>' +
+        '<div class="day-fl-list">' + dias.slice(0, MAX).map(function(k, i){
+          var dp = k.split('-').map(Number), dd = new Date(dp[0], dp[1] - 1, dp[2]);
+          return '<button type="button" class="day-fl-day' + (k === todayStr ? ' is-today' : '') + '" data-go-date="' + k + '" style="--i:' + i + '">' +
+            '<span>' + DIAS[dd.getDay()] + ' ' + dd.getDate() + ' de ' + MESES[dd.getMonth()] + (dd.getFullYear() !== new Date().getFullYear() ? ' ' + dd.getFullYear() : '') + (k === todayStr ? ' · hoy' : '') + '</span>' +
+            '<b>' + por[k] + '</b></button>';
+        }).join('') + '</div>' +
+        (dias.length > MAX ? '<p class="day-fl-more">y ' + (dias.length - MAX) + ' días más · usa la vista Tabla para verlas todas</p>' : '');
+      dvList.appendChild(box);
+    }
+
     // dir: 1 = día siguiente, -1 = día anterior (para la animación).
     function renderDay(dir){
       if (!dvView) return;
@@ -2093,6 +2135,7 @@ window.CitasFiltro = (function(){
         empty.className = 'day-view-empty';
         empty.textContent = term ? 'Ninguna cita de este día coincide con tu búsqueda.' : 'No hay citas para este día.';
         dvList.appendChild(empty);
+        if (!term) dayFiltroOtros();
         return;
       }
 
