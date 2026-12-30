@@ -522,3 +522,33 @@ body.dark .db-pe-tag.is-now b{ color:#f0a500; }
 .db-pane.is-in .db-pe-tag{ opacity:1; }
 .db-pe-chart .db-chart-empty{ top:18%; }
 @media (max-width:720px){ .db-pe-chart{ height:230px; } }
+
+/* ¿Compraron? — lista de citas sin registrar */
+.db-sr-link{ padding:0 4px; margin:0 -4px; border:0; border-radius:6px; background:none; font:inherit; color:inherit; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; transition:background .2s var(--ease), color .2s var(--ease); }
+.db-sr-link:hover{ color:var(--ink); background:var(--db-soft); }
+.db-sr-link.is-on{ color:#fff; background:#a5abc4; text-decoration:none; }
+.db-sr{ margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
+.db-sr-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+.db-sr-head h4{ margin:0; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--db-muted); }
+.db-sr-head h4 span{ margin-left:6px; padding:2px 8px; border-radius:100px; background:var(--db-soft); color:var(--ink); letter-spacing:0; text-transform:none; font-size:11px; }
+.db-sr-head p{ margin:4px 0 0; font-size:12px; color:var(--db-muted); }
+.db-sr-actions{ display:flex; align-items:center; gap:10px; }
+.db-sr-chip{ display:inline-flex; align-items:center; gap:6px; padding:4px 6px 4px 11px; border-radius:100px; background:#a5abc4; color:#fff; font-size:11.5px; font-weight:700; animation:dbSrIn .25s var(--ease); }
+.db-sr-chip[hidden]{ display:none; }
+.db-sr-clear{ width:18px; height:18px; display:grid; place-items:center; border:0; border-radius:50%; background:rgba(255,255,255,.25); color:#fff; font-size:13px; line-height:1; cursor:pointer; transition:background .2s var(--ease), transform .2s var(--ease); }
+.db-sr-clear:hover{ background:rgba(255,255,255,.45); transform:rotate(90deg); }
+.db-sr-go{ font-size:12px; font-weight:700; color:var(--blue-600); text-decoration:none; }
+body.dark .db-sr-go{ color:#9aa3ff; }
+.db-sr-go:hover{ text-decoration:underline; }
+.db-sr-wrap{ max-height:340px; overflow-y:auto; }
+.db-sr-wrap thead th{ position:sticky; top:0; z-index:1; background:var(--db-card); }
+.db-sr-table td b{ display:block; font-weight:600; color:var(--ink); }
+.db-sr-table tbody tr{ animation:dbSrIn .3s var(--ease) both; animation-delay:calc(var(--i, 0) * 18ms); }
+.db-sr-none{ text-align:center; color:var(--db-muted); padding:18px 0 !important; }
+@keyframes dbSrIn{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+.db-sr-wrap::-webkit-scrollbar{ width:6px; height:6px; }
+.db-sr-wrap::-webkit-scrollbar-thumb{ background:var(--line); border-radius:100px; }
+.db-sr-wrap::-webkit-scrollbar-thumb:hover{ background:var(--blue-300,#8992FF); }
+.db-sr-wrap::-webkit-scrollbar-track{ background:transparent; }
+.db-sr-wrap::-webkit-scrollbar-button{ display:none; }
+@supports not selector(::-webkit-scrollbar){ .db-sr-wrap{ scrollbar-width:thin; scrollbar-color:var(--line) transparent; } }

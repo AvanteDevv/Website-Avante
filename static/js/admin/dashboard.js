@@ -315,7 +315,7 @@
       return '<div class="db-cv" style="--i:' + i + '" data-tip="' + esc(tip) + '">' +
         '<div class="db-cv-top"><span>' + esc(x.label) + '</span><b>' + (p == null ? '—' : p + '%') + '</b></div>' +
         '<div class="db-cv-bar">' + seg(x.si, C.green) + seg(x.no, C.red) + seg(x.sin_reg, C.grey) + '</div>' +
-        '<small><b class="is-si">' + x.si + ' sí</b> · <b class="is-no">' + x.no + ' no</b>' + (x.sin_reg ? ' · ' + x.sin_reg + ' sin registrar' : '') + '</small>' +
+        '<small><b class="is-si">' + x.si + ' sí</b> · <b class="is-no">' + x.no + ' no</b>' + (x.sin_reg ? ' · <button type="button" class="db-sr-link" data-sr-g="' + esc(x.grupo) + '" data-sr-k="' + esc(x.k) + '" data-sr-l="' + esc(x.label) + '" title="Ver cuáles">' + x.sin_reg + ' sin registrar</button>' : '') + '</small>' +
       '</div>';
     }).join('') : '<p class="db-cv-empty">Sin asistencias en este periodo.</p>';
     return '<div class="db-cv-col"><h4>' + esc(titulo) + '</h4>' + body + '</div>';
@@ -330,8 +330,71 @@
     }) });
     return card('¿Compraron? por categoría', 'De los que asistieron (sin chequeos), cuántos compraron y cuántos no. El % es de los que sí compraron, sobre los que ya tienen registrado si compraron.',
       '<ul class="db-cv-legend"><li><i style="background:' + C.green + '"></i>Sí compraron</li><li><i style="background:' + C.red + '"></i>No compraron</li><li><i style="background:' + C.grey + '"></i>Sin registrar</li></ul>' +
-      '<div class="db-cv-grid">' + convGrupo('Etiqueta de la cita', de('tag')) + convGrupo('Quién hizo la cita', de('origen')) + convGrupo('Cómo nos conocieron', de('como')) + '</div>', 'is-wide', true);
+      '<div class="db-cv-grid">' + convGrupo('Etiqueta de la cita', de('tag')) + convGrupo('Quién hizo la cita', de('origen')) + convGrupo('Cómo nos conocieron', de('como')) + '</div>' +
+      sinRegBox(r), 'is-wide', true);
   }
+
+  // Lista de las citas "sin registrar" (asistieron y no se anotó si compraron).
+  // Tocar "N sin registrar" de una categoría filtra la lista a esa categoría.
+  var GR_CAMPO = { tag: 'tag', origen: 'origen', como: 'como' };
+  function sinRegLista(r) {
+    var seen = {};
+    return (r.sin_reg_lista || []).filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; });
+  }
+  function sinRegRows(list) {
+    if (!list.length) return '<tr><td colspan="5" class="db-sr-none">No hay citas sin registrar.</td></tr>';
+    return list.map(function (x, i) {
+      return '<tr style="--i:' + Math.min(i, 20) + '">' +
+        '<td><b>' + esc(corta(x.fecha)) + '</b><small>' + esc(hora12(x.hora)) + '</small></td>' +
+        '<td><b>' + esc(x.nombre || 'Sin nombre') + '</b>' + (x.celular ? '<small>' + esc(x.celular) + '</small>' : '') + '</td>' +
+        '<td>' + esc(x.tag_label) + '</td>' +
+        '<td>' + (x.origen === 'recepcion' ? 'Por recepción' : 'Por la web') + '</td>' +
+        '<td>' + esc(x.como_label) + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+  function hora12(h) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(h || ''); if (!m) return h || '';
+    var hh = +m[1], ap = hh >= 12 ? 'pm' : 'am'; hh = hh % 12 || 12;
+    return hh + ':' + m[2] + ' ' + ap;
+  }
+  function sinRegBox(r) {
+    var list = sinRegLista(r);
+    if (!list.length) return '';
+    xpAdd({ head: ['Fecha', 'Hora', 'Paciente', 'Celular', 'Etiqueta', 'Quién hizo la cita', 'Cómo nos conoció'], rows: list.map(function (x) {
+      return [x.fecha, hora12(x.hora), x.nombre, x.celular, x.tag_label, x.origen === 'recepcion' ? 'Por recepción' : 'Por la web', x.como_label];
+    }) });
+    return '<div class="db-sr" id="dbSinReg">' +
+      '<div class="db-sr-head"><div><h4>Sin registrar <span id="dbSrCount">' + plural(list.length, 'cita', 'citas') + '</span></h4>' +
+        '<p>Asistieron pero no se anotó si compraron. Toca "sin registrar" en una categoría para ver solo esas.</p></div>' +
+        '<div class="db-sr-actions"><span class="db-sr-chip" id="dbSrChip" hidden></span>' +
+        '<a class="db-sr-go" href="/admin/citas">Ir a Citas →</a></div></div>' +
+      '<div class="db-table-wrap db-sr-wrap"><table class="db-table db-sr-table"><thead><tr><th>Fecha</th><th>Paciente</th><th>Etiqueta</th><th>Quién hizo la cita</th><th>Cómo nos conoció</th></tr></thead>' +
+      '<tbody id="dbSrBody">' + sinRegRows(list) + '</tbody></table></div></div>';
+  }
+  function sinRegFiltrar(g, k, label) {
+    var r = state.data && state.data.recepcion; if (!r) return;
+    var list = sinRegLista(r), campo = GR_CAMPO[g];
+    if (campo) list = list.filter(function (x) { return (x[campo] || '') === k; });
+    $('dbSrBody').innerHTML = sinRegRows(list);
+    $('dbSrCount').textContent = plural(list.length, 'cita', 'citas');
+    var chip = $('dbSrChip');
+    chip.hidden = !campo;
+    chip.innerHTML = campo ? esc(label) + ' <button type="button" class="db-sr-clear" aria-label="Quitar filtro" title="Ver todas">×</button>' : '';
+    document.querySelectorAll('.db-sr-link').forEach(function (b) {
+      b.classList.toggle('is-on', !!campo && b.getAttribute('data-sr-g') === g && b.getAttribute('data-sr-k') === k);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.db-sr-link');
+    if (b) {
+      if (b.classList.contains('is-on')) { sinRegFiltrar(''); return; }
+      sinRegFiltrar(b.getAttribute('data-sr-g'), b.getAttribute('data-sr-k'), b.getAttribute('data-sr-l'));
+      var box = $('dbSinReg'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    if (e.target.closest && e.target.closest('.db-sr-clear')) sinRegFiltrar('');
+  });
   function paneRecepcion(d) {
     var r = d.recepcion, u = UNIDAD[d.modo];
     var marcadas = r.asistio + r.no_asistio;

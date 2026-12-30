@@ -72,6 +72,31 @@ type DashRecepcion struct {
 	// cuántos compraron, cuántos no y a cuántos no se les registró,
 	// separado por etiqueta, por quién hizo la cita y por cómo nos conocieron.
 	Conversion []DashConv `json:"conversion"`
+	// Citas que asistieron (sin chequeos) y no tienen registrado si compraron.
+	SinRegLista []DashSinReg `json:"sin_reg_lista"`
+}
+
+type DashSinReg struct {
+	ID       int64  `json:"id"`
+	Fecha    string `json:"fecha"`
+	Hora     string `json:"hora"`
+	Nombre   string `json:"nombre"`
+	Celular  string `json:"celular"`
+	Tag      string `json:"tag"` // mismas claves que DashConv.K
+	TagLabel string `json:"tag_label"`
+	Origen   string `json:"origen"` // "web" | "recepcion"
+	Como     string `json:"como"`
+	ComoLbl  string `json:"como_label"`
+}
+
+func dashComoLabel(k string) string {
+	if k == "" {
+		return "No contestaron"
+	}
+	if l := dashComo[k]; l != "" {
+		return l
+	}
+	return strings.ToUpper(k[:1]) + strings.ReplaceAll(k[1:], "_", " ")
 }
 
 type DashConv struct {
@@ -329,7 +354,8 @@ func dashCount(q string, args ...interface{}) int {
 func dashRecepcion(d *Dashboard) error {
 	r := &d.Recepcion
 	r.Serie = dashBuckets(d.Desde, d.Hasta, d.Modo)
-	rows, err := db.DB.Query(`SELECT DATE_FORMAT(a.appt_date, '%Y-%m-%d'), COALESCE(a.appt_time, ''), COALESCE(a.status, ''),
+	rows, err := db.DB.Query(`SELECT a.id, TRIM(CONCAT(COALESCE(a.nombre, ''), ' ', COALESCE(a.apellido, ''))), COALESCE(a.celular, ''),
+			DATE_FORMAT(a.appt_date, '%Y-%m-%d'), COALESCE(a.appt_time, ''), COALESCE(a.status, ''),
 			COALESCE(a.origen, ''), COALESCE(a.cuestionario, ''), COALESCE(t.tag, ''), f.compro
 		FROM appointments a
 		LEFT JOIN appointment_tags t ON t.appointment_id = a.id
@@ -361,9 +387,10 @@ func dashRecepcion(d *Dashboard) error {
 		}
 	}
 	for rows.Next() {
-		var fecha, hora, status, origen, cuest, tag string
+		var apptID int64
+		var nombre, celular, fecha, hora, status, origen, cuest, tag string
 		var compro sql.NullInt64
-		if err := rows.Scan(&fecha, &hora, &status, &origen, &cuest, &tag, &compro); err != nil {
+		if err := rows.Scan(&apptID, &nombre, &celular, &fecha, &hora, &status, &origen, &cuest, &tag, &compro); err != nil {
 			rows.Close()
 			return err
 		}
@@ -441,12 +468,26 @@ func dashRecepcion(d *Dashboard) error {
 			}
 			if tag != "chequeo" {
 				sumConv("tag", tag, compro)
+				org := "web"
 				if origen == "recepcion" {
-					sumConv("origen", "recepcion", compro)
-				} else {
-					sumConv("origen", "web", compro)
+					org = "recepcion"
 				}
+				sumConv("origen", org, compro)
 				sumConv("como", comoK, compro)
+				if !compro.Valid {
+					tagLbl := "Sin etiqueta"
+					for _, t := range dashTags {
+						if t[0] == tag {
+							tagLbl = t[1]
+						}
+					}
+					hr := hora
+					if len(hr) > 5 {
+						hr = hr[:5]
+					}
+					r.SinRegLista = append(r.SinRegLista, DashSinReg{ID: apptID, Fecha: fecha, Hora: hr, Nombre: nombre, Celular: celular,
+						Tag: tag, TagLabel: tagLbl, Origen: org, Como: comoK, ComoLbl: dashComoLabel(comoK)})
+				}
 			}
 		case "no_asistio":
 			r.NoAsistio++
@@ -503,12 +544,16 @@ func dashRecepcion(d *Dashboard) error {
 		return comoKeys[i] < comoKeys[j]
 	})
 	for _, k := range comoKeys {
-		lbl := dashComo[k]
-		if lbl == "" {
-			lbl = strings.ToUpper(k[:1]) + strings.ReplaceAll(k[1:], "_", " ")
-		}
-		addConv("como", k, lbl)
+		addConv("como", k, dashComoLabel(k))
 	}
+	// Las más recientes primero.
+	sort.SliceStable(r.SinRegLista, func(i, j int) bool {
+		a, b := r.SinRegLista[i], r.SinRegLista[j]
+		if a.Fecha != b.Fecha {
+			return a.Fecha > b.Fecha
+		}
+		return a.Hora > b.Hora
+	})
 	addConv("como", "", "No contestaron")
 	for _, t := range dashTags {
 		r.PorTag = append(r.PorTag, DashItem{K: t[0], Label: t[1], N: float64(tagN[t[0]])})
