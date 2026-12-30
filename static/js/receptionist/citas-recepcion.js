@@ -373,7 +373,10 @@ window.CitasFiltro = (function(){
   TIPOS.nocompro = { label: 'No compraron', title: 'No compraron (incluye no asistió y canceladas)', extra: true,
     test: function(row){ return !!row.querySelector('.cita-compro.is-no'); },
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="m10 11 4 4M14 11l-4 4"/></svg>' };
-  var ORDER = ['sitio_web', 'sin_cita', 'chequeo', 'telefono', 'whatsapp', 'web', 'recepcion', 'compro', 'nocompro'];
+  TIPOS.sinreg = { label: 'Sin registrar', title: 'Asistieron y todavía no se registra si compraron', extra: true,
+    test: function(row){ return !!row.querySelector('.cita-compro.is-sr'); },
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M10 11.2a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1.1v.3"/><path d="M12 17.5h.01"/></svg>' };
+  var ORDER = ['sitio_web', 'sin_cita', 'chequeo', 'telefono', 'whatsapp', 'web', 'recepcion', 'compro', 'nocompro', 'sinreg'];
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
   var state = { period: 'todas', desde: '', hasta: '', tipo: '', status: '' };
@@ -467,13 +470,13 @@ window.CitasFiltro = (function(){
   }
   function renderTipos(rows){
     if (!tiposEl) return;
-    var counts = { sitio_web: 0, web: 0, sin_cita: 0, chequeo: 0, telefono: 0, whatsapp: 0, recepcion: 0, compro: 0, nocompro: 0 };
+    var counts = { sitio_web: 0, web: 0, sin_cita: 0, chequeo: 0, telefono: 0, whatsapp: 0, recepcion: 0, compro: 0, nocompro: 0, sinreg: 0 };
     rows.forEach(function(r){ counts[tipoOf(r)]++; });
     var total = rows.length;
     // Los extra se cuentan aparte (y otra vez en cuanto se pinta la
     // columna ¿Compró?, que puede llegar después).
     function countExtras(){
-      ['recepcion', 'compro', 'nocompro'].forEach(function(k){
+      ['recepcion', 'compro', 'nocompro', 'sinreg'].forEach(function(k){
         counts[k] = rows.filter(TIPOS[k].test).length;
       });
     }

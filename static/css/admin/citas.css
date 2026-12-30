@@ -1433,9 +1433,11 @@ body.dark .ce-export-menu button:hover{ background:rgba(137,146,255,.14); }
 .tag-recepcion{ --tag:#895129; --tag-bg:#f4e9dc; }
 .tag-compro{ --tag:#15965e; --tag-bg:#def7ea; }
 .tag-nocompro{ --tag:#c0392b; --tag-bg:#fdeceb; }
+.tag-sinreg{ --tag:#6b7280; --tag-bg:#eceef3; }
 body.dark .tag-recepcion{ --tag:#d9a679; --tag-bg:rgba(137,81,41,.32); }
 body.dark .tag-compro{ --tag:#5fe0a0; --tag-bg:rgba(21,150,94,.2); }
 body.dark .tag-nocompro{ --tag:#ff8b7d; --tag-bg:rgba(192,57,43,.2); }
+body.dark .tag-sinreg{ --tag:#c3c8d8; --tag-bg:rgba(165,171,196,.18); }
 
 /* Número de los indicadores circulares de Citas: negro en claro, blanco en oscuro */
 .admin-main:has(#citasFiltro) .admin-stat-card .num,
