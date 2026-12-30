@@ -453,6 +453,7 @@ body.dark .db-mkt-wa{ color:#9aa3ff; }
 .db-xp-menu b.is-xlsx{ background:#1f7a45; }
 .db-xp-menu b.is-csv{ background:#5b6477; }
 .db-xp-menu b.is-pdf{ background:#d33b2c; }
+.db-xp-menu b.is-html{ background:#e8590c; font-size:10.5px; letter-spacing:0; }
 body.dark .db-xp-btn, body.dark .db-xp-menu{ background:#17171c; border-color:rgba(255,255,255,.12); color:#f2f2f5; }
 body.dark .db-xp-menu button{ color:#f2f2f5; }
 body.dark .db-xp-menu button:hover{ background:rgba(137,146,255,.14); }

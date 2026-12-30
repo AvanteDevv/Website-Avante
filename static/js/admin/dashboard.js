@@ -165,6 +165,7 @@
         '<button type="button" role="menuitem" data-xp-fmt="xlsx"><b class="is-xlsx">XLS</b>Excel</button>' +
         '<button type="button" role="menuitem" data-xp-fmt="csv"><b class="is-csv">CSV</b>CSV</button>' +
         '<button type="button" role="menuitem" data-xp-fmt="pdf"><b class="is-pdf">PDF</b>PDF</button>' +
+        '<button type="button" role="menuitem" data-xp-fmt="html"><b class="is-html">&lt;/&gt;</b>HTML</button>' +
       '</div></div>';
   }
   function empty(txt) { return '<div class="db-empty">' + esc(txt) + '</div>'; }
@@ -1252,10 +1253,123 @@
       doc.save(D.archivo + '.pdf');
     });
   }
+  /* ---------- HTML: la pestaña (o la tarjeta) tal como se ve, con sus
+     gráficas, tooltips y animaciones. Es un solo archivo .html que abre
+     sin internet (los estilos van adentro; solo las fuentes se piden). */
+  function xpCSSText() {
+    var css = [], links = [];
+    Array.prototype.forEach.call(document.styleSheets, function (sh) {
+      try {
+        var rules = sh.cssRules, t = [];
+        for (var i = 0; i < rules.length; i++) t.push(rules[i].cssText);
+        css.push(t.join('\n'));
+      } catch (e) { if (sh.href) links.push(sh.href); }
+    });
+    return { css: css.join('\n'), links: links };
+  }
+  // Lo que corre dentro del archivo exportado (no usa nada de afuera).
+  function xpRuntime() {
+    var fM = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var fM0 = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+    var fN = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 });
+    function fmt(v, f) {
+      if (f === 'money') return Math.abs(v) >= 100000 ? fM0.format(v) : fM.format(v);
+      if (f === 'pct') return Math.round(v) + '%';
+      return fN.format(v);
+    }
+    function count(el) {
+      var to = +el.getAttribute('data-count') || 0, f = el.getAttribute('data-fmt'), t0 = null;
+      if (!to) { el.textContent = fmt(0, f); return; }
+      (function step(now) {
+        if (!t0) t0 = now;
+        var k = Math.min(1, (now - t0) / 750), v = to * (1 - Math.pow(1 - k, 3));
+        el.textContent = fmt(f === 'num' ? Math.round(v) : v, f);
+        if (k < 1) requestAnimationFrame(step);
+      })(performance.now());
+    }
+    function play() {
+      var pane = document.querySelector('.db-pane');
+      pane.classList.remove('is-in');
+      pane.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = fmt(0, el.getAttribute('data-fmt')); });
+      void pane.offsetWidth;
+      requestAnimationFrame(function () {
+        pane.classList.add('is-in');
+        pane.querySelectorAll('[data-count]').forEach(count);
+      });
+    }
+    var tip = document.getElementById('dbTip');
+    document.addEventListener('mousemove', function (e) {
+      var t = e.target.closest && e.target.closest('[data-tip]');
+      if (!t) { tip.classList.remove('is-on'); return; }
+      tip.innerHTML = t.getAttribute('data-tip');
+      tip.classList.add('is-on');
+      var w = tip.offsetWidth, h = tip.offsetHeight;
+      var x = Math.min(window.innerWidth - w - 10, Math.max(10, e.clientX - w / 2)), y = e.clientY - h - 14;
+      if (y < 8) y = e.clientY + 18;
+      tip.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    });
+    document.addEventListener('scroll', function () { tip.classList.remove('is-on'); }, true);
+    document.getElementById('xpReplay').addEventListener('click', play);
+    var tg = document.getElementById('xpTheme');
+    tg.addEventListener('click', function () { document.body.classList.toggle('dark'); });
+    play();
+  }
+  function xpHTML(D, tab, ci) {
+    var pane = document.querySelector('.db-pane[data-pane="' + tab + '"]');
+    if (!pane) throw new Error('No se encontró la pestaña.');
+    var src = ci != null ? pane.querySelector('.db-card[data-xp="' + ci + '"]') : pane;
+    if (!src) throw new Error('No se encontró la tarjeta.');
+    var box = document.createElement('section');
+    box.className = 'db-pane is-on';
+    box.setAttribute('data-pane', tab);
+    if (ci != null) box.appendChild(src.cloneNode(true));
+    else Array.prototype.forEach.call(pane.childNodes, function (n) { box.appendChild(n.cloneNode(true)); });
+    // Fuera lo que solo sirve en el sistema.
+    box.querySelectorAll('.db-xp, .db-adm-head, .db-adm-link').forEach(function (n) { n.remove(); });
+    box.querySelectorAll('input, select, textarea').forEach(function (n) { n.setAttribute('disabled', ''); });
+    box.querySelectorAll('button').forEach(function (n) { n.setAttribute('tabindex', '-1'); n.style.cursor = 'default'; });
+    box.querySelectorAll('a[href]').forEach(function (a) { a.setAttribute('href', new URL(a.getAttribute('href'), location.href).href); a.setAttribute('target', '_blank'); });
+    box.querySelectorAll('img[src]').forEach(function (im) { im.setAttribute('src', new URL(im.getAttribute('src'), location.href).href); });
+    box.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = fmtVal(0, el.getAttribute('data-fmt')); });
+    var st = xpCSSText();
+    var gen = new Date().toLocaleString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    var extra = 'html,body{margin:0;min-height:100%;}body{background:var(--bg, #f6f7ff);}' +
+      'body.dark{background:#0c0c0e;}' +
+      '.xp-wrap{max-width:1240px;margin:0 auto;padding:28px 24px 56px;}' +
+      '.xp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px;}' +
+      '.xp-head small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#041cff);}' +
+      'body.dark .xp-head small{color:#9aa3ff;}' +
+      '.xp-head h1{margin:4px 0 2px;font-family:var(--serif,Fraunces,serif);font-size:28px;font-weight:600;color:var(--ink);}' +
+      '.xp-head p{margin:0;font-size:13px;color:var(--db-muted);}' +
+      '.xp-actions{display:flex;gap:8px;}' +
+      '.xp-actions button{height:36px;padding:0 14px;border-radius:100px;border:1.5px solid var(--line);background:var(--db-card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .2s,transform .2s;}' +
+      '.xp-actions button:hover{border-color:var(--accent,#041cff);transform:translateY(-1px);}' +
+      '.xp-foot{margin-top:28px;font-size:11.5px;color:var(--db-muted);text-align:center;}' +
+      '';
+    var html = '<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>' + esc(D.titulo + ' · ' + D.periodo) + '</title>' +
+      st.links.map(function (h) { return '<link rel="stylesheet" href="' + esc(h) + '">'; }).join('') +
+      '<style>' + st.css.replace(/<\/style/gi, '<\\/style') + '\n' + extra + '</style></head>' +
+      '<body class="' + esc(document.body.className) + '">' +
+      '<main class="cuenta-main db-page"><div class="xp-wrap">' +
+        '<header class="xp-head"><div><small>Avante Optics</small><h1>' + esc(D.titulo.replace(/^Dashboard · /, '')) + '</h1>' +
+          '<p>' + esc(D.periodo) + ' · generado el ' + esc(gen) + '</p></div>' +
+          '<div class="xp-actions"><button type="button" id="xpTheme">Claro / oscuro</button><button type="button" id="xpReplay">Repetir animaciones</button></div></header>' +
+        '<div class="db-stage">' + box.outerHTML + '</div>' +
+        '<p class="xp-foot">Exportado desde el Dashboard de Avante Optics</p>' +
+      '</div></main>' +
+      '<div class="db-tip" id="dbTip" role="tooltip"></div>' +
+      '<script>(' + xpRuntime.toString() + ')();<\/script></body></html>';
+    bajar(new Blob([html], { type: 'text/html;charset=utf-8' }), D.archivo + '.html');
+  }
   function exportar(fmt, tab, ci) {
     var D = xpDoc(tab, ci);
     if (!D) { $('dbError').textContent = 'No hay datos para exportar en esta pestaña.'; $('dbError').hidden = false; return; }
-    var p = fmt === 'csv' ? Promise.resolve(xpCSV(D)) : fmt === 'xlsx' ? xpXLSX(D) : xpPDF(D);
+    var p;
+    try {
+      p = fmt === 'csv' ? Promise.resolve(xpCSV(D)) : fmt === 'html' ? Promise.resolve(xpHTML(D, tab, ci)) : fmt === 'xlsx' ? xpXLSX(D) : xpPDF(D);
+    } catch (err) { p = Promise.reject(err); }
     p.catch(function (e) { $('dbError').textContent = e.message || 'No se pudo exportar.'; $('dbError').hidden = false; });
   }
   // El botón de arriba exporta la pestaña abierta; se apaga si no hay datos.
