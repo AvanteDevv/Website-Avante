@@ -22,6 +22,7 @@ import (
 var (
 	ErrPosPacienteInvalido = errors.New("esa persona no es dependiente de este cliente")
 	ErrPosDependienteDatos = errors.New("escribe el nombre de la persona")
+	ErrPosDependienteCiclo = errors.New("no se puede ligar: es el mismo cliente o su titular")
 )
 
 // Parentescos que se ofrecen (se guarda el texto tal cual).
@@ -137,6 +138,57 @@ func CreatePosDependiente(titularID int64, nombre, parentesco, nacimiento, celul
 		return &PosDependiente{ID: id, Numero: num, Nombre: nombre, Celular: celular, Parentesco: par, Nacimiento: nacimiento, Edad: PosEdad(nacimiento)}, nil
 	}
 	return nil, ErrPosClientDuplicate
+}
+
+// LinkPosDependiente liga a un cliente que ya existe (p. ej. la hija que
+// ya estaba registrada) como persona del titular. Su fecha de nacimiento
+// y su celular se quedan como estaban, salvo que se manden (y solo si se
+// mandan con algo).
+func LinkPosDependiente(titularID, clientID int64, parentesco, nacimiento, celular string) (*PosDependiente, error) {
+	if clientID == titularID {
+		return nil, ErrPosDependienteCiclo
+	}
+	var titTitular sql.NullInt64
+	if err := db.DB.QueryRow("SELECT titular_id FROM pos_clients WHERE id = ?", titularID).Scan(&titTitular); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrPosClientNotFound
+		}
+		return nil, err
+	}
+	// Que el titular no sea, a su vez, persona de este cliente (A↔B).
+	if titTitular.Valid && titTitular.Int64 == clientID {
+		return nil, ErrPosDependienteCiclo
+	}
+	var n int
+	if err := db.DB.QueryRow("SELECT COUNT(*) FROM pos_clients WHERE id = ?", clientID).Scan(&n); err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, ErrPosClientNotFound
+	}
+	sets, args := []string{"titular_id = ?", "parentesco = ?"}, []interface{}{titularID, normParentesco(parentesco)}
+	if _, err := time.Parse("2006-01-02", nacimiento); err == nil {
+		sets, args = append(sets, "nacimiento = ?"), append(args, nacimiento)
+	}
+	if c := strings.TrimSpace(celular); c != "" {
+		if len(c) > 20 {
+			c = c[:20]
+		}
+		sets, args = append(sets, "celular = ?"), append(args, c)
+	}
+	args = append(args, clientID)
+	if _, err := db.DB.Exec("UPDATE pos_clients SET "+strings.Join(sets, ", ")+" WHERE id = ?", args...); err != nil {
+		return nil, err
+	}
+	var d PosDependiente
+	err := db.DB.QueryRow(`SELECT c.id, c.numero, c.nombre, c.celular, c.parentesco, c.nacimiento,
+			(SELECT COUNT(*) FROM pos_sales s WHERE s.paciente_id = c.id AND s.cancelada = 0)
+		FROM pos_clients c WHERE c.id = ?`, clientID).Scan(&d.ID, &d.Numero, &d.Nombre, &d.Celular, &d.Parentesco, &d.Nacimiento, &d.Compras)
+	if err != nil {
+		return nil, err
+	}
+	d.Edad = PosEdad(d.Nacimiento)
+	return &d, nil
 }
 
 // posPaciente revisa que el paciente sea dependiente del cliente y regresa

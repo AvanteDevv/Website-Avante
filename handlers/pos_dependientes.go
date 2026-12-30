@@ -33,6 +33,7 @@ func PosCreateDependiente(c *gin.Context) {
 		return
 	}
 	var in struct {
+		ClientID   int64  `json:"client_id"` // si ya estaba registrado: se liga
 		Nombre     string `json:"nombre"`
 		Parentesco string `json:"parentesco"`
 		Nacimiento string `json:"nacimiento"`
@@ -42,8 +43,16 @@ func PosCreateDependiente(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Datos no válidos."})
 		return
 	}
-	d, err := models.CreatePosDependiente(id, in.Nombre, in.Parentesco, in.Nacimiento, in.Celular, posStaffName(c))
+	var d *models.PosDependiente
+	var err error
+	if in.ClientID > 0 {
+		d, err = models.LinkPosDependiente(id, in.ClientID, in.Parentesco, in.Nacimiento, in.Celular)
+	} else {
+		d, err = models.CreatePosDependiente(id, in.Nombre, in.Parentesco, in.Nacimiento, in.Celular, posStaffName(c))
+	}
 	switch {
+	case errors.Is(err, models.ErrPosDependienteCiclo):
+		c.JSON(http.StatusBadRequest, gin.H{"error": "No se puede: es el mismo cliente o es su titular."})
 	case errors.Is(err, models.ErrPosDependienteDatos):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Escribe el nombre de la persona."})
 	case errors.Is(err, models.ErrPosClientNotFound):

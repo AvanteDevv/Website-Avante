@@ -55,7 +55,15 @@
         '<div class="admin-modal-body">' +
           '<form class="staff-form" id="depForm" novalidate autocomplete="off">' +
             '<p class="dep-lead" id="depLead"></p>' +
-            '<div class="staff-form-row">' +
+            // Si ya está registrada (p. ej. su hija ya compró antes): se busca y se liga.
+            '<div class="dep-find">' +
+              '<div class="dep-find-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>' +
+                '<input type="search" id="depBuscar" placeholder="¿Ya está registrada? Búscala: nombre, celular o No. de cliente" autocomplete="off"></div>' +
+              '<div class="dep-find-list" id="depFindList" hidden></div>' +
+              '<div class="dep-picked" id="depPicked" hidden></div>' +
+            '</div>' +
+            '<p class="dep-or" id="depOr"><span>o regístrala nueva</span></p>' +
+            '<div class="staff-form-row" id="depNameRow">' +
               '<label class="staff-field"><span>Nombre(s)</span><input type="text" id="depNombre" maxlength="60" required placeholder="Ej. Mateo"></label>' +
               '<label class="staff-field"><span>Apellidos</span><input type="text" id="depApellidos" maxlength="60" placeholder="Ej. Juvera Samaniego"></label>' +
             '</div>' +
@@ -101,6 +109,30 @@
       }
       if (!e.target.closest('#depLadaWrap')) lw.classList.remove('is-open');
     });
+    // Buscar a alguien que ya es cliente.
+    var bq = ov.querySelector('#depBuscar'), bt = null, bseq = 0;
+    bq.addEventListener('input', function () {
+      clearTimeout(bt);
+      var q = bq.value.trim();
+      if (q.length < 2) { findList([]); return; }
+      bt = setTimeout(function () {
+        var my = ++bseq;
+        api('/api/receptionist/pos/clientes?q=' + encodeURIComponent(q)).then(function (d) {
+          if (my !== bseq) return;
+          findList((d.items || []).filter(function (c) { return !curClient || c.id !== curClient.id; }).slice(0, 8), q);
+        }).catch(function () {});
+      }, 220);
+    });
+    bq.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var f = ov.querySelector('.dep-find-opt'); if (f) f.click(); }
+    });
+    ov.querySelector('#depFindList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-find]');
+      if (b) pick(found.filter(function (c) { return c.id === +b.getAttribute('data-find'); })[0]);
+    });
+    ov.querySelector('#depPicked').addEventListener('click', function (e) {
+      if (e.target.closest('[data-unpick]')) pick(null);
+    });
     // Fecha: el calendario animado del panel (también se escribe a mano).
     withAvDate(function () { window.AvDate.enhance(ov.querySelector('#depNac'), { typed: true }); });
     document.addEventListener('keydown', function (e) {
@@ -110,11 +142,65 @@
       if (cal && cal._av) { e.stopPropagation(); cal._av.close(); return; }
       var lw = ov.querySelector('#depLadaWrap.is-open');
       if (lw) { e.stopPropagation(); lw.classList.remove('is-open'); return; }
+      var fl = ov.querySelector('#depFindList');
+      if (!fl.hidden) { e.stopPropagation(); fl.hidden = true; return; }
       e.stopPropagation(); close(true);
     }, true);
     ov.querySelector('#depForm').addEventListener('submit', function (e) { e.preventDefault(); save(); });
     ov.querySelector('#depCel').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 10); });
   }
+  /* ---------- Buscar / ligar a un cliente que ya existe ---------- */
+  var found = [], picked = null;
+  function findList(list, q) {
+    found = list;
+    var el = ov.querySelector('#depFindList');
+    if (!list.length) {
+      el.hidden = !q;
+      el.innerHTML = q ? '<p class="dep-find-none">Nadie con «' + esc(q) + '». Regístrala abajo.</p>' : '';
+      return;
+    }
+    el.hidden = false;
+    el.innerHTML = list.map(function (c, i) {
+      var tag = c.titular_id
+        ? (curClient && c.titular_id === curClient.id ? 'Ya es ' + (c.parentesco || 'persona') + ' de ' + primerNombre(curClient.nombre) : (c.parentesco || 'Persona') + ' de ' + (c.titular_nombre || 'otro cliente'))
+        : '';
+      return '<button type="button" class="dep-find-opt" data-find="' + c.id + '" style="--i:' + i + '">' +
+        '<span class="dep-av">' + esc(initials(c.nombre)) + '</span>' +
+        '<span><strong>' + esc(c.nombre) + '</strong><small>No. ' + esc(c.numero) + (c.celular ? ' · ' + esc(c.celular) : '') + (c.nacimiento ? ' · ' + esc(fechaCorta(c.nacimiento)) : '') + '</small></span>' +
+        (tag ? '<em>' + esc(tag) + '</em>' : '') + '</button>';
+    }).join('');
+  }
+  function fechaCorta(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function setCel(raw) {
+    var t = String(raw || '').replace(/[^\d+]/g, ''), lada = '+52', d = t.replace(/\D/g, '');
+    if (t.charAt(0) === '+' && d.length > 10) { lada = '+' + d.slice(0, d.length - 10); d = d.slice(-10); }
+    else if (d.length > 10) d = d.slice(-10);
+    if (!ov.querySelector('[data-lada="' + lada + '"]')) lada = '+52';
+    ov.querySelector('#depLada').textContent = lada;
+    ov.querySelectorAll('[data-lada]').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-lada') === lada); });
+    ov.querySelector('#depCel').value = d;
+  }
+  function pick(c) {
+    picked = c || null;
+    var box = ov.querySelector('#depPicked'), bq = ov.querySelector('#depBuscar');
+    ov.querySelector('#depFindList').hidden = true;
+    ov.querySelector('#depNameRow').hidden = !!picked;
+    ov.querySelector('#depOr').hidden = !!picked;
+    bq.parentNode.hidden = !!picked;
+    box.hidden = !picked;
+    ov.querySelector('#depError').textContent = '';
+    ov.querySelector('#depSave').textContent = picked ? 'Ligar y elegir' : 'Guardar y elegir';
+    if (!picked) { box.innerHTML = ''; bq.value = ''; setTimeout(function () { bq.focus(); }, 30); return; }
+    box.innerHTML = '<span class="dep-av">' + esc(initials(c.nombre)) + '</span>' +
+      '<div><small>Ya registrada · No. ' + esc(c.numero) + '</small><strong>' + esc(c.nombre) + '</strong>' +
+      (c.titular_id && curClient && c.titular_id !== curClient.id ? '<em>Hoy es ' + esc((c.parentesco || 'persona').toLowerCase()) + ' de ' + esc(c.titular_nombre || 'otro cliente') + '; pasará a ser de ' + esc(primerNombre(curClient.nombre)) + '</em>' : '') +
+      '</div><button type="button" class="dep-unpick" data-unpick aria-label="Quitar">×</button>';
+    // Lo que ya tiene se pone solo (se puede cambiar; nada es obligatorio).
+    if (c.parentesco) setPar(c.parentesco);
+    ov.querySelector('#depNac').value = c.nacimiento || '';
+    setCel(c.celular || '');
+  }
+
   // av-date.js (calendario del panel): si la página no lo trae, se carga.
   function withAvDate(cb) {
     if (window.AvDate) { cb(); return; }
@@ -147,23 +233,30 @@
   function save() {
     var nombre = (ov.querySelector('#depNombre').value + ' ' + ov.querySelector('#depApellidos').value).trim();
     var err = ov.querySelector('#depError');
-    if (!ov.querySelector('#depNombre').value.trim()) { err.textContent = 'Escribe el nombre.'; ov.querySelector('#depNombre').focus(); return; }
+    if (!picked && !ov.querySelector('#depNombre').value.trim()) { err.textContent = 'Escribe el nombre o búscala si ya está registrada.'; ov.querySelector('#depNombre').focus(); return; }
     var btn = ov.querySelector('#depSave');
     btn.disabled = true; btn.textContent = 'Guardando…'; err.textContent = '';
     api('/api/receptionist/pos/clientes/' + curClient.id + '/dependientes', {
       method: 'POST',
-      body: { nombre: nombre, parentesco: parSel, nacimiento: ov.querySelector('#depNac').value, celular: celular() }
+      body: { client_id: picked ? picked.id : 0, nombre: nombre, parentesco: parSel, nacimiento: ov.querySelector('#depNac').value, celular: celular() }
     }).then(function (d) {
       var r = resolveFn;
       close(false);
       if (r) r(d.dependiente);
     }).catch(function (e) { err.textContent = e.message; })
-      .then(function () { btn.disabled = false; btn.textContent = 'Guardar y elegir'; });
+      .then(function () { btn.disabled = false; btn.textContent = picked ? 'Ligar y elegir' : 'Guardar y elegir'; });
   }
   function add(cliente) {
     build();
     curClient = cliente;
-    ['#depNombre', '#depApellidos', '#depCel', '#depNac'].forEach(function (q) { ov.querySelector(q).value = ''; });
+    ['#depNombre', '#depApellidos', '#depCel', '#depNac', '#depBuscar'].forEach(function (q) { ov.querySelector(q).value = ''; });
+    picked = null; found = [];
+    ov.querySelector('#depFindList').hidden = true;
+    ov.querySelector('#depPicked').hidden = true;
+    ov.querySelector('#depNameRow').hidden = false;
+    ov.querySelector('#depOr').hidden = false;
+    ov.querySelector('#depBuscar').parentNode.hidden = false;
+    ov.querySelector('#depSave').textContent = 'Guardar y elegir';
     ov.querySelector('#depLada').textContent = '+52';
     ov.querySelectorAll('[data-lada]').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-lada') === '+52'); });
     ov.querySelector('#depLadaWrap').classList.remove('is-open');
@@ -176,7 +269,7 @@
     setPar('Hijo');
     ov.classList.add('open');
     document.body.style.overflow = 'hidden';
-    setTimeout(function () { ov.querySelector('#depNombre').focus(); }, 80);
+    setTimeout(function () { ov.querySelector('#depBuscar').focus(); }, 80);
     return new Promise(function (res, rej) { resolveFn = res; rejectFn = rej; });
   }
 
