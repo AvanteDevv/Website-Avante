@@ -906,14 +906,60 @@
   // Cuando la hoja ya llegó a su orilla de arriba o de abajo, lo que
   // sigue del arrastre baja/sube la página.
   var pan = null, panEndAt = 0;
+  /* Pellizcar con dos dedos (o el trackpad con Ctrl/pinch): aleja hasta
+     ver la hoja completa dentro del recuadro, o acerca hasta 3×. Tocar un
+     campo después vuelve a acercar a ese campo como siempre. */
+  var touches = {}, pinch = null;
+  function fitK(){ return Math.min(sheetScale.clientWidth / sheetW(), sheetScale.clientHeight / sheetH()) * 0.96; }
+  function zoomAt(k, px, py, base){
+    // px/py: punto del recuadro que se queda fijo; base: cámara de referencia.
+    var kk = Math.max(fitK(), Math.min(3, k));
+    var sx = (px - base.x) / base.k, sy = (py - base.y) / base.k;
+    cam.k = kk; cam.x = px - sx * kk; cam.y = py - sy * kk;
+    clampCam(); applyCam(); positionPatientDropdown();
+  }
+  function pinchInfo(){
+    var ids = Object.keys(touches);
+    var a = touches[ids[0]], b = touches[ids[1]], r = sheetScale.getBoundingClientRect();
+    return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
+  }
   sheetScale.addEventListener('pointerdown', function(e){
-    if (sheetZoom !== 'lupa' || e.button) return;
+    if (sheetZoom !== 'lupa' || e.pointerType === 'mouse') return;
+    touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(touches).length === 2){
+      var p0 = pinchInfo();
+      pinch = { d0: p0.d, x0: p0.x, y0: p0.y, cam: { k: cam.k, x: cam.x, y: cam.y } };
+      pan = null;
+      sheetWrap.classList.add('is-panning');
+    }
+  }, true);
+  window.addEventListener('pointermove', function(e){
+    if (!touches[e.pointerId]) return;
+    touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (!pinch || Object.keys(touches).length < 2) return;
+    var p = pinchInfo();
+    // Escala con la distancia entre dedos y se mueve con el punto medio.
+    var base = { k: pinch.cam.k, x: pinch.cam.x + (p.x - pinch.x0), y: pinch.cam.y + (p.y - pinch.y0) };
+    zoomAt(pinch.cam.k * p.d / pinch.d0, p.x, p.y, base);
+  });
+  function endTouch(e){
+    if (!touches[e.pointerId]) return;
+    delete touches[e.pointerId];
+    if (pinch && Object.keys(touches).length < 2){
+      pinch = null; panEndAt = Date.now();
+      sheetWrap.classList.remove('is-panning');
+    }
+  }
+  window.addEventListener('pointerup', endTouch);
+  window.addEventListener('pointercancel', endTouch);
+  sheetScale.addEventListener('pointerdown', function(e){
+    if (sheetZoom !== 'lupa' || e.button || pinch) return;
     var onInput = e.target.closest && e.target.closest('input');
     if (onInput && e.pointerType === 'mouse') return;
     pan = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, py: 0, input: onInput || null };
   });
   window.addEventListener('pointermove', function(e){
-    if (!pan) return;
+    if (!pan || pinch) return;
     var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
     if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
     pan.moved = true;
@@ -942,6 +988,16 @@
   var wheelT = null;
   sheetScale.addEventListener('wheel', function(e){
     if (sheetZoom !== 'lupa') return;
+    if (e.ctrlKey){
+      // Pellizco del trackpad (llega como rueda con Ctrl).
+      e.preventDefault();
+      var r = sheetScale.getBoundingClientRect();
+      sheetWrap.classList.add('is-panning');
+      zoomAt(cam.k * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top, { k: cam.k, x: cam.x, y: cam.y });
+      clearTimeout(wheelT);
+      wheelT = setTimeout(function(){ sheetWrap.classList.remove('is-panning'); }, 120);
+      return;
+    }
     var ox = cam.x, oy = cam.y;
     cam.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
     cam.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY;
@@ -1076,7 +1132,7 @@
     if (!t.matches || !t.matches('input')) return;
     // Enfoque que llegó de un arrastre con el dedo: no se acerca ni se
     // abre el teclado (si ya estaba en otro campo, se queda donde iba).
-    if ((pan && pan.moved) || Date.now() - panEndAt < 350){
+    if ((pan && pan.moved) || pinch || Date.now() - panEndAt < 350){
       if (t !== sheetCurrent){ t.blur(); return; }
     }
     sheetCurrent = t;
