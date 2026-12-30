@@ -272,6 +272,10 @@ body.admin-body{
 }
 .admin-login-brand img{ width:56px; height:56px; object-fit:contain; animation:alLogo .7s cubic-bezier(.22,1.4,.36,1) .1s both; }
 .admin-login-brand span{ font-weight:700; font-size:19px; letter-spacing:.01em; color:var(--ink); }
+a.admin-login-brand{ text-decoration:none; cursor:pointer; border-radius:14px; transition:transform .25s cubic-bezier(.22,1,.36,1); }
+a.admin-login-brand:hover{ transform:translateY(-2px); }
+a.admin-login-brand:hover img{ filter:drop-shadow(0 6px 14px rgba(103,0,255,.3)); }
+a.admin-login-brand:focus-visible{ outline:2px solid var(--accent, #6700ff); outline-offset:4px; }
 @keyframes alLogo{ from{ opacity:0; transform:scale(.6) rotate(-8deg); } to{ opacity:1; transform:none; } }
 .admin-login-wrap.is-solo .eyebrow, .admin-login-wrap.is-solo h1, .admin-login-wrap.is-solo .sub{ text-align:center; }
 .admin-login-wrap.is-solo .sub{ margin-bottom:28px; }
