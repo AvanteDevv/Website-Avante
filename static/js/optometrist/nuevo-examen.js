@@ -185,7 +185,16 @@
   });
   // Si se desplaza la página (o la hoja), la lista sigue pegada al campo
   window.addEventListener('scroll', positionPatientDropdown, true);
-  window.addEventListener('resize', function(){ closePatientDropdown(); if (mode === 'hoja') fitSheet(); });
+  // En el celular, al bajar la página se esconde/aparece la barra del
+  // navegador y eso dispara "resize" solo de alto: no se vuelve a acercar
+  // al campo (si no, regresa a fuerzas y no deja bajar).
+  var lastResizeW = window.innerWidth;
+  window.addEventListener('resize', function(){
+    closePatientDropdown();
+    var wChanged = window.innerWidth !== lastResizeW;
+    lastResizeW = window.innerWidth;
+    if (mode === 'hoja' && (wChanged || !isSheetMobile())) fitSheet();
+  });
 
   // Si llegó desde "Realizar examen" en la tarjeta de próxima cita, ya
   // sabemos nombre/apellido/teléfono (y userId si esa cita estaba
@@ -892,21 +901,42 @@
   }
 
   // Arrastrar (dedo o mouse) mueve la hoja; la rueda también.
-  var pan = null;
+  // Con el dedo también se puede arrastrar empezando sobre un campo (la
+  // hoja casi toda es campos); si el dedo se movió, ese toque no enfoca.
+  // Cuando la hoja ya llegó a su orilla de arriba o de abajo, lo que
+  // sigue del arrastre baja/sube la página.
+  var pan = null, panEndAt = 0;
   sheetScale.addEventListener('pointerdown', function(e){
-    if (sheetZoom !== 'lupa' || e.button || (e.target.closest && e.target.closest('input'))) return;
-    pan = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (sheetZoom !== 'lupa' || e.button) return;
+    var onInput = e.target.closest && e.target.closest('input');
+    if (onInput && e.pointerType === 'mouse') return;
+    pan = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, py: 0, input: onInput || null };
   });
   window.addEventListener('pointermove', function(e){
     if (!pan) return;
     var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-    if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+    if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
     pan.moved = true;
     sheetWrap.classList.add('is-panning');
-    cam.x = pan.cx + dx; cam.y = pan.cy + dy;
+    var wantY = pan.cy + dy;
+    cam.x = pan.cx + dx; cam.y = wantY;
     clampCam(); applyCam(); positionPatientDropdown();
+    if (e.pointerType !== 'mouse'){
+      // Lo que la hoja ya no pudo moverse, se lo lleva la página.
+      var extra = wantY - cam.y, step = extra - pan.py;
+      if (step){ window.scrollBy(0, -step); pan.py = extra; }
+    }
   });
-  function endPan(){ if (pan){ pan = null; sheetWrap.classList.remove('is-panning'); } }
+  function endPan(){
+    if (pan){
+      if (pan.moved) panEndAt = Date.now();
+      pan = null; sheetWrap.classList.remove('is-panning');
+    }
+  }
+  // Si el dedo arrastró, el toque no cuenta como "tocar el campo".
+  sheetScale.addEventListener('click', function(e){
+    if (Date.now() - panEndAt < 350){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
   var wheelT = null;
@@ -1044,6 +1074,11 @@
   sheetCanvas.addEventListener('focusin', function(e){
     var t = e.target;
     if (!t.matches || !t.matches('input')) return;
+    // Enfoque que llegó de un arrastre con el dedo: no se acerca ni se
+    // abre el teclado (si ya estaba en otro campo, se queda donde iba).
+    if ((pan && pan.moved) || Date.now() - panEndAt < 350){
+      if (t !== sheetCurrent){ t.blur(); return; }
+    }
     sheetCurrent = t;
     if (sheetZoom !== 'lupa'){
       // Hoja completa: se llena sin acercar; solo se cuida que el campo

@@ -1401,7 +1401,7 @@
 
   /* Logos de Excel, CSV y PDF del bucket (clarito/logos/, los mismos de
      Clarito+). Si no cargan, se queda el cuadrito de color con el texto. */
-  var LOGOS = { 'is-xlsx': 'logo-excel.webp', 'is-csv': 'logo-csv.png', 'is-pdf': 'logo-pdf.webp' }, logoOk = {};
+  var LOGOS = { 'is-xlsx': 'logo-excel.webp', 'is-csv': 'logo-csv.png', 'is-pdf': 'logo-pdf.webp', 'is-html': 'logo-html.webp' }, logoOk = {};
   function ponerLogos() {
     Object.keys(LOGOS).forEach(function (k) {
       if (logoOk[k] === false) return;
