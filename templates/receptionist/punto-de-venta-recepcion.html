@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/static/css/optometrist/av-select.css">
 <link rel="stylesheet" href="/static/css/receptionist/citas-recepcion.css">
 <link rel="stylesheet" href="/static/css/receptionist/punto-de-venta-recepcion.css">
+<link rel="stylesheet" href="/static/css/receptionist/pos-dependientes.css">
 </head>
 <body class="cuenta-body admin-body">
 
@@ -93,6 +94,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
             <span class="pos-client-reprint-txt">Imprimir ticket de su última venta</span>
           </button>
+          {{/* ¿Para quién son los lentes? (el cliente o una persona suya: hijo, esposa…) */}}
+          <div class="pos-for" id="posFor" hidden></div>
           <!-- Buscador de clientes -->
           <div class="pos-client-drop" id="posClientDrop" hidden>
             <div class="pos-client-search">
@@ -506,6 +509,7 @@
 {{end}}
 <script src="/static/js/optometrist/av-select.js"></script>
 <script src="/static/js/receptionist/ticket-render.js"></script>
+<script src="/static/js/receptionist/pos-dependientes.js"></script>
 <script src="/static/js/receptionist/punto-de-venta-recepcion.js"></script>
 </body>
 </html>

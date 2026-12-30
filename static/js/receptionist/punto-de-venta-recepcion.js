@@ -361,6 +361,10 @@
      ======================================================= */
   var clients = [];   // resultados de la última búsqueda
   var client = null;  // null = todavía no se elige
+  // ¿Para quién son los lentes? otro=false → para el mismo cliente; si no,
+  // pac = la persona elegida (dependiente del cliente). cid = de qué
+  // cliente es este estado (al cambiar de cliente se reinicia).
+  var para = { cid: 0, otro: false, deps: null, pac: null, loading: false, picking: false };
   var saleCita = null; // la cita de hoy de la que viene esta venta
   var citasHoy = [];
   var drop = $('posClientDrop');
@@ -403,10 +407,92 @@
 
   // Cobrar solo con cliente.
   function syncPayBtn() {
-    var need = lines.length > 0 && !client;
-    $('posPayBtn').disabled = !lines.length || !client;
-    $('posPayNeed').hidden = !need;
+    var falta = !client ? 'cliente' : (para.otro && !para.pac ? 'para' : '');
+    $('posPayBtn').disabled = !lines.length || !!falta;
+    $('posPayNeed').hidden = !(lines.length && falta);
+    $('posPayNeed').textContent = falta === 'para'
+      ? 'Para cobrar, elige para quién son los lentes.'
+      : 'Para cobrar, elige o registra al cliente.';
   }
+
+  /* ---------- ¿Para quién son los lentes? ----------
+     La venta (pagos, crédito, abonos) es del cliente; si los lentes son
+     para un hijo, la esposa…, se elige aquí y la orden de laboratorio y
+     el historial clínico salen a nombre de esa persona. */
+  function resetPara() { para = { cid: client ? client.id : 0, otro: false, deps: null, pac: null, loading: false, picking: false }; }
+  function renderFor() {
+    var box = $('posFor');
+    if (!box || !window.AvanteDeps) return;
+    if (!client) { box.hidden = true; box.innerHTML = ''; return; }
+    if (para.cid !== client.id) resetPara();
+    var D = window.AvanteDeps, yo = D.primerNombre(client.nombre);
+    var avatar = function (d) { return '<span class="dep-av">' + esc(D.initials(d.nombre) || '?') + '</span>'; };
+    var html = '<div class="pos-for-head"><small>¿Para quién son los lentes?</small></div>' +
+      '<div class="pos-for-seg" role="radiogroup" aria-label="¿Para quién son los lentes?">' +
+        '<button type="button" role="radio" data-for="yo" class="' + (para.otro ? '' : 'is-on') + '">Para ' + esc(yo) + '</button>' +
+        '<button type="button" role="radio" data-for="otro" class="' + (para.otro ? 'is-on' : '') + '">Para otra persona</button>' +
+      '</div>';
+    if (para.otro) {
+      if (para.pac && !para.picking) {
+        html += '<div class="pos-for-who">' + avatar(para.pac) +
+          '<div><small>Paciente (usa los lentes)</small><strong>' + esc(para.pac.nombre) + '</strong><small>' + esc(D.sub(para.pac)) + '</small></div>' +
+          '<button type="button" class="pos-for-change" data-for="pick">Cambiar</button></div>';
+      } else if (para.loading || !para.deps) {
+        html += '<p class="pos-for-msg">Cargando sus personas…</p>';
+      } else {
+        html += '<div class="pos-for-list">' + para.deps.map(function (d, i) {
+          return '<button type="button" class="pos-for-opt' + (para.pac && para.pac.id === d.id ? ' is-active' : '') + '" data-dep="' + d.id + '" style="--i:' + i + '">' +
+            avatar(d) + '<span><strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small></span></button>';
+        }).join('') +
+        (para.deps.length ? '' : '<p class="pos-for-msg">' + esc(yo) + ' todavía no tiene personas guardadas.</p>') +
+        '<button type="button" class="pos-for-add" data-for="add">+ Agregar persona</button></div>';
+      }
+    }
+    box.innerHTML = html;
+    box.hidden = false;
+    syncPayBtn();
+  }
+  function loadDeps() {
+    var cid = client.id;
+    para.loading = true; renderFor();
+    window.AvanteDeps.load(cid).then(function (d) {
+      if (!client || client.id !== cid) return;
+      para.deps = d.dependientes || [];
+      para.loading = false; renderFor();
+    }).catch(function (err) {
+      para.loading = false; para.deps = []; renderFor();
+      toast(err.message);
+    });
+  }
+  $('posFor').addEventListener('click', function (e) {
+    if (!client) return;
+    var b = e.target.closest('[data-for], [data-dep]');
+    if (!b) return;
+    var act = b.getAttribute('data-for');
+    if (b.hasAttribute('data-dep')) {
+      var id = +b.getAttribute('data-dep');
+      para.pac = (para.deps || []).filter(function (d) { return d.id === id; })[0] || null;
+      para.picking = false;
+    } else if (act === 'yo') {
+      para.otro = false; para.picking = false;
+    } else if (act === 'otro') {
+      para.otro = true; para.picking = !para.pac;
+      if (!para.deps && !para.loading) { loadDeps(); return; }
+    } else if (act === 'pick') {
+      para.picking = true;
+      if (!para.deps && !para.loading) { loadDeps(); return; }
+    } else if (act === 'add') {
+      var cid = client.id;
+      window.AvanteDeps.add(client).then(function (d) {
+        if (!client || client.id !== cid) return;
+        para.deps = [d].concat(para.deps || []);
+        para.pac = d; para.otro = true; para.picking = false;
+        renderFor();
+      }).catch(function () {});
+      return;
+    }
+    renderFor();
+  });
 
   function renderClient() {
     var nameBtn = $('posClientName');
@@ -418,6 +504,7 @@
       meta.push('No. ' + client.numero);
       meta.push(claveCorta(client));
       if (saleCita) meta.push('Cita ' + hora12(saleCita.hora));
+      if (client.titular_id && client.titular_nombre) meta.push((client.parentesco || 'Persona') + ' de ' + client.titular_nombre);
       if (client.limite > 0) meta.push('Límite ' + mxn.format(client.limite) + (client.dias ? ' · ' + client.dias + ' días' : ''));
       else if (client.dias) meta.push(client.dias + ' días de crédito');
     } else {
@@ -443,6 +530,7 @@
       $('posClientDebtLabel').textContent = vencido ? 'Crédito vencido · debe' : 'Debe' + (client.proximo_vence ? ' · vence ' + fechaISO(client.proximo_vence) : '');
       $('posClientDebtAmount').textContent = mxn.format(client.saldo);
     }
+    renderFor();
     syncPayBtn();
   }
 
@@ -474,7 +562,8 @@
         : '';
       return '<button type="button" class="pos-client-opt' + (client && client.id === c.id ? ' is-active' : '') + '" data-client="' + c.id + '">' +
         '<span class="pos-client-avatar is-set' + (c.clave ? ' is-vip' : '') + '">' + esc(initials(c.nombre)) + '</span>' +
-        '<span><strong>' + esc(c.nombre) + '</strong><small>No. ' + esc(c.numero) + (c.celular ? ' · ' + esc(c.celular) : '') + '</small></span>' +
+        '<span><strong>' + esc(c.nombre) + '</strong><small>No. ' + esc(c.numero) + (c.celular ? ' · ' + esc(c.celular) : '') +
+          (c.titular_id && c.titular_nombre ? ' · ' + esc((c.parentesco || 'Persona') + ' de ' + c.titular_nombre) : '') + '</small></span>' +
         (c.clave ? '<em class="pos-client-tag">' + esc(c.clave) + '</em>' : '') + debt +
       '</button>';
     }).join('');
@@ -1081,6 +1170,7 @@
       method: 'POST',
       body: {
         client_id: saleClient ? saleClient.id : 0,
+        paciente_id: saleClient && para.cid === saleClient.id && para.otro && para.pac ? para.pac.id : 0,
         cita_id: saleCita ? saleCita.id : 0,
         productos: lines.map(function (l) { return { inventory_id: l.id, cantidad: l.cantidad, descuento: l.descuento || 0, express: !!(l.express && l.mica && expOk()) }; }),
         pagos: s.v,
@@ -1096,6 +1186,8 @@
         fecha: new Date(),
         caja: 'Caja 1',
         cliente: v.cliente || '',
+        paciente: v.paciente || '',
+        parentesco: v.parentesco || '',
         cajero: v.cajero || cajero,
         productos: (v.productos || []).map(function (p) { return { descripcion: p.descripcion, cantidad: p.cantidad, precio: p.precio, descuento: p.descuento || 0, rastreo: p.rastreo || [], express: !!p.express }; }),
         pedido: v.pedido && v.pedido.code ? v.pedido.code : '',
@@ -1189,7 +1281,7 @@
   function newSale() {
     closeSheet();
     closeModal($('posDoneModal'));
-    lines = []; client = null; saleCita = null; lastSale = null;
+    lines = []; client = null; saleCita = null; lastSale = null; para.cid = -1;
     renderCart(); renderClient(); renderProducts();
     searchInput.value = ''; searchProducts(); loadExpress();
     searchInput.focus();

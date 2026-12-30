@@ -92,7 +92,7 @@
     var v = d.venta, T = window.AvanteTicket;
     var tpl = T.merge(d.plantilla);
     document.getElementById('tdTicket').innerHTML = T.html(tpl, {
-      folio: v.folio, fecha: parseISO(v.fecha), caja: 'Caja 1', cliente: v.cliente, cajero: v.cajero,
+      folio: v.folio, fecha: parseISO(v.fecha), caja: 'Caja 1', cliente: v.cliente, paciente: v.paciente || '', parentesco: v.parentesco || '', cajero: v.cajero,
       productos: v.productos || [], pagos: v.pagos || {}, cambio: v.cambio, vencimiento: v.vence || '',
       pedido: v.pedido_code || ''
     });

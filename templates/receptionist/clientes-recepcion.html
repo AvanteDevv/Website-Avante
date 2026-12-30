@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/static/css/receptionist/ventas-recepcion.css">
 <link rel="stylesheet" href="/static/css/receptionist/punto-de-venta-recepcion.css">
 <link rel="stylesheet" href="/static/css/receptionist/clientes-recepcion.css">
+<link rel="stylesheet" href="/static/css/receptionist/pos-dependientes.css">
 </head>
 <body class="cuenta-body admin-body">
 
@@ -100,6 +101,7 @@
       <div class="cl-ficha-title">
         <h3 id="clFName">Cliente</h3>
         <small id="clFSub"></small>
+        <button type="button" class="cl-titular" id="clFTitular" hidden></button>
       </div>
       <button type="button" class="admin-modal-close" id="clFClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -115,6 +117,7 @@
         <button type="button" data-tab="citas" role="tab">Citas <span data-n="citas"></span></button>
         <button type="button" data-tab="pedidos" role="tab">Pedidos <span data-n="pedidos"></span></button>
         <button type="button" data-tab="examenes" role="tab">Exámenes <span data-n="examenes"></span></button>
+        <button type="button" data-tab="personas" role="tab">Personas <span data-n="personas"></span></button>
       </div>
       <div class="cl-pane" data-pane="datos"></div>
       <div class="cl-pane" data-pane="compras" hidden></div>
@@ -122,6 +125,7 @@
       <div class="cl-pane" data-pane="citas" hidden></div>
       <div class="cl-pane" data-pane="pedidos" hidden></div>
       <div class="cl-pane" data-pane="examenes" hidden></div>
+      <div class="cl-pane" data-pane="personas" hidden></div>
       <div class="staff-form-actions cl-ficha-actions">
         <a class="btn small cl-hc-link" id="clFHc" href="#" target="_blank" rel="noopener" hidden>Historial clínico</a>
         <button type="button" class="btn small" id="clFEdit">Editar datos</button>
@@ -253,6 +257,7 @@
 {{end}}
 <script src="/static/js/receptionist/av-date.js"></script>
 <script>AvDate.enhance(document.getElementById('ceNacimiento'));</script>
+<script src="/static/js/receptionist/pos-dependientes.js"></script>
 <script src="/static/js/receptionist/clientes-recepcion.js"></script>
 </body>
 </html>

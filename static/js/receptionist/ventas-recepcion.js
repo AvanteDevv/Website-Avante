@@ -210,7 +210,7 @@
       return '<tr data-folio="' + v.folio + '" class="' + (v.cancelada ? 'is-cancelada' : '') + '" style="--i:' + Math.min(i, 14) + '">' +
         '<td><b>' + v.folio + '</b></td>' +
         '<td><span class="vt-date">' + fechaCorta(v.fecha) + '</span><small>' + hora(v.fecha) + '</small></td>' +
-        '<td class="vt-client">' + esc(v.cliente) + '<small>' + (v.articulos === 1 ? '1 artículo' : (v.articulos || 0) + ' artículos') + (v.cajero ? ' · ' + esc(v.cajero) : '') + '</small></td>' +
+        '<td class="vt-client">' + esc(v.cliente) + paraTxt(v) + '<small>' + (v.articulos === 1 ? '1 artículo' : (v.articulos || 0) + ' artículos') + (v.cajero ? ' · ' + esc(v.cajero) : '') + '</small></td>' +
         '<td class="num"><b>' + money(v.total) + '</b></td>' +
         '<td class="num vt-cash">' + moneyCell(v.efectivo) + '</td>' +
         '<td class="num">' + moneyCell(v.tarjeta) + '</td>' +
@@ -274,6 +274,57 @@
     });
   });
 
+  // "Para: Mateo (hijo)" — si los lentes fueron para otra persona del cliente.
+  function paraTxt(v) {
+    if (!v.paciente) return '';
+    var n = window.AvanteDeps ? window.AvanteDeps.primerNombre(v.paciente) : v.paciente;
+    return '<span class="vt-for" title="' + esc(v.paciente) + '">Para: ' + esc(n) + (v.parentesco ? ' (' + esc(v.parentesco.toLowerCase()) + ')' : '') + '</span>';
+  }
+
+  /* ---------- Para quién fue la venta (corregir) ---------- */
+  function wirePaciente() {
+    var btn = $('vtPacBtn'), box = $('vtPacPick');
+    if (!btn || !box || !window.AvanteDeps) return;
+    var D = window.AvanteDeps, v = current, deps = null;
+    function draw() {
+      var yo = D.primerNombre(v.cliente);
+      box.innerHTML = '<p class="vt-pac-q">¿Para quién fueron los lentes de este ticket?</p><div class="pos-for-list">' +
+        '<button type="button" class="pos-for-opt' + (!v.paciente_id ? ' is-active' : '') + '" data-pac="0"><span class="dep-av">' + esc(D.initials(v.cliente)) + '</span><span><strong>Para ' + esc(yo) + '</strong><small>El mismo cliente</small></span></button>' +
+        (deps === null ? '<p class="pos-for-msg">Cargando sus personas…</p>' : deps.map(function (d, i) {
+          return '<button type="button" class="pos-for-opt' + (v.paciente_id === d.id ? ' is-active' : '') + '" data-pac="' + d.id + '" style="--i:' + (i + 1) + '"><span class="dep-av">' + esc(D.initials(d.nombre)) + '</span><span><strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small></span></button>';
+        }).join('')) +
+        '<button type="button" class="pos-for-add" data-pac-add>+ Agregar persona</button></div><p class="staff-error" id="vtPacErr"></p>';
+    }
+    function choose(id) {
+      box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      send('PUT', '/api/receptionist/pos/ventas/' + v.folio + '/paciente', { paciente_id: id }).then(function (d) {
+        var nv = d.venta;
+        nv._ticketUrl = v._ticketUrl; nv._tel = v._tel;
+        current = nv;
+        items.forEach(function (it, i) { if (it.folio === nv.folio) { it.paciente = nv.paciente; it.paciente_id = nv.paciente_id; it.parentesco = nv.parentesco; } });
+        var cell = $('vtBody').querySelector('tr[data-folio="' + nv.folio + '"] .vt-client');
+        if (cell) { var old = cell.querySelector('.vt-for'); if (old) old.remove(); var tmp = document.createElement('span'); tmp.innerHTML = paraTxt(nv); if (tmp.firstChild) cell.insertBefore(tmp.firstChild, cell.querySelector('small')); }
+        renderDetail(current);
+      }).catch(function (err) {
+        box.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+        var e = $('vtPacErr'); if (e) e.textContent = err.message;
+      });
+    }
+    btn.addEventListener('click', function () {
+      box.hidden = !box.hidden;
+      if (box.hidden) return;
+      draw();
+      if (deps === null) D.load(v.client_id).then(function (d) { deps = d.dependientes || []; draw(); }).catch(function () { deps = []; draw(); });
+    });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pac]');
+      if (b) { choose(+b.getAttribute('data-pac')); return; }
+      if (e.target.closest('[data-pac-add]')) {
+        D.add({ id: v.client_id, nombre: v.cliente }).then(function (d) { (deps = deps || []).unshift(d); choose(d.id); }).catch(function () {});
+      }
+    });
+  }
+
   function renderDetail(v) {
     var pagos = [
       ['Efectivo', v.efectivo_recibido], ['Tarjeta', v.tarjeta], ['Transferencia', v.transferencia],
@@ -281,12 +332,17 @@
     ].filter(function (p) { return p[1] > 0; });
     var html = '';
     html += '<div class="vt-d-head">' +
-      '<div><small>Cliente</small><strong>' + esc(v.cliente) + '</strong></div>' +
+      '<div><small>Cliente</small><strong>' + esc(v.cliente) + '</strong>' +
+        (v.client_id ? '<span class="vt-pac">' + (v.paciente
+          ? 'Lentes para <b>' + esc(v.paciente) + '</b>' + (v.parentesco ? ' · ' + esc(v.parentesco) : '')
+          : 'Lentes para el mismo cliente') +
+          (v.cancelada ? '' : ' <button type="button" class="vt-pac-btn" id="vtPacBtn">Cambiar</button>') + '</span>' : '') + '</div>' +
       '<div><small>Fecha</small><strong>' + fechaLarga(v.fecha) + ' · ' + hora(v.fecha) + '</strong></div>' +
       '<div><small>Cajero</small><strong>' + esc(v.cajero || '—') + '</strong></div>' +
       '<div><small>Estado</small><strong><span class="vt-chip is-' + v.estado + '">' + (ESTADO[v.estado] || v.estado) + '</span></strong></div>' +
     '</div>';
 
+    html += '<div class="vt-pac-pick" id="vtPacPick" hidden></div>';
     html += '<div class="vt-tabs" role="tablist">' +
       '<button type="button" class="is-on" data-vt-tab="detalle">Detalle</button>' +
       '<button type="button" data-vt-tab="ticket">Ticket digital</button>' +
@@ -431,6 +487,7 @@
       if (tab === 'ticket') renderTicketPreview();
     });
     wirePedido();
+    wirePaciente();
   }
 
   /* ---------- pedido (clave de rastreo) ---------- */
@@ -499,6 +556,8 @@
       fecha: parseISO(v.fecha) || new Date(),
       caja: 'Caja 1',
       cliente: v.cliente,
+      paciente: v.paciente || '',
+      parentesco: v.parentesco || '',
       cajero: v.cajero || cajero,
       productos: v.productos.map(function (p) { return { descripcion: p.descripcion, cantidad: p.cantidad, precio: p.precio, descuento: p.descuento || 0, rastreo: p.rastreo || [], express: !!p.express }; }),
       pedido: v.pedido_code || '',

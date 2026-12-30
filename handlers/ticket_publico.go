@@ -94,11 +94,13 @@ func PublicTicketData(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"plantilla": tpl,
 		"venta": gin.H{
-			"folio":     d.Folio,
-			"fecha":     d.Fecha,
-			"cliente":   d.Cliente,
-			"cajero":    d.Cajero,
-			"productos": items,
+			"folio":      d.Folio,
+			"fecha":      d.Fecha,
+			"cliente":    d.Cliente,
+			"paciente":   d.Paciente,
+			"parentesco": d.Parentesco,
+			"cajero":     d.Cajero,
+			"productos":  items,
 			"pagos": gin.H{
 				"efectivo": d.EfectivoRecibido, "tarjeta": d.Tarjeta, "transferencia": d.Transferencia,
 				"vales": d.Vales, "cheque": d.Cheque, "credito": d.Credito,

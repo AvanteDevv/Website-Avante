@@ -29,6 +29,11 @@ type PosClienteDir struct {
 	Ultima    string  `json:"ultima"` // última compra ("" = nunca)
 	Saldo     float64 `json:"saldo"`
 	Vencido   float64 `json:"vencido"`
+	// Dependiente (persona de otro cliente) y cuántas personas tiene él.
+	TitularID     int64  `json:"titular_id,omitempty"`
+	Parentesco    string `json:"parentesco,omitempty"`
+	TitularNombre string `json:"titular_nombre,omitempty"`
+	Personas      int    `json:"personas"`
 }
 
 // ListPosClientesDirectorio — todos los clientes, el más nuevo primero,
@@ -38,8 +43,11 @@ func ListPosClientesDirectorio() ([]PosClienteDir, error) {
 		SELECT c.id, c.numero, c.clave, c.nombre, c.celular, COALESCE(c.correo, ''), COALESCE(c.tipo, ''), COALESCE(c.empresa, ''),
 		       COALESCE(c.created_by, ''), DATE_FORMAT(c.created_at, '%Y-%m-%dT%H:%i:%s'),
 		       COALESCE(v.n, 0), COALESCE(v.total, 0), COALESCE(v.ultima, ''),
-		       COALESCE(cr.saldo, 0), COALESCE(cr.vencido, 0)
+		       COALESCE(cr.saldo, 0), COALESCE(cr.vencido, 0),
+		       COALESCE(c.titular_id, 0), c.parentesco, COALESCE(t.nombre, ''),
+		       (SELECT COUNT(*) FROM pos_clients d WHERE d.titular_id = c.id)
 		FROM pos_clients c
+		LEFT JOIN pos_clients t ON t.id = c.titular_id
 		LEFT JOIN (
 			SELECT client_id, COUNT(*) AS n, SUM(total) AS total,
 			       DATE_FORMAT(MAX(created_at), '%Y-%m-%dT%H:%i:%s') AS ultima
@@ -60,7 +68,8 @@ func ListPosClientesDirectorio() ([]PosClienteDir, error) {
 	for rows.Next() {
 		var x PosClienteDir
 		if err := rows.Scan(&x.ID, &x.Numero, &x.Clave, &x.Nombre, &x.Celular, &x.Correo, &x.Tipo, &x.Empresa,
-			&x.CreadoPor, &x.Creado, &x.Compras, &x.Total, &x.Ultima, &x.Saldo, &x.Vencido); err != nil {
+			&x.CreadoPor, &x.Creado, &x.Compras, &x.Total, &x.Ultima, &x.Saldo, &x.Vencido,
+			&x.TitularID, &x.Parentesco, &x.TitularNombre, &x.Personas); err != nil {
 			return nil, err
 		}
 		x.Total, x.Saldo, x.Vencido = round2(x.Total), round2(x.Saldo), round2(x.Vencido)

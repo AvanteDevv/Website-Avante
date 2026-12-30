@@ -79,6 +79,10 @@ type PosClient struct {
 	SaldoVencido float64 `json:"saldo_vencido"` // de eso, lo que ya pasó su fecha
 	ProximoVence string  `json:"proximo_vence"` // vencimiento más cercano con saldo ("" = ninguno)
 	Creditos     int     `json:"creditos"`      // créditos con saldo
+	// Dependiente: a quién pertenece (su titular) y qué es de él.
+	TitularID     int64  `json:"titular_id,omitempty"`
+	Parentesco    string `json:"parentesco,omitempty"`
+	TitularNombre string `json:"titular_nombre,omitempty"`
 }
 
 const posClientSelect = `
@@ -87,15 +91,18 @@ const posClientSelect = `
 	       COALESCE(SUM(cr.saldo), 0),
 	       COALESCE(SUM(CASE WHEN cr.vence IS NOT NULL AND cr.vence < ? THEN cr.saldo ELSE 0 END), 0),
 	       COALESCE(DATE_FORMAT(MIN(cr.vence), '%Y-%m-%d'), ''),
-	       COUNT(cr.id)
+	       COUNT(cr.id),
+	       COALESCE(c.titular_id, 0), c.parentesco, COALESCE(MAX(t.nombre), '')
 	FROM pos_clients c
+	LEFT JOIN pos_clients t ON t.id = c.titular_id
 	LEFT JOIN pos_credits cr ON cr.client_id = c.id AND cr.saldo > 0`
 
 func scanPosClient(sc interface{ Scan(...interface{}) error }) (PosClient, error) {
 	var c PosClient
 	err := sc.Scan(&c.ID, &c.Numero, &c.Clave, &c.Nombre, &c.Celular, &c.Representante, &c.DiasCredito, &c.LimiteCredito,
 		&c.Correo, &c.Nacimiento, &c.Direccion, &c.Tipo, &c.Empresa, &c.Pasatiempo, &c.Profesion,
-		&c.Saldo, &c.SaldoVencido, &c.ProximoVence, &c.Creditos)
+		&c.Saldo, &c.SaldoVencido, &c.ProximoVence, &c.Creditos,
+		&c.TitularID, &c.Parentesco, &c.TitularNombre)
 	c.Saldo, c.SaldoVencido = round2(c.Saldo), round2(c.SaldoVencido)
 	return c, err
 }
@@ -239,9 +246,14 @@ type PosPayments struct {
 }
 
 type PosSale struct {
-	ID         int64         `json:"folio"`
-	ClientID   int64         `json:"client_id,omitempty"`
-	Cliente    string        `json:"cliente"`
+	ID       int64  `json:"folio"`
+	ClientID int64  `json:"client_id,omitempty"`
+	Cliente  string `json:"cliente"`
+	// Paciente: quien usa los lentes cuando no es el cliente que paga (un
+	// dependiente suyo). 0 / "" = el mismo cliente.
+	PacienteID int64         `json:"paciente_id,omitempty"`
+	Paciente   string        `json:"paciente,omitempty"`
+	Parentesco string        `json:"parentesco,omitempty"`
 	Cajero     string        `json:"cajero"`
 	Subtotal   float64       `json:"subtotal"`
 	Descuento  float64       `json:"descuento"`
@@ -406,6 +418,17 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 		client = &c
 		s.Cliente = c.Nombre
 	}
+	// Paciente (dependiente del cliente).
+	var pacArg interface{}
+	if s.PacienteID > 0 && client != nil && s.PacienteID != client.ID {
+		nom, par, err := posPaciente(tx, client.ID, s.PacienteID)
+		if err != nil {
+			return nil, err
+		}
+		s.Paciente, s.Parentesco, pacArg = nom, par, s.PacienteID
+	} else {
+		s.PacienteID, s.Paciente, s.Parentesco = 0, "", ""
+	}
 	if p.Credito > 0 {
 		if client == nil {
 			return nil, fmt.Errorf("para dejar algo a crédito elige un cliente")
@@ -429,9 +452,9 @@ func CreatePosSale(s PosSale) (*PosSale, error) {
 		clientArg = client.ID
 	}
 	res, err := tx.Exec(
-		`INSERT INTO pos_sales (client_id, cliente, cajero, subtotal, descuento, total, efectivo, tarjeta, transferencia, vales, cheque, credito, cambio, referencia, propina, propina_forma, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		clientArg, s.Cliente, s.Cajero, s.Subtotal, s.Descuento, s.Total,
+		`INSERT INTO pos_sales (client_id, cliente, paciente_id, paciente, paciente_parentesco, cajero, subtotal, descuento, total, efectivo, tarjeta, transferencia, vales, cheque, credito, cambio, referencia, propina, propina_forma, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		clientArg, s.Cliente, pacArg, s.Paciente, s.Parentesco, s.Cajero, s.Subtotal, s.Descuento, s.Total,
 		p.Efectivo, p.Tarjeta, p.Transferencia, p.Vales, p.Cheque, p.Credito, s.Cambio, s.Referencia, s.Propina, s.PropinaForma, posNow(),
 	)
 	if err != nil {
@@ -720,6 +743,10 @@ type PosSaleRow struct {
 	CancelMotivo string  `json:"cancel_motivo,omitempty"`
 	Propina      float64 `json:"propina"`
 	PropinaForma string  `json:"propina_forma,omitempty"`
+	// Paciente (si los lentes son para un dependiente del cliente).
+	PacienteID int64  `json:"paciente_id,omitempty"`
+	Paciente   string `json:"paciente,omitempty"`
+	Parentesco string `json:"parentesco,omitempty"`
 }
 
 // PosSalesFilter: filtros del listado (fechas "YYYY-MM-DD", ambas incluidas).
@@ -758,7 +785,8 @@ func ListPosSales(f PosSalesFilter, limit int) ([]PosSaleRow, PosSalesTotals, er
 			COALESCE(cr.saldo, 0), COALESCE(DATE_FORMAT(cr.vence, '%Y-%m-%d'), ''), ` + estadoExpr + `,
 			COALESCE((SELECT o.order_code FROM orders o WHERE o.pos_sale_id = s.id ORDER BY o.id LIMIT 1), ''),
 			COALESCE((SELECT o.status FROM orders o WHERE o.pos_sale_id = s.id ORDER BY o.id LIMIT 1), ''),
-			s.cancelada, COALESCE(DATE_FORMAT(s.cancelada_at, '%Y-%m-%dT%H:%i:%s'), ''), s.cancelada_por, s.cancel_motivo, s.propina, s.propina_forma
+			s.cancelada, COALESCE(DATE_FORMAT(s.cancelada_at, '%Y-%m-%dT%H:%i:%s'), ''), s.cancelada_por, s.cancel_motivo, s.propina, s.propina_forma,
+			COALESCE(s.paciente_id, 0), s.paciente, s.paciente_parentesco
 		FROM pos_sales s LEFT JOIN pos_credits cr ON cr.sale_id = s.id
 		WHERE 1 = 1`
 	args := []interface{}{today}
@@ -772,8 +800,8 @@ func ListPosSales(f PosSalesFilter, limit int) ([]PosSaleRow, PosSalesTotals, er
 	}
 	for _, w := range strings.Fields(strings.ToLower(f.Q)) {
 		like := "%" + w + "%"
-		query += " AND (LOWER(s.cliente) LIKE ? OR CAST(s.id AS CHAR) LIKE ? OR LOWER(s.cajero) LIKE ? OR EXISTS (SELECT 1 FROM orders o WHERE o.pos_sale_id = s.id AND LOWER(o.order_code) LIKE ?))"
-		args = append(args, like, like, like, like)
+		query += " AND (LOWER(s.cliente) LIKE ? OR LOWER(s.paciente) LIKE ? OR CAST(s.id AS CHAR) LIKE ? OR LOWER(s.cajero) LIKE ? OR EXISTS (SELECT 1 FROM orders o WHERE o.pos_sale_id = s.id AND LOWER(o.order_code) LIKE ?))"
+		args = append(args, like, like, like, like, like)
 	}
 	if f.Estado == "pagada" || f.Estado == "debe" || f.Estado == "vencida" || f.Estado == "cancelada" {
 		query += " AND (" + estadoExpr + ") = ?"
@@ -794,7 +822,8 @@ func ListPosSales(f PosSalesFilter, limit int) ([]PosSaleRow, PosSalesTotals, er
 		if err := rows.Scan(&r.Folio, &r.Fecha, &r.ClientID, &r.Cliente, &r.Cajero, &r.Articulos,
 			&r.Total, &r.Efectivo, &r.Tarjeta, &r.Transferencia, &r.Vales, &r.Cheque, &r.Credito,
 			&r.Saldo, &r.Vence, &r.Estado, &r.PedidoCode, &r.PedidoStatus,
-			&r.Cancelada, &r.CanceladaAt, &r.CanceladaPor, &r.CancelMotivo, &r.Propina, &r.PropinaForma); err != nil {
+			&r.Cancelada, &r.CanceladaAt, &r.CanceladaPor, &r.CancelMotivo, &r.Propina, &r.PropinaForma,
+			&r.PacienteID, &r.Paciente, &r.Parentesco); err != nil {
 			return nil, t, err
 		}
 		r.Efectivo = round2(r.Efectivo)
@@ -922,7 +951,8 @@ func listPosSalesWhere(cond string, arg interface{}) ([]PosSaleRow, PosSalesTota
 			CASE WHEN s.cancelada = 1 THEN 'cancelada' WHEN COALESCE(cr.saldo,0) <= 0 THEN 'pagada' WHEN cr.vence IS NOT NULL AND cr.vence < ? THEN 'vencida' ELSE 'debe' END,
 			COALESCE((SELECT o.order_code FROM orders o WHERE o.pos_sale_id = s.id ORDER BY o.id LIMIT 1), ''),
 			COALESCE((SELECT o.status FROM orders o WHERE o.pos_sale_id = s.id ORDER BY o.id LIMIT 1), ''),
-			s.cancelada, COALESCE(DATE_FORMAT(s.cancelada_at, '%Y-%m-%dT%H:%i:%s'), ''), s.cancelada_por, s.cancel_motivo, s.propina, s.propina_forma
+			s.cancelada, COALESCE(DATE_FORMAT(s.cancelada_at, '%Y-%m-%dT%H:%i:%s'), ''), s.cancelada_por, s.cancel_motivo, s.propina, s.propina_forma,
+			COALESCE(s.paciente_id, 0), s.paciente, s.paciente_parentesco
 		FROM pos_sales s LEFT JOIN pos_credits cr ON cr.sale_id = s.id WHERE `+cond, today, arg)
 	if err != nil {
 		return nil, PosSalesTotals{}, err
@@ -934,7 +964,8 @@ func listPosSalesWhere(cond string, arg interface{}) ([]PosSaleRow, PosSalesTota
 		if err := rows.Scan(&r.Folio, &r.Fecha, &r.ClientID, &r.Cliente, &r.Cajero, &r.Articulos,
 			&r.Total, &r.Efectivo, &r.Tarjeta, &r.Transferencia, &r.Vales, &r.Cheque, &r.Credito,
 			&r.Saldo, &r.Vence, &r.Estado, &r.PedidoCode, &r.PedidoStatus,
-			&r.Cancelada, &r.CanceladaAt, &r.CanceladaPor, &r.CancelMotivo, &r.Propina, &r.PropinaForma); err != nil {
+			&r.Cancelada, &r.CanceladaAt, &r.CanceladaPor, &r.CancelMotivo, &r.Propina, &r.PropinaForma,
+			&r.PacienteID, &r.Paciente, &r.Parentesco); err != nil {
 			return nil, PosSalesTotals{}, err
 		}
 		r.Efectivo, r.Saldo = round2(r.Efectivo), round2(r.Saldo)

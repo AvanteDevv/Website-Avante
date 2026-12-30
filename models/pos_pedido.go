@@ -61,7 +61,8 @@ func CreatePosPedido(saleID int64, by string) (*PosPedido, error) {
 		return p, err
 	}
 	var cliente string
-	if err := db.DB.QueryRow("SELECT cliente FROM pos_sales WHERE id = ?", saleID).Scan(&cliente); err != nil {
+	// Si los lentes son para un dependiente, el pedido va a su nombre.
+	if err := db.DB.QueryRow("SELECT IF(paciente <> '', paciente, cliente) FROM pos_sales WHERE id = ?", saleID).Scan(&cliente); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrPosSaleNotFound
 		}

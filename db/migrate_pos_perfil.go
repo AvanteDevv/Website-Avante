@@ -26,5 +26,20 @@ func EnsurePosClientePerfil() {
 	if err := addColumnIfMissing("pos_sales", "cita_id", "BIGINT NULL"); err != nil {
 		log.Printf("pos: no se pudo agregar pos_sales.cita_id: %v", err)
 	}
+	// Dependientes: personas a las que un cliente les compra (hijos,
+	// esposa…). Son clientes también, ligados a su titular. Y en la venta,
+	// el paciente (quien usa los lentes) cuando no es el cliente que paga.
+	deps := []struct{ table, col, ddl string }{
+		{"pos_clients", "titular_id", "BIGINT NULL"},
+		{"pos_clients", "parentesco", "VARCHAR(30) NOT NULL DEFAULT ''"},
+		{"pos_sales", "paciente_id", "BIGINT NULL"},
+		{"pos_sales", "paciente", "VARCHAR(120) NOT NULL DEFAULT ''"},
+		{"pos_sales", "paciente_parentesco", "VARCHAR(30) NOT NULL DEFAULT ''"},
+	}
+	for _, c := range deps {
+		if err := addColumnIfMissing(c.table, c.col, c.ddl); err != nil {
+			log.Printf("pos: no se pudo agregar %s.%s: %v", c.table, c.col, err)
+		}
+	}
 	log.Println("pos: perfil de clientes listo")
 }

@@ -41,7 +41,12 @@
         '<div class="vp-main">' +
           (v.express ? '<div class="vp-urgente-row"><span class="vp-urgente">' + BOLT + 'Urgente · Lente express</span><small>Hazle su orden de laboratorio ya</small></div>' : '') +
           '<div class="vp-top"><strong>Ticket ' + v.folio + '</strong><span class="vp-code">' + esc(v.code) + '</span><span class="vp-when">' + cuando(v.fecha) + '</span></div>' +
-          '<div class="vp-client">' + esc(v.cliente) + (v.celular ? ' <small>' + esc(v.celular) + '</small>' : '') + '</div>' +
+          // Si los lentes son para otra persona del cliente (hijo, esposa…):
+          // la orden es de esa persona; abajo, quién compró.
+          (v.compro
+            ? '<div class="vp-client">' + esc(v.cliente) + ' <span class="vp-for">' + esc([v.parentesco, v.edad >= 0 ? v.edad + (v.edad === 1 ? ' año' : ' años') : ''].filter(Boolean).join(' · ') || 'Otra persona') + '</span>' +
+                '<span class="vp-buyer">Compró: <b>' + esc(v.compro) + '</b>' + (v.comproCel ? ' · ' + esc(v.comproCel) : '') + '</span></div>'
+            : '<div class="vp-client">' + esc(v.cliente) + (v.celular ? ' <small>' + esc(v.celular) + '</small>' : '') + '</div>') +
           '<div class="vp-prods">' + (v.productos || []).map(esc).join(' · ') + '</div>' +
           '<div class="vp-meta">' + mxn.format(v.total || 0) + (v.cajero ? ' · vendió ' + esc(v.cajero) : '') + '</div>' +
         '</div>' +

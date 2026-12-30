@@ -77,3 +77,9 @@ body.dark .vp-urgente-row small{ color:#fbbf24; }
 body.dark .vp-item.is-express{ background:color-mix(in srgb, #f59e0b 10%, var(--white)); }
 body.dark .vp-urgente{ color:#1c0a00; }
 @media (prefers-reduced-motion:reduce){ .vp-item.is-express{ animation:none; } }
+
+/* Lentes para otra persona del cliente (hijo, esposa…) */
+.vp-for{ display:inline-flex; align-items:center; margin-left:6px; padding:2px 9px; border-radius:100px; background:rgba(201,138,0,.13); color:#a86f00; font-size:11px; font-weight:700; letter-spacing:0; text-transform:none; vertical-align:middle; white-space:nowrap; }
+body.dark .vp-for{ background:rgba(240,165,0,.16); color:#f0a500; }
+.vp-buyer{ display:block; margin-top:2px; font-size:12px; font-weight:500; color:var(--muted); text-transform:none; letter-spacing:0; }
+.vp-buyer b{ font-weight:600; color:var(--ink); }

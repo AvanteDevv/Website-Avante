@@ -308,6 +308,8 @@
     };
     if (m.caja) out.push(bloque('CAJA', venta.caja));
     if (m.cliente) out.push(bloque('CLIENTE', up(venta.cliente)));
+    // Si los lentes son para otra persona del cliente (hijo, esposa…).
+    if (m.cliente && venta.paciente) out.push(bloque('PACIENTE', up(venta.paciente) + (venta.parentesco ? ' (' + up(venta.parentesco) + ')' : '')));
     if (m.cajero) out.push(bloque('CAJERO', venta.cajero));
 
     // Pagaré

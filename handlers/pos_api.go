@@ -225,6 +225,7 @@ func PosClientCredits(c *gin.Context) {
 func PosCreateSale(c *gin.Context) {
 	var in struct {
 		ClientID   int64                `json:"client_id"`
+		PacienteID int64                `json:"paciente_id"`
 		CitaID     int64                `json:"cita_id"`
 		Items      []models.PosSaleItem `json:"productos"`
 		Pagos      models.PosPayments   `json:"pagos"`
@@ -246,7 +247,7 @@ func PosCreateSale(c *gin.Context) {
 		ref = ref[:80]
 	}
 	sale, err := models.CreatePosSale(models.PosSale{
-		ClientID: in.ClientID, Cajero: posStaffName(c), Items: in.Items, Pagos: in.Pagos, Referencia: ref,
+		ClientID: in.ClientID, PacienteID: in.PacienteID, Cajero: posStaffName(c), Items: in.Items, Pagos: in.Pagos, Referencia: ref,
 		Propina: in.Propina, PropinaForma: in.PropinaFP,
 	})
 	if err != nil {
@@ -256,6 +257,8 @@ func PosCreateSale(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": "Solo hay " + strconv.Itoa(se.Disponible) + " en existencia de " + se.Descripcion + "."})
 		case errors.Is(err, models.ErrPosClientNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": "Ese cliente ya no existe."})
+		case errors.Is(err, models.ErrPosPacienteInvalido):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "La persona elegida en «¿Para quién son?» no es de este cliente. Vuelve a elegirla."})
 		case errors.Is(err, models.ErrExpressNoDisponible):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "El servicio express no está disponible ahora (lo apagaron en Inventario). Quítalo de la mica para cobrar."})
 		case errors.Is(err, models.ErrPosCreditLimit):

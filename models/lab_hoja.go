@@ -242,12 +242,17 @@ func execOrderUpdate(q string, v interface{}, orderID int64) error {
 // VentaPendienteOrden — una venta de recepción con pedido que todavía no
 // tiene orden de laboratorio.
 type VentaPendienteOrden struct {
-	PedidoID   int64     `json:"pedidoId"`
-	Code       string    `json:"code"`
-	Folio      int64     `json:"folio"`
-	Cliente    string    `json:"cliente"`
-	Celular    string    `json:"celular"`
-	Productos  []string  `json:"productos"`
+	PedidoID  int64    `json:"pedidoId"`
+	Code      string   `json:"code"`
+	Folio     int64    `json:"folio"`
+	Cliente   string   `json:"cliente"` // el paciente (quien usa los lentes)
+	Celular   string   `json:"celular"`
+	Productos []string `json:"productos"`
+	// Si los lentes son para un dependiente: quién compró y qué es de él.
+	Compro     string    `json:"compro,omitempty"`
+	ComproCel  string    `json:"comproCel,omitempty"`
+	Parentesco string    `json:"parentesco,omitempty"`
+	Edad       int       `json:"edad"`
 	Total      float64   `json:"total"`
 	Cajero     string    `json:"cajero"`
 	Fecha      time.Time `json:"fecha"`
@@ -280,11 +285,23 @@ func ListVentasPendientesOrden() ([]VentaPendienteOrden, error) {
 		o := byID[id]
 		var v VentaPendienteOrden
 		var cancelada bool
-		err := db.DB.QueryRow(`SELECT s.id, s.cliente, COALESCE(c.celular, ''), s.total, s.cajero, s.created_at, s.cancelada
-			FROM pos_sales s LEFT JOIN pos_clients c ON c.id = s.client_id WHERE s.id = ?`, o.PosSaleID).
-			Scan(&v.Folio, &v.Cliente, &v.Celular, &v.Total, &v.Cajero, &v.Fecha, &cancelada)
+		var pac, pacCel, pacNac, pacPar string
+		err := db.DB.QueryRow(`SELECT s.id, s.cliente, COALESCE(c.celular, ''), s.total, s.cajero, s.created_at, s.cancelada,
+				s.paciente, s.paciente_parentesco, COALESCE(p.celular, ''), COALESCE(p.nacimiento, '')
+			FROM pos_sales s LEFT JOIN pos_clients c ON c.id = s.client_id LEFT JOIN pos_clients p ON p.id = s.paciente_id
+			WHERE s.id = ?`, o.PosSaleID).
+			Scan(&v.Folio, &v.Cliente, &v.Celular, &v.Total, &v.Cajero, &v.Fecha, &cancelada, &pac, &pacPar, &pacCel, &pacNac)
 		if err != nil || cancelada {
 			continue
+		}
+		v.Edad = -1
+		if pac != "" {
+			// La orden es del paciente; el celular, el suyo o el de quien compró.
+			v.Compro, v.ComproCel = v.Cliente, v.Celular
+			v.Cliente, v.Parentesco, v.Edad = pac, pacPar, PosEdad(pacNac)
+			if pacCel != "" {
+				v.Celular = pacCel
+			}
 		}
 		// Solo si trae algo que trabaja el laboratorio (mica o armazón): una
 		// venta de puros accesorios (fibra, líquido, estuche…) no lleva orden.

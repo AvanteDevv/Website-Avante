@@ -159,7 +159,9 @@
       return '<tr data-id="' + c.id + '" style="--i:' + Math.min(i, 14) + '">' +
         '<td class="cl-num">' + esc(c.numero) + '</td>' +
         '<td><div class="cl-who"><span class="pos-client-avatar is-set' + (c.clave ? ' is-vip' : '') + '">' + esc(initials(c.nombre)) + '</span>' +
-          '<span><strong>' + esc(c.nombre) + '</strong><small>' + esc(c.celular || 'Sin teléfono') + (c.tipo === 'Empresa' && c.empresa ? ' · ' + esc(c.empresa) : '') + '</small></span>' + claveTag(c) + '</div></td>' +
+          '<span><strong>' + esc(c.nombre) + '</strong><small>' + esc(c.celular || 'Sin teléfono') + (c.tipo === 'Empresa' && c.empresa ? ' · ' + esc(c.empresa) : '') +
+            (c.titular_id && c.titular_nombre ? ' · ' + esc((c.parentesco || 'Persona') + ' de ' + c.titular_nombre) : '') +
+            (c.personas ? ' · ' + c.personas + (c.personas === 1 ? ' persona' : ' personas') : '') + '</small></span>' + claveTag(c) + '</div></td>' +
         '<td class="num">' + (c.compras || '<span class="cl-dash">0</span>') + '</td>' +
         '<td class="num">' + (c.total > 0 ? mxn.format(c.total) : '<span class="cl-dash">—</span>') + '</td>' +
         '<td>' + (c.ultima ? fechaCorta(c.ultima) : '<span class="cl-dash">Nunca</span>') + '</td>' +
@@ -237,7 +239,12 @@
     $('clFName').textContent = c.nombre;
     $('clFSub').textContent = 'No. ' + c.numero + (c.creado ? ' · cliente desde el ' + fechaLarga(c.creado) : '') + (c.creado_por ? ' · lo registró ' + c.creado_por : '');
     $('clFTiles').innerHTML = '';
-    ['compras', 'creditos', 'citas', 'pedidos', 'examenes'].forEach(function (t) { setN(t, 0); pane(t).innerHTML = LOADING; });
+    ['compras', 'creditos', 'citas', 'pedidos', 'examenes', 'personas'].forEach(function (t) { setN(t, 0); pane(t).innerHTML = LOADING; });
+    // Si es persona de otro cliente (hijo, esposa…): botón a su titular.
+    var tb = $('clFTitular');
+    tb.hidden = !(c.titular_id && c.titular_nombre);
+    if (!tb.hidden) { tb.textContent = (c.parentesco || 'Persona') + ' de ' + c.titular_nombre + ' ›'; tb.setAttribute('data-id', c.titular_id); }
+    loadPersonas(c, seq);
     pane('datos').innerHTML = LOADING;
     $('clFHc').hidden = true;
     openModal(ficha);
@@ -271,6 +278,38 @@
       pane('citas').innerHTML = pane('pedidos').innerHTML = '<p class="pos-perfil-empty">' + esc(err.message) + '</p>';
     });
   }
+
+  /* ---------- Personas (dependientes: a quién le compra lentes) ---------- */
+  function loadPersonas(c, seq) {
+    if (!window.AvanteDeps) { pane('personas').innerHTML = ''; return; }
+    window.AvanteDeps.load(c.id).then(function (d) {
+      if (seq !== fichaSeq) return;
+      renderPersonas(c, d.dependientes || []);
+      moveInd(true);
+    }).catch(function (err) {
+      if (seq !== fichaSeq) return;
+      pane('personas').innerHTML = '<p class="pos-perfil-empty">' + esc(err.message) + '</p>';
+    });
+  }
+  function renderPersonas(c, deps) {
+    var D = window.AvanteDeps;
+    setN('personas', deps.length);
+    pane('personas').innerHTML =
+      '<p class="pos-perfil-empty" style="text-align:left;margin:0 0 12px">Personas a las que ' + esc(D.primerNombre(c.nombre)) + ' les compra lentes. En el Punto de venta se eligen en «¿Para quién son los lentes?».</p>' +
+      '<div class="cl-deps">' + deps.map(function (d, i) {
+        return '<div class="cl-dep" style="--i:' + i + '"><span class="dep-av">' + esc(D.initials(d.nombre)) + '</span><div>' +
+          '<strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small>' +
+          '<small>No. ' + esc(d.numero) + ' · ' + (d.compras ? d.compras + (d.compras === 1 ? ' compra' : ' compras') : 'sin compras') + '</small></div></div>';
+      }).join('') +
+      '<button type="button" class="pos-for-add cl-dep-add" id="clDepAdd">+ Agregar persona</button></div>';
+    $('clDepAdd').addEventListener('click', function () {
+      D.add(c).then(function () { loadPersonas(c, fichaSeq); load && load(); }).catch(function () {});
+    });
+  }
+  $('clFTitular').addEventListener('click', function () {
+    var id = Number(this.getAttribute('data-id'));
+    if (id) openFicha(id);
+  });
 
   function renderPerfil(p) {
     var c = p.cliente || {};

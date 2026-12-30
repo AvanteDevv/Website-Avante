@@ -1,0 +1,108 @@
+/* =========================================================
+   Personas del cliente (dependientes): "¿Para quién son los lentes?"
+   en el Punto de venta, corregirlo en Ventas y la pestaña Personas de
+   Clientes. Lo usa pos-dependientes.js.
+   ========================================================= */
+.dep-av{
+  flex:0 0 auto; width:32px; height:32px; display:grid; place-items:center; border-radius:50%;
+  background:#f0a500; color:#1b1300; font-family:var(--sans); font-size:11.5px; font-weight:800; letter-spacing:.02em;
+}
+
+/* ---------- Punto de venta ---------- */
+.pos-for{
+  margin-top:12px; padding:10px 12px 12px; border:1.5px solid var(--line); border-radius:16px;
+  background:color-mix(in srgb, var(--accent) 4%, transparent);
+  animation:depIn .3s var(--ease, ease) both;
+}
+.pos-for[hidden]{ display:none; }
+.pos-for-head{ margin-bottom:8px; }
+.pos-for-head small{ font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.pos-for-seg{ display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:100px; background:var(--accent-soft); }
+.pos-for-seg button{
+  min-width:0; height:30px; padding:0 10px; border:0; border-radius:100px; background:transparent; cursor:pointer;
+  font-family:var(--sans); font-size:12px; font-weight:700; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition:background .25s var(--ease, ease), color .25s var(--ease, ease), box-shadow .25s var(--ease, ease);
+}
+.pos-for-seg button:hover{ color:var(--ink); }
+.pos-for-seg button.is-on{ background:var(--accent); color:#fff; box-shadow:0 6px 16px -8px var(--accent); }
+
+.pos-for-who{ display:flex; align-items:center; gap:10px; margin-top:10px; animation:depIn .3s var(--ease, ease) both; }
+.pos-for-who > div{ min-width:0; flex:1; }
+.pos-for-who small{ display:block; font-size:11px; color:var(--muted); }
+.pos-for-who strong{ display:block; font-size:13.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pos-for-change{
+  flex:0 0 auto; padding:6px 11px; border-radius:100px; border:1.5px solid var(--line); background:transparent; cursor:pointer;
+  font-family:var(--sans); font-size:11.5px; font-weight:700; color:var(--accent);
+  transition:border-color .2s, transform .2s;
+}
+.pos-for-change:hover{ border-color:var(--accent); transform:translateY(-1px); }
+body.dark .pos-for-change{ color:#9aa3ff; }
+
+.pos-for-list{ display:flex; flex-direction:column; gap:4px; margin-top:10px; max-height:240px; overflow-y:auto; }
+.pos-for-opt{
+  display:flex; align-items:center; gap:10px; width:100%; padding:7px 9px; border:1.5px solid transparent; border-radius:12px;
+  background:transparent; text-align:left; cursor:pointer; color:var(--ink); font-family:var(--sans);
+  animation:depIn .28s var(--ease, ease) both; animation-delay:calc(var(--i, 0) * 35ms);
+  transition:background .2s, border-color .2s, transform .2s;
+}
+.pos-for-opt:hover{ background:var(--accent-soft); transform:translateX(2px); }
+.pos-for-opt.is-active{ background:var(--accent-soft); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+.pos-for-opt:disabled{ opacity:.6; cursor:wait; }
+.pos-for-opt > span:last-child{ min-width:0; }
+.pos-for-opt strong{ display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pos-for-opt small{ display:block; font-size:11px; color:var(--muted); }
+.pos-for-add{
+  display:flex; align-items:center; justify-content:center; gap:6px; height:34px; margin-top:4px; flex:0 0 auto;
+  border:1.5px dashed var(--line); border-radius:12px; background:transparent; cursor:pointer;
+  font-family:var(--sans); font-size:12.5px; font-weight:700; color:var(--accent);
+  transition:border-color .2s, background .2s;
+}
+.pos-for-add:hover{ border-color:var(--accent); background:var(--accent-soft); }
+body.dark .pos-for-add{ color:#9aa3ff; }
+.pos-for-msg{ margin:6px 2px; font-size:12px; color:var(--muted); }
+@keyframes depIn{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+
+/* ---------- Formulario "Agregar persona" ---------- */
+.dep-card{ max-width:520px; }
+.dep-lead{ margin:0 0 14px; font-size:12.5px; line-height:1.5; color:var(--muted); }
+.dep-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.dep-chips button{
+  padding:7px 12px; border-radius:100px; border:1.5px solid var(--line); background:transparent; cursor:pointer;
+  font-family:var(--sans); font-size:12.5px; font-weight:600; color:var(--ink);
+  transition:background .2s, border-color .2s, color .2s, transform .2s;
+}
+.dep-chips button:hover{ border-color:var(--accent); transform:translateY(-1px); }
+.dep-chips button.is-on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.dep-note{ margin:4px 0 8px; padding:10px 12px; border-radius:12px; background:rgba(201,138,0,.1); color:#8a5f00; font-size:12px; line-height:1.45; }
+body.dark .dep-note{ background:rgba(240,165,0,.1); color:#f0c35a; }
+
+/* ---------- Ventas ---------- */
+.vt-for{ display:block; margin-top:3px; font-size:11.5px; font-weight:700; color:#a86f00; text-transform:none; letter-spacing:0; }
+body.dark .vt-for{ color:#f0a500; }
+.vt-pac{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; margin-top:4px; font-size:12px; color:var(--muted); }
+.vt-pac b{ color:#a86f00; font-weight:700; }
+body.dark .vt-pac b{ color:#f0a500; }
+.vt-pac-btn{
+  padding:3px 9px; border-radius:100px; border:1.5px solid var(--line); background:transparent; cursor:pointer;
+  font-family:var(--sans); font-size:11px; font-weight:700; color:var(--accent);
+}
+.vt-pac-btn:hover{ border-color:var(--accent); }
+body.dark .vt-pac-btn{ color:#9aa3ff; }
+.vt-pac-pick{ margin:12px 0 4px; padding:12px; border:1.5px solid var(--line); border-radius:16px; animation:depIn .25s var(--ease, ease) both; }
+.vt-pac-pick[hidden]{ display:none; }
+.vt-pac-q{ margin:0; font-size:12.5px; font-weight:700; color:var(--ink); }
+
+/* ---------- Clientes: pestaña Personas ---------- */
+.cl-deps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
+.cl-dep{
+  display:flex; align-items:center; gap:12px; padding:12px 14px; border:1.5px solid var(--line); border-radius:16px;
+  animation:depIn .3s var(--ease, ease) both; animation-delay:calc(var(--i, 0) * 40ms);
+}
+.cl-dep .dep-av{ width:38px; height:38px; font-size:13px; }
+.cl-dep > div{ min-width:0; }
+.cl-dep strong{ display:block; font-size:13.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cl-dep small{ display:block; font-size:11.5px; color:var(--muted); }
+.cl-dep-add{ min-height:64px; }
+.cl-titular{ display:inline-flex; align-items:center; gap:6px; margin-top:6px; padding:3px 10px; border-radius:100px; background:rgba(201,138,0,.12); color:#a86f00; font-size:11.5px; font-weight:700; }
+body.dark .cl-titular{ background:rgba(240,165,0,.15); color:#f0a500; }
