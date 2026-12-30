@@ -292,18 +292,34 @@
     });
   }
   function renderPersonas(c, deps) {
-    var D = window.AvanteDeps;
+    var D = window.AvanteDeps, yo = D.primerNombre(c.nombre);
     setN('personas', deps.length);
-    pane('personas').innerHTML =
-      '<p class="pos-perfil-empty" style="text-align:left;margin:0 0 12px">Personas a las que ' + esc(D.primerNombre(c.nombre)) + ' les compra lentes. En el Punto de venta se eligen en «¿Para quién son los lentes?».</p>' +
-      '<div class="cl-deps">' + deps.map(function (d, i) {
-        return '<div class="cl-dep" style="--i:' + i + '"><span class="dep-av">' + esc(D.initials(d.nombre)) + '</span><div>' +
-          '<strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small>' +
-          '<small>No. ' + esc(d.numero) + ' · ' + (d.compras ? d.compras + (d.compras === 1 ? ' compra' : ' compras') : 'sin compras') + '</small></div></div>';
-      }).join('') +
-      '<button type="button" class="pos-for-add cl-dep-add" id="clDepAdd"><span class="pos-for-plus">+</span>Agregar persona</button></div>';
+    var edadTxt = function (e) { return e >= 0 ? (e === 1 ? '1 año' : e + ' años') : ''; };
+    var head = '<div class="cl-pp-head"><div class="cl-pp-title">' +
+        '<strong>' + (deps.length ? (deps.length === 1 ? '1 persona' : deps.length + ' personas') : 'Sin personas') + '</strong>' +
+        '<small>A quienes ' + esc(yo) + ' les compra lentes. En el Punto de venta se eligen en «¿Para quién son los lentes?».</small></div>' +
+        '<button type="button" class="pos-for-add cl-pp-add" id="clDepAdd"><span class="pos-for-plus">+</span>Agregar persona</button></div>';
+    var body = deps.length
+      ? '<div class="cl-pp-list">' + deps.map(function (d, i) {
+          var meta = [edadTxt(d.edad), 'No. ' + esc(d.numero), d.celular ? esc(d.celular) : ''].filter(Boolean).join(' · ');
+          return '<div class="cl-pp-row" style="--i:' + i + '">' +
+            '<span class="dep-av">' + esc(D.initials(d.nombre)) + '</span>' +
+            '<div class="cl-pp-who"><strong>' + esc(d.nombre) + '</strong>' +
+              '<div class="cl-pp-meta"><span class="cl-pp-par">' + esc(d.parentesco || 'Persona') + '</span><small>' + meta + '</small></div></div>' +
+            '<div class="cl-pp-stat"><b>' + (d.compras || 0) + '</b><small>' + (d.compras === 1 ? 'compra' : 'compras') + '</small></div>' +
+            '<button type="button" class="cl-pp-go" data-open-dep="' + d.id + '">Ver ficha <span aria-hidden="true">›</span></button>' +
+          '</div>';
+        }).join('') + '</div>'
+      : '<div class="cl-pp-empty"><span class="dep-av">+</span><p>' + esc(yo) + ' todavía no tiene personas guardadas.<br><small>Agrega a sus hijos, esposa… o búscalos si ya están registrados.</small></p></div>';
+    pane('personas').innerHTML = head + body;
     $('clDepAdd').addEventListener('click', function () {
       D.add(c).then(function () { loadPersonas(c, fichaSeq); load && load(); }).catch(function () {});
+    });
+    pane('personas').querySelectorAll('[data-open-dep]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = Number(b.getAttribute('data-open-dep'));
+        if (all.some(function (x) { return x.id === id; })) openFicha(id);
+      });
     });
   }
   $('clFTitular').addEventListener('click', function () {
