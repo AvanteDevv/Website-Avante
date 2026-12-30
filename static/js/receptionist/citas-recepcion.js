@@ -2025,41 +2025,6 @@ window.CitasFiltro = (function(){
       });
     }
 
-    // Con un indicador puesto (p. ej. "Sin registrar") y sin citas ese
-    // día: se muestran los días que sí tienen (los más cercanos primero)
-    // para brincar directo a ellos.
-    function dayFiltroOtros(){
-      var lbl = CF.activeLabel ? CF.activeLabel() : '';
-      if (!lbl) return;
-      var por = {};
-      allRows.forEach(function(r){
-        var dte = r.dataset.date || '';
-        if (!dte || dte === dvDate || !(CF.matches ? CF.matches(r) : CF.viewMatches(r))) return;
-        por[dte] = (por[dte] || 0) + 1;
-      });
-      var base = new Date(dvDate + 'T00:00:00');
-      var dias = Object.keys(por).sort(function(a, b){
-        var da = Math.abs(new Date(a + 'T00:00:00') - base), db = Math.abs(new Date(b + 'T00:00:00') - base);
-        return da !== db ? da - db : (a < b ? 1 : -1);
-      });
-      var empty = dvList.querySelector('.day-view-empty');
-      if (empty) empty.textContent = 'No hay citas "' + lbl + '" este día.';
-      if (!dias.length) return;
-      var total = dias.reduce(function(s, k){ return s + por[k]; }, 0);
-      var box = document.createElement('div');
-      box.className = 'day-fl';
-      var MAX = 14, todayStr = todayISO();
-      box.innerHTML = '<p class="day-fl-head">' + total + (total === 1 ? ' cita' : ' citas') + ' "' + lbl.replace(/[<>&"]/g, '') + '" en ' + dias.length + (dias.length === 1 ? ' día más' : ' días más') + ':</p>' +
-        '<div class="day-fl-list">' + dias.slice(0, MAX).map(function(k, i){
-          var dp = k.split('-').map(Number), dd = new Date(dp[0], dp[1] - 1, dp[2]);
-          return '<button type="button" class="day-fl-day' + (k === todayStr ? ' is-today' : '') + '" data-go-date="' + k + '" style="--i:' + i + '">' +
-            '<span>' + DIAS[dd.getDay()] + ' ' + dd.getDate() + ' de ' + MESES[dd.getMonth()] + (dd.getFullYear() !== new Date().getFullYear() ? ' ' + dd.getFullYear() : '') + (k === todayStr ? ' · hoy' : '') + '</span>' +
-            '<b>' + por[k] + '</b></button>';
-        }).join('') + '</div>' +
-        (dias.length > MAX ? '<p class="day-fl-more">y ' + (dias.length - MAX) + ' días más · usa la vista Tabla para verlas todas</p>' : '');
-      dvList.appendChild(box);
-    }
-
     // dir: 1 = día siguiente, -1 = día anterior (para la animación).
     function renderDay(dir){
       if (!dvView) return;
@@ -2071,6 +2036,10 @@ window.CitasFiltro = (function(){
       dvView.classList.remove('is-searching');
       var rows = allRows.filter(function(r){ return r.dataset.date === dvDate && (!CF.viewMatches || CF.viewMatches(r)); })
         .sort(function(a, b){ return (a.dataset.time || '').localeCompare(b.dataset.time || ''); });
+      // Con un indicador puesto (p. ej. "Sin registrar") y nada ese día: se
+      // muestran como búsqueda todas las que sí hay, agrupadas por día.
+      var fl = CF.activeLabel ? CF.activeLabel() : '';
+      if (fl && !rows.length){ renderDayFiltro(fl); return; }
 
       var p = dvDate.split('-').map(Number);
       var d = new Date(p[0], p[1] - 1, p[2]);
@@ -2135,7 +2104,6 @@ window.CitasFiltro = (function(){
         empty.className = 'day-view-empty';
         empty.textContent = term ? 'Ninguna cita de este día coincide con tu búsqueda.' : 'No hay citas para este día.';
         dvList.appendChild(empty);
-        if (!term) dayFiltroOtros();
         return;
       }
 
@@ -2257,6 +2225,59 @@ window.CitasFiltro = (function(){
         }
         dvList.appendChild(dayItem(row, dte < todayStr, false));
       });
+    }
+    // Indicador puesto sin citas en el día: todas las del indicador (dentro
+    // del periodo elegido) con el mismo formato que la búsqueda. Primero
+    // las de hoy en adelante (de la más próxima) y luego las pasadas (de la
+    // más reciente).
+    function renderDayFiltro(lbl){
+      dvView.classList.add('is-searching');
+      var todayStr = todayISO();
+      var matches = allRows.filter(function(r){ return CF.matches ? CF.matches(r) : CF.viewMatches(r); });
+      var list = matches.slice().sort(function(a, b){
+        var da = a.dataset.date || '', db = b.dataset.date || '';
+        var fa = da >= todayStr, fb = db >= todayStr;
+        if (fa !== fb) return fa ? -1 : 1;
+        if (da !== db) return fa ? (da < db ? -1 : 1) : (da > db ? -1 : 1);
+        return (a.dataset.time || '').localeCompare(b.dataset.time || '');
+      });
+      var MAX = 120, shown = list.slice(0, MAX);
+      dvLabel.textContent = 'Citas "' + lbl + '"';
+      dvToday.hidden = true;
+      dvCount.textContent = matches.length + (matches.length === 1 ? ' resultado' : ' resultados');
+      dvSummary.innerHTML = '<span class="day-view-chip is-search">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>' +
+        'No hay este día; se muestran todas las fechas' + (CF.label ? ' · ' + CF.label() : '') + '</span>';
+      dvList.innerHTML = '';
+      if (!shown.length){
+        var empty = document.createElement('div');
+        empty.className = 'day-view-empty';
+        empty.textContent = 'No hay citas "' + lbl + '" en este periodo.';
+        dvList.appendChild(empty);
+        return;
+      }
+      var lastDate = '';
+      shown.forEach(function(row){
+        var dte = row.dataset.date || '';
+        if (dte !== lastDate){
+          lastDate = dte;
+          var dp = dte.split('-').map(Number);
+          var dd = new Date(dp[0], dp[1] - 1, dp[2]);
+          var head = document.createElement('button');
+          head.type = 'button';
+          head.className = 'day-search-date' + (dte === todayStr ? ' is-today' : '');
+          head.dataset.goDate = dte;
+          head.innerHTML = '<span>' + DIAS[dd.getDay()] + ' ' + dd.getDate() + ' de ' + MESES[dd.getMonth()] + (dd.getFullYear() !== new Date().getFullYear() ? ' de ' + dd.getFullYear() : '') + (dte === todayStr ? ' · hoy' : '') + '</span><small>Ver ese día →</small>';
+          dvList.appendChild(head);
+        }
+        dvList.appendChild(dayItem(row, dte < todayStr, false));
+      });
+      if (list.length > MAX){
+        var more = document.createElement('p');
+        more.className = 'day-fl-more';
+        more.textContent = 'y ' + (list.length - MAX) + ' más · usa la vista Tabla para verlas todas';
+        dvList.appendChild(more);
+      }
     }
     // Un renglón de cita (lo usan el día y la búsqueda).
     function dayItem(row, past, isNext){
