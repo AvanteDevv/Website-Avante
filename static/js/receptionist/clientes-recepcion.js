@@ -301,7 +301,7 @@
           '<strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small>' +
           '<small>No. ' + esc(d.numero) + ' · ' + (d.compras ? d.compras + (d.compras === 1 ? ' compra' : ' compras') : 'sin compras') + '</small></div></div>';
       }).join('') +
-      '<button type="button" class="pos-for-add cl-dep-add" id="clDepAdd">+ Agregar persona</button></div>';
+      '<button type="button" class="pos-for-add cl-dep-add" id="clDepAdd"><span class="pos-for-plus">+</span>Agregar persona</button></div>';
     $('clDepAdd').addEventListener('click', function () {
       D.add(c).then(function () { loadPersonas(c, fichaSeq); load && load(); }).catch(function () {});
     });

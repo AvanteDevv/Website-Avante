@@ -63,8 +63,15 @@
               PARENTESCOS.map(function (p) { return '<button type="button" role="radio" data-par="' + p + '">' + p + '</button>'; }).join('') +
             '</div></div>' +
             '<div class="staff-form-row">' +
-              '<label class="staff-field"><span>Fecha de nacimiento <em>(opcional)</em></span><input type="date" id="depNac"></label>' +
-              '<label class="staff-field"><span>Celular <em>(opcional)</em></span><input type="tel" id="depCel" maxlength="10" inputmode="numeric" placeholder="10 dígitos"></label>' +
+              '<div class="staff-field"><span>Fecha de nacimiento <em>(opcional)</em></span><input type="date" id="depNac" data-av-typed></div>' +
+              '<div class="staff-field"><span>Celular <em>(opcional)</em></span><div class="staff-phone-row">' +
+                '<div class="staff-lada-select" id="depLadaWrap"><button type="button" class="staff-lada-btn" id="depLadaBtn" aria-label="Lada del celular"><span id="depLada">+52</span>' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>' +
+                  '<div class="admin-role-select-menu staff-lada-menu" id="depLadaMenu">' +
+                    '<button type="button" class="admin-role-option active" data-lada="+52">+52 México</button>' +
+                    '<button type="button" class="admin-role-option" data-lada="+1">+1 EE. UU. / Canadá</button>' +
+                  '</div></div>' +
+                '<input type="tel" id="depCel" maxlength="10" inputmode="numeric" placeholder="6621234567"></div></div>' +
             '</div>' +
             '<p class="dep-note">Queda guardada en el perfil del cliente para sus siguientes compras. Si un día viene por su cuenta, ya existe como cliente con sus compras y exámenes.</p>' +
             '<p class="staff-error" id="depError"></p>' +
@@ -73,14 +80,52 @@
         '</div>' +
       '</div>';
     document.body.appendChild(ov);
+    var lw = ov.querySelector('#depLadaWrap');
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.closest('[data-dep-close]')) close(true);
       var b = e.target.closest('[data-par]');
-      if (b) setPar(b.getAttribute('data-par'));
+      if (b) {
+        setPar(b.getAttribute('data-par'));
+        // Pequeño "pop" al elegirlo.
+        b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop');
+      }
+      // Lada (+52 / +1), como en Crear cita.
+      if (e.target.closest('#depLadaBtn')) { lw.classList.toggle('is-open'); return; }
+      var o = e.target.closest('[data-lada]');
+      if (o) {
+        ov.querySelector('#depLada').textContent = o.getAttribute('data-lada');
+        ov.querySelectorAll('[data-lada]').forEach(function (x) { x.classList.toggle('active', x === o); });
+        lw.classList.remove('is-open');
+        ov.querySelector('#depCel').focus();
+        return;
+      }
+      if (!e.target.closest('#depLadaWrap')) lw.classList.remove('is-open');
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov.classList.contains('open')) { e.stopPropagation(); close(true); } }, true);
+    // Fecha: el calendario animado del panel (también se escribe a mano).
+    withAvDate(function () { window.AvDate.enhance(ov.querySelector('#depNac'), { typed: true }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !ov.classList.contains('open')) return;
+      // Primero se cierra lo que esté abierto adentro (calendario, lada).
+      var cal = ov.querySelector('.av-date.is-open');
+      if (cal && cal._av) { e.stopPropagation(); cal._av.close(); return; }
+      var lw = ov.querySelector('#depLadaWrap.is-open');
+      if (lw) { e.stopPropagation(); lw.classList.remove('is-open'); return; }
+      e.stopPropagation(); close(true);
+    }, true);
     ov.querySelector('#depForm').addEventListener('submit', function (e) { e.preventDefault(); save(); });
     ov.querySelector('#depCel').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 10); });
+  }
+  // av-date.js (calendario del panel): si la página no lo trae, se carga.
+  function withAvDate(cb) {
+    if (window.AvDate) { cb(); return; }
+    var sc = document.querySelector('script[data-av-date-lazy]');
+    if (!sc) {
+      sc = document.createElement('script');
+      sc.src = '/static/js/receptionist/av-date.js';
+      sc.setAttribute('data-av-date-lazy', '1');
+      document.head.appendChild(sc);
+    }
+    sc.addEventListener('load', function () { if (window.AvDate) cb(); });
   }
   function setPar(p) {
     parSel = p;
@@ -92,6 +137,13 @@
     if (cancel && rejectFn) rejectFn(null);
     resolveFn = rejectFn = null;
   }
+  // +52: solo los 10 dígitos (como los demás clientes); otra lada: con ella.
+  function celular() {
+    var d = ov.querySelector('#depCel').value.replace(/\D/g, '');
+    if (!d) return '';
+    var l = ov.querySelector('#depLada').textContent.trim();
+    return l === '+52' ? d : l + d;
+  }
   function save() {
     var nombre = (ov.querySelector('#depNombre').value + ' ' + ov.querySelector('#depApellidos').value).trim();
     var err = ov.querySelector('#depError');
@@ -100,7 +152,7 @@
     btn.disabled = true; btn.textContent = 'Guardando…'; err.textContent = '';
     api('/api/receptionist/pos/clientes/' + curClient.id + '/dependientes', {
       method: 'POST',
-      body: { nombre: nombre, parentesco: parSel, nacimiento: ov.querySelector('#depNac').value, celular: ov.querySelector('#depCel').value }
+      body: { nombre: nombre, parentesco: parSel, nacimiento: ov.querySelector('#depNac').value, celular: celular() }
     }).then(function (d) {
       var r = resolveFn;
       close(false);
@@ -111,7 +163,10 @@
   function add(cliente) {
     build();
     curClient = cliente;
-    ov.querySelector('#depForm').reset();
+    ['#depNombre', '#depApellidos', '#depCel', '#depNac'].forEach(function (q) { ov.querySelector(q).value = ''; });
+    ov.querySelector('#depLada').textContent = '+52';
+    ov.querySelectorAll('[data-lada]').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-lada') === '+52'); });
+    ov.querySelector('#depLadaWrap').classList.remove('is-open');
     ov.querySelector('#depError').textContent = '';
     // Apellidos del cliente como sugerencia (los dos últimos nombres).
     var w = String(cliente.nombre || '').trim().split(/\s+/);

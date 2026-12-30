@@ -283,17 +283,17 @@
 
   /* ---------- Para quién fue la venta (corregir) ---------- */
   function wirePaciente() {
-    var btn = $('vtPacBtn'), box = $('vtPacPick');
+    var btn = $('vtPacBtn'), wrap = $('vtPacPick'), box = $('vtPacPickIn');
     if (!btn || !box || !window.AvanteDeps) return;
     var D = window.AvanteDeps, v = current, deps = null;
     function draw() {
       var yo = D.primerNombre(v.cliente);
       box.innerHTML = '<p class="vt-pac-q">¿Para quién fueron los lentes de este ticket?</p><div class="pos-for-list">' +
-        '<button type="button" class="pos-for-opt' + (!v.paciente_id ? ' is-active' : '') + '" data-pac="0"><span class="dep-av">' + esc(D.initials(v.cliente)) + '</span><span><strong>Para ' + esc(yo) + '</strong><small>El mismo cliente</small></span></button>' +
+        '<button type="button" class="pos-for-opt' + (!v.paciente_id ? ' is-active' : '') + '" data-pac="0"><span class="dep-av is-self">' + esc(D.initials(v.cliente)) + '</span><span><strong>Para ' + esc(yo) + '</strong><small>El mismo cliente</small></span></button>' +
         (deps === null ? '<p class="pos-for-msg">Cargando sus personas…</p>' : deps.map(function (d, i) {
           return '<button type="button" class="pos-for-opt' + (v.paciente_id === d.id ? ' is-active' : '') + '" data-pac="' + d.id + '" style="--i:' + (i + 1) + '"><span class="dep-av">' + esc(D.initials(d.nombre)) + '</span><span><strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small></span></button>';
         }).join('')) +
-        '<button type="button" class="pos-for-add" data-pac-add>+ Agregar persona</button></div><p class="staff-error" id="vtPacErr"></p>';
+        '<button type="button" class="pos-for-add" data-pac-add><span class="pos-for-plus">+</span>Agregar persona</button></div><p class="staff-error" id="vtPacErr"></p>';
     }
     function choose(id) {
       box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
@@ -311,8 +311,11 @@
       });
     }
     btn.addEventListener('click', function () {
-      box.hidden = !box.hidden;
-      if (box.hidden) return;
+      var open = !wrap.classList.contains('is-open');
+      wrap.classList.toggle('is-open', open);
+      btn.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open) return;
       draw();
       if (deps === null) D.load(v.client_id).then(function (d) { deps = d.dependientes || []; draw(); }).catch(function () { deps = []; draw(); });
     });
@@ -332,18 +335,27 @@
     ].filter(function (p) { return p[1] > 0; });
     var html = '';
     html += '<div class="vt-d-head">' +
-      '<div><small>Cliente</small><strong>' + esc(v.cliente) + '</strong>' +
-        (v.client_id ? '<span class="vt-pac">' + (v.paciente
-          ? 'Lentes para <b>' + esc(v.paciente) + '</b>' + (v.parentesco ? ' · ' + esc(v.parentesco) : '')
-          : 'Lentes para el mismo cliente') +
-          (v.cancelada ? '' : ' <button type="button" class="vt-pac-btn" id="vtPacBtn">Cambiar</button>') + '</span>' : '') + '</div>' +
+      '<div><small>Cliente</small><strong>' + esc(v.cliente) + '</strong></div>' +
       '<div><small>Fecha</small><strong>' + fechaLarga(v.fecha) + ' · ' + hora(v.fecha) + '</strong></div>' +
       '<div><small>Cajero</small><strong>' + esc(v.cajero || '—') + '</strong></div>' +
       '<div><small>Estado</small><strong><span class="vt-chip is-' + v.estado + '">' + (ESTADO[v.estado] || v.estado) + '</span></strong></div>' +
     '</div>';
 
-    html += '<div class="vt-pac-pick" id="vtPacPick" hidden></div>';
-    html += '<div class="vt-tabs" role="tablist">' +
+    // Para quién fueron los lentes (el cliente o una persona suya).
+    if (v.client_id) {
+      var D = window.AvanteDeps, otro = !!v.paciente;
+      var ini = D ? D.initials(otro ? v.paciente : v.cliente) : '';
+      html += '<div class="vt-pac-card' + (otro ? ' is-otro' : '') + '">' +
+        '<span class="dep-av' + (otro ? '' : ' is-self') + '">' + esc(ini) + '</span>' +
+        '<div class="vt-pac-txt"><small>Lentes para</small><strong>' + esc(otro ? v.paciente : v.cliente) + '</strong>' +
+          '<em>' + (otro ? esc(v.parentesco || 'Otra persona') + ' de ' + esc(D ? D.primerNombre(v.cliente) : v.cliente) : 'El mismo cliente') + '</em></div>' +
+        (v.cancelada ? '' : '<button type="button" class="vt-pac-btn" id="vtPacBtn" aria-expanded="false">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' +
+          '<span>Cambiar</span></button>') +
+      '</div>' +
+      '<div class="vt-pac-pick" id="vtPacPick"><div class="vt-pac-pick-in" id="vtPacPickIn"></div></div>';
+    }
+    html += '<div class="vt-tabs" role="tablist"><span class="vt-tabs-ind" aria-hidden="true"></span>' +
       '<button type="button" class="is-on" data-vt-tab="detalle">Detalle</button>' +
       '<button type="button" data-vt-tab="ticket">Ticket digital</button>' +
     '</div>';
@@ -478,12 +490,29 @@
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { copyBtn.textContent = '¡copiado!'; })
         .catch(function () { window.prompt('Copia el enlace del ticket:', url); });
     });
-    $('vtDetailBody').querySelector('.vt-tabs').addEventListener('click', function (e) {
+    var tabs = $('vtDetailBody').querySelector('.vt-tabs');
+    // Píldora que se desliza entre "Detalle" y "Ticket digital".
+    function moveTabInd(instant) {
+      var on = tabs.querySelector('button.is-on'), ind = tabs.querySelector('.vt-tabs-ind');
+      if (!on || !ind || !on.offsetWidth) return;
+      if (instant) ind.style.transition = 'none';
+      ind.style.width = on.offsetWidth + 'px';
+      ind.style.transform = 'translateX(' + (on.offsetLeft - 4) + 'px)';
+      if (instant) { void ind.offsetWidth; ind.style.transition = ''; }
+    }
+    tabs.classList.add('has-ind');
+    requestAnimationFrame(function () { moveTabInd(true); });
+    tabs.addEventListener('click', function (e) {
       var b = e.target.closest('[data-vt-tab]');
-      if (!b) return;
+      if (!b || b.classList.contains('is-on')) return;
       var tab = b.getAttribute('data-vt-tab');
       this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
-      $('vtDetailBody').querySelectorAll('[data-vt-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-vt-pane') !== tab; });
+      moveTabInd(false);
+      $('vtDetailBody').querySelectorAll('[data-vt-pane]').forEach(function (p) {
+        var show = p.getAttribute('data-vt-pane') === tab;
+        p.hidden = !show;
+        if (show) { p.classList.remove('is-in'); void p.offsetWidth; p.classList.add('is-in'); p.setAttribute('data-dir', tab === 'ticket' ? 'next' : 'prev'); }
+      });
       if (tab === 'ticket') renderTicketPreview();
     });
     wirePedido();

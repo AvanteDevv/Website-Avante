@@ -423,32 +423,47 @@
   function renderFor() {
     var box = $('posFor');
     if (!box || !window.AvanteDeps) return;
-    if (!client) { box.hidden = true; box.innerHTML = ''; return; }
+    if (!client) { box.hidden = true; box.innerHTML = ''; box.removeAttribute('data-cid'); return; }
     if (para.cid !== client.id) resetPara();
     var D = window.AvanteDeps, yo = D.primerNombre(client.nombre);
     var avatar = function (d) { return '<span class="dep-av">' + esc(D.initials(d.nombre) || '?') + '</span>'; };
-    var html = '<div class="pos-for-head"><small>¿Para quién son los lentes?</small></div>' +
-      '<div class="pos-for-seg" role="radiogroup" aria-label="¿Para quién son los lentes?">' +
-        '<button type="button" role="radio" data-for="yo" class="' + (para.otro ? '' : 'is-on') + '">Para ' + esc(yo) + '</button>' +
-        '<button type="button" role="radio" data-for="otro" class="' + (para.otro ? 'is-on' : '') + '">Para otra persona</button>' +
-      '</div>';
+    // El selector se arma una vez por cliente (así la píldora se desliza
+    // de "Para Reyna" a "Otra persona"); lo de abajo se vuelve a dibujar.
+    if (box.getAttribute('data-cid') !== String(client.id) || !box.querySelector('.pos-for-seg')) {
+      box.innerHTML = '<div class="pos-for-head"><small>¿Para quién son los lentes?</small></div>' +
+        '<div class="pos-for-seg" role="radiogroup" aria-label="¿Para quién son los lentes?">' +
+          '<button type="button" role="radio" data-for="yo"></button>' +
+          '<button type="button" role="radio" data-for="otro">Para otra persona</button>' +
+        '</div><div class="pos-for-body"></div>';
+      box.setAttribute('data-cid', String(client.id));
+    }
+    var seg = box.querySelector('.pos-for-seg');
+    seg.querySelector('[data-for="yo"]').textContent = 'Para ' + yo;
+    seg.classList.toggle('is-otro', para.otro);
+    seg.querySelectorAll('button').forEach(function (b) {
+      var on = (b.getAttribute('data-for') === 'otro') === para.otro;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var html = '';
     if (para.otro) {
       if (para.pac && !para.picking) {
-        html += '<div class="pos-for-who">' + avatar(para.pac) +
+        html = '<div class="pos-for-who">' + avatar(para.pac) +
           '<div><small>Paciente (usa los lentes)</small><strong>' + esc(para.pac.nombre) + '</strong><small>' + esc(D.sub(para.pac)) + '</small></div>' +
-          '<button type="button" class="pos-for-change" data-for="pick">Cambiar</button></div>';
+          '<button type="button" class="pos-for-change" data-for="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Cambiar</button></div>';
       } else if (para.loading || !para.deps) {
-        html += '<p class="pos-for-msg">Cargando sus personas…</p>';
+        html = '<p class="pos-for-msg">Cargando sus personas…</p>';
       } else {
-        html += '<div class="pos-for-list">' + para.deps.map(function (d, i) {
+        html = '<div class="pos-for-list">' + para.deps.map(function (d, i) {
           return '<button type="button" class="pos-for-opt' + (para.pac && para.pac.id === d.id ? ' is-active' : '') + '" data-dep="' + d.id + '" style="--i:' + i + '">' +
             avatar(d) + '<span><strong>' + esc(d.nombre) + '</strong><small>' + esc(D.sub(d) || 'Sin parentesco') + '</small></span></button>';
         }).join('') +
         (para.deps.length ? '' : '<p class="pos-for-msg">' + esc(yo) + ' todavía no tiene personas guardadas.</p>') +
-        '<button type="button" class="pos-for-add" data-for="add">+ Agregar persona</button></div>';
+        '<button type="button" class="pos-for-add" data-for="add"><span class="pos-for-plus">+</span>Agregar persona</button></div>';
       }
     }
-    box.innerHTML = html;
+    var body = box.querySelector('.pos-for-body');
+    body.innerHTML = html;
+    body.classList.toggle('is-open', !!html);
     box.hidden = false;
     syncPayBtn();
   }
